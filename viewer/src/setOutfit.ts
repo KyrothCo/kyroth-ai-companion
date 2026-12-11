@@ -2,26 +2,59 @@
  * Toggle Sylvia wardrobe by VRoid material names (multi-material SkinnedMesh).
  */
 
-export function normalizeMaterialBase(name) {
+import type { Material, Mesh, Object3D } from "three";
+import type { VRM } from "@pixiv/three-vrm";
+
+export type WardrobeItem = { label?: string; materials: string[] };
+export type WardrobeSlot = { label?: string; items: Record<string, WardrobeItem> };
+export type WardrobePreset = { label?: string } & Record<string, string | null | undefined>;
+export type Wardrobe = {
+  slots: Record<string, WardrobeSlot>;
+  presets: Record<string, WardrobePreset>;
+  hiddenMaterials?: string[];
+};
+
+export type OutfitSelection = Record<string, string | null>;
+
+export type OutfitResult = {
+  preset?: string;
+  selection: OutfitSelection;
+  materials: string[];
+  warnings: string[];
+};
+
+export type WardrobeController = {
+  getSelection: () => OutfitSelection;
+  listPresets: () => { id: string; label: string }[];
+  listSlots: () => {
+    id: string;
+    label: string;
+    items: { id: string; label: string; materials: string[] }[];
+  }[];
+  applyPreset: (presetId: string) => OutfitResult & { preset: string };
+  apply: (selection: OutfitSelection) => OutfitResult;
+  findMatchingPreset: (selection?: OutfitSelection) => string | null;
+  emptySelection: () => OutfitSelection;
+  audit: () => { onModel: string[]; missing: string[] };
+};
+
+export function normalizeMaterialBase(name: string | undefined) {
   if (!name) return "";
   return name
     .replace(/\s*\(Instance\)\s*$/i, "")
     .replace(/\s*\(Outline\)\s*$/i, "");
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function slotKeys(wardrobe) {
+export function slotKeys(wardrobe: Wardrobe) {
   return Object.keys(wardrobe.slots);
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function emptySelection(wardrobe) {
+export function emptySelection(wardrobe: Wardrobe): OutfitSelection {
   return Object.fromEntries(slotKeys(wardrobe).map((k) => [k, null]));
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function allWardrobeMaterialBases(wardrobe) {
-  const set = new Set();
+export function allWardrobeMaterialBases(wardrobe: Wardrobe) {
+  const set = new Set<string>();
   for (const slot of Object.values(wardrobe.slots)) {
     for (const item of Object.values(slot.items)) {
       for (const m of item.materials) set.add(normalizeMaterialBase(m));
@@ -33,19 +66,22 @@ export function allWardrobeMaterialBases(wardrobe) {
   return set;
 }
 
-/** @param {import('three').Object3D} root */
-function forEachMaterial(root, fn) {
+function forEachMaterial(root: Object3D, fn: (mat: Material, obj: Mesh) => void) {
   root.traverse((obj) => {
-    if (!obj.isSkinnedMesh && !obj.isMesh) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const mesh = obj as Mesh & { isSkinnedMesh?: boolean };
+    if (!mesh.isSkinnedMesh && !mesh.isMesh) return;
+    const mats: Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of mats) {
-      if (mat) fn(mat, obj);
+      if (mat) fn(mat, mesh);
     }
   });
 }
 
-/** @param {import('three').Object3D} root */
-export function setMaterialBasesVisible(root, baseNames, visible) {
+export function setMaterialBasesVisible(
+  root: Object3D,
+  baseNames: string | string[],
+  visible: boolean
+) {
   const want = new Set(
     (Array.isArray(baseNames) ? baseNames : [baseNames]).map(normalizeMaterialBase)
   );
@@ -55,8 +91,7 @@ export function setMaterialBasesVisible(root, baseNames, visible) {
   });
 }
 
-/** @param {import('three').Object3D} root */
-export function hideAllWardrobeMaterials(root, wardrobe) {
+export function hideAllWardrobeMaterials(root: Object3D, wardrobe: Wardrobe) {
   const bases = allWardrobeMaterialBases(wardrobe);
   forEachMaterial(root, (mat) => {
     const base = normalizeMaterialBase(mat.name);
@@ -64,10 +99,8 @@ export function hideAllWardrobeMaterials(root, wardrobe) {
   });
 }
 
-/** @param {Record<string, string | null>} selection */
-export function resolveSelectionToMaterialBases(selection, wardrobe) {
-  /** @type {string[]} */
-  const show = [];
+export function resolveSelectionToMaterialBases(selection: OutfitSelection, wardrobe: Wardrobe) {
+  const show: string[] = [];
   for (const [slotKey, itemKey] of Object.entries(selection)) {
     if (itemKey == null || itemKey === "") continue;
     const slot = wardrobe.slots[slotKey];
@@ -79,8 +112,7 @@ export function resolveSelectionToMaterialBases(selection, wardrobe) {
   return show;
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function presetToSelection(presetId, wardrobe) {
+export function presetToSelection(presetId: string, wardrobe: Wardrobe): OutfitSelection {
   const preset = wardrobe.presets[presetId];
   if (!preset) throw new Error(`Unknown outfit preset: "${presetId}"`);
   const selection = emptySelection(wardrobe);
@@ -90,13 +122,11 @@ export function presetToSelection(presetId, wardrobe) {
   return selection;
 }
 
-/** @param {Record<string, string | null>} a @param {Record<string, string | null>} b */
-function selectionsEqual(a, b, keys) {
+function selectionsEqual(a: OutfitSelection, b: OutfitSelection, keys: string[]) {
   return keys.every((k) => (a[k] ?? null) === (b[k] ?? null));
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function findMatchingPreset(selection, wardrobe) {
+export function findMatchingPreset(selection: OutfitSelection, wardrobe: Wardrobe) {
   const keys = slotKeys(wardrobe);
   for (const [id, preset] of Object.entries(wardrobe.presets)) {
     const p = emptySelection(wardrobe);
@@ -106,10 +136,8 @@ export function findMatchingPreset(selection, wardrobe) {
   return null;
 }
 
-/** @param {Record<string, string | null>} selection */
-export function getOutfitWarnings(selection) {
-  /** @type {string[]} */
-  const warnings = [];
+export function getOutfitWarnings(selection: OutfitSelection) {
+  const warnings: string[] = [];
   if (!selection.outerTop && !selection.innerTop) {
     warnings.push("No top layer — torso may show skin only.");
   }
@@ -119,14 +147,14 @@ export function getOutfitWarnings(selection) {
   return warnings;
 }
 
-/**
- * @param {import('@pixiv/three-vrm').VRM | { scene: import('three').Object3D }} vrm
- * @param {Record<string, string | null> | string} outfit
- */
-export function setOutfit(vrm, outfit, wardrobe) {
-  const root = vrm.scene ?? vrm;
-  let selection;
-  let presetId;
+export function setOutfit(
+  vrm: VRM | { scene: Object3D },
+  outfit: OutfitSelection | string,
+  wardrobe: Wardrobe
+): OutfitResult {
+  const root = ((vrm as VRM).scene ?? vrm) as Object3D;
+  let selection: OutfitSelection;
+  let presetId: string | undefined;
 
   if (typeof outfit === "string") {
     presetId = outfit;
@@ -147,20 +175,17 @@ export function setOutfit(vrm, outfit, wardrobe) {
   };
 }
 
-/** @param {typeof import('../../wardrobe.json')} wardrobe */
-export function listPresets(wardrobe) {
+export function listPresets(wardrobe: Wardrobe) {
   return Object.entries(wardrobe.presets).map(([id, p]) => ({
     id,
     label: p.label ?? id,
   }));
 }
 
-/** @param {import('@pixiv/three-vrm').VRM} vrm */
-export function createWardrobeController(vrm, wardrobe) {
-  /** @type {Record<string, string | null>} */
-  let current = emptySelection(wardrobe);
+export function createWardrobeController(vrm: VRM, wardrobe: Wardrobe): WardrobeController {
+  let current: OutfitSelection = emptySelection(wardrobe);
 
-  const applyInternal = (selection) => {
+  const applyInternal = (selection: OutfitSelection) => {
     current = { ...emptySelection(wardrobe), ...selection };
     return setOutfit(vrm, current, wardrobe);
   };
@@ -188,7 +213,7 @@ export function createWardrobeController(vrm, wardrobe) {
     emptySelection: () => emptySelection(wardrobe),
     audit() {
       const bases = allWardrobeMaterialBases(wardrobe);
-      const onModel = new Set();
+      const onModel = new Set<string>();
       forEachMaterial(vrm.scene, (mat) => {
         const base = normalizeMaterialBase(mat.name);
         if (bases.has(base)) onModel.add(base);

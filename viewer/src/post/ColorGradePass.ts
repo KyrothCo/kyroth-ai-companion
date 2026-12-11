@@ -33,7 +33,16 @@ void main() {
 `;
 
 export class ColorGradePass extends Pass {
-  constructor({ saturation = 1.12, contrast = 1.04, vibrance = 1.2 } = {}) {
+  uniforms: {
+    tDiffuse: { value: THREE.Texture | null };
+    uSaturation: { value: number };
+    uContrast: { value: number };
+    uVibrance: { value: number };
+  };
+  material: THREE.ShaderMaterial;
+  quad: FullScreenQuad;
+
+  constructor({ saturation = 1.12, contrast = 1.04, vibrance = 1.2 }: { saturation?: number; contrast?: number; vibrance?: number } = {}) {
     super();
     this.uniforms = {
       tDiffuse: { value: null },

@@ -41,7 +41,18 @@ void main() {
 `;
 
 export class HalftonePass extends Pass {
-  constructor({ cell = 8, contrast = 1.1, background = "#07080b" } = {}) {
+  uniforms: {
+    tDiffuse: { value: THREE.Texture | null };
+    uResolution: { value: THREE.Vector2 };
+    uCell: { value: number };
+    uRatio: { value: number };
+    uContrast: { value: number };
+    uBackground: { value: THREE.Color };
+  };
+  material: THREE.ShaderMaterial;
+  quad: FullScreenQuad;
+
+  constructor({ cell = 8, contrast = 1.1, background = "#07080b" }: { cell?: number; contrast?: number; background?: string } = {}) {
     super();
     this.uniforms = {
       tDiffuse: { value: null },

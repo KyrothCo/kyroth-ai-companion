@@ -1,4 +1,6 @@
-export const CUSTOM_EXPRESSIONS = {
+export type ExpressionRecipe = Record<string, number>;
+
+export const CUSTOM_EXPRESSIONS: Record<string, ExpressionRecipe> = {
   smile: {
     Fcl_MTH_Joy: 0.6,
     Fcl_MTH_Up: 0.35,
@@ -42,18 +44,18 @@ export const CUSTOM_EXPRESSIONS = {
   },
 };
 
-export const TALK_EXPRESSION = {
+export const TALK_EXPRESSION: ExpressionRecipe = {
   Fcl_MTH_Joy: 0.28,
   Fcl_BRW_Joy: 0.15,
 };
 
 export const CUSTOM_EXPRESSION_ORDER = ["smile", "laugh", "wink", "startled", "pout", "sleepy", "shy"];
 
-export function isCustomExpression(name) {
+export function isCustomExpression(name: unknown) {
   return typeof name === "string" && Object.hasOwn(CUSTOM_EXPRESSIONS, name.trim().toLowerCase());
 }
 
-export function customExpressionKey(name) {
+export function customExpressionKey(name: unknown): string | null {
   if (typeof name !== "string") return null;
   const key = name.trim().toLowerCase();
   return Object.hasOwn(CUSTOM_EXPRESSIONS, key) ? key : null;

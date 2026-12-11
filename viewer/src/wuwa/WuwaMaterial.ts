@@ -25,7 +25,38 @@
  */
 import * as THREE from "three";
 
-THREE.ShaderChunk.blackhole_fragment = "/* character prop FX excluded in port */";
+export type WuwaOptions = {
+  faceSdfMap?: THREE.Texture | null;
+  packedNormal?: boolean;
+  eyeDepth?: number;
+  exposure?: number;
+  saturation?: number;
+  rimMode?: string;
+  paletteIndex?: number;
+  [key: string]: any;
+};
+
+export type WuwaHandle = {
+  materials: any[];
+  meshes: THREE.Mesh[];
+  shared: Record<string, any>;
+  rimMode: "screen" | "fresnel";
+  depthTarget: THREE.WebGLRenderTarget | null;
+  depthMat: THREE.MeshBasicMaterial;
+  setPalette: (index?: number) => void;
+  setSaturation: (v: unknown) => void;
+  setExposure: (v: unknown) => void;
+  setRimMode: (mode: string) => void;
+  updateRimDepth: (
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    hide?: THREE.Object3D[]
+  ) => void;
+  dispose: () => void;
+};
+
+(THREE.ShaderChunk as Record<string, string>).blackhole_fragment = "/* character prop FX excluded in port */";
 
 const VS_DECL = `
 varying vec2 vUv2;
@@ -443,14 +474,21 @@ const WUWA_TAIL = `
 
 
 /* ------------------------------------------------------------------ palettes (source config.js/chars) */
-export const WUWA_PALETTES = [
+export const WUWA_PALETTES: {
+  lightTint: number;
+  rimTint: number;
+  ambientTint: number;
+  shadowTint: number;
+  tintStrength: number;
+  isCool?: boolean;
+}[] = [
   { lightTint: 16774132, rimTint: 16771796, ambientTint: 16776184, shadowTint: 14870009, tintStrength: 3 },
   { lightTint: 16774132, rimTint: 16774902, ambientTint: 16777215, shadowTint: 15264499, tintStrength: 1 },
   { lightTint: 16768728, rimTint: 16771004, ambientTint: 16774388, shadowTint: 15000307, tintStrength: 2.75 },
   { lightTint: 15134719, rimTint: 12244991, ambientTint: 16185855, shadowTint: 15988735, tintStrength: 2, isCool: true },
 ];
 
-function stubTexture(r, g, b, a = 255) {
+function stubTexture(r: number, g: number, b: number, a = 255) {
   const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1, THREE.RGBAFormat);
   t.needsUpdate = true;
   return t;
@@ -482,13 +520,13 @@ function proceduralMatcap() {
   return t;
 }
 
-const hmCache = new Map();
-function deriveHairHm(mapTex) {
+const hmCache = new Map<string, THREE.Texture | null>();
+function deriveHairHm(mapTex: any): THREE.Texture | null {
   const img = mapTex?.image;
   if (!img || (img.width ?? 0) < 1) return null;
-  const key = img.uuid ?? `${img.width}x${img.height}`;
-  if (hmCache.has(key)) return hmCache.get(key);
-  let tex = null;
+  const key: string = img.uuid ?? `${img.width}x${img.height}`;
+  if (hmCache.has(key)) return hmCache.get(key) ?? null;
+  let tex: THREE.Texture | null = null;
   try {
     const c = document.createElement("canvas");
     c.width = img.width;
@@ -511,10 +549,10 @@ function deriveHairHm(mapTex) {
   return tex;
 }
 
-function classify(mesh, mat, options, shared) {
+function classify(mesh: THREE.Object3D, mat: any, options: WuwaOptions, shared: Record<string, any>) {
   const name = `${mesh.name ?? ""} ${mat.name ?? ""}`;
-  const defines = {};
-  const extra = {};
+  const defines: Record<string, boolean> = {};
+  const extra: Record<string, { value: any }> = {};
   // Diffuse comes from three's built-in `map` uniform (material.map), which
   // three declares in its prefix and binds itself; do not redeclare it.
   if (mat.map) {
@@ -599,11 +637,11 @@ function classify(mesh, mat, options, shared) {
  * mesh rendering/sampling; WuWa replaces its lighting tail).
  * @returns handle { materials, shared, setPalette, setSaturation, setExposure, setRimMode, updateRimDepth, dispose, rimMode }
  */
-export function applyWuwa(root, options = {}) {
+export function applyWuwa(root: THREE.Object3D, options: WuwaOptions = {}): WuwaHandle {
   const white = stubTexture(255, 255, 255);
   const black = stubTexture(0, 0, 0);
   const grey = stubTexture(128, 128, 128);
-  const shared = {
+  const shared: Record<string, any> = {
     white, black, grey,
     matcap: proceduralMatcap(),
     lightTint: { value: new THREE.Color() },
@@ -638,7 +676,7 @@ export function applyWuwa(root, options = {}) {
     "ssRimThreshold", "rimBrightness", "rimDepth", "rimScreen", "rimCamera", "ramp", "hasRamp",
   ];
 
-  const handle = {
+  const handle: WuwaHandle = {
     materials: [],
     shared,
     rimMode: options.rimMode === "fresnel" ? "fresnel" : "screen",
@@ -653,19 +691,19 @@ export function applyWuwa(root, options = {}) {
       shared.tintStrength.value = pal.tintStrength;
       shared.isWarmPalette.value = !pal.isCool;
     },
-    setSaturation(v) {
+    setSaturation(v: unknown) {
       shared.saturation.value = Number(v) || 0;
     },
-    setExposure(v) {
+    setExposure(v: unknown) {
       shared.exposure.value = Number(v) || 0;
     },
-    setRimMode(mode) {
-      const next = mode === "fresnel" ? "fresnel" : "screen";
+    setRimMode(mode: string) {
+      const next: "screen" | "fresnel" = mode === "fresnel" ? "fresnel" : "screen";
       if (next === handle.rimMode) return;
       handle.rimMode = next;
       buildMaterials();
     },
-    updateRimDepth(renderer, scene, camera, hide = []) {
+    updateRimDepth(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hide: THREE.Object3D[] = []) {
       if (handle.rimMode !== "screen") return;
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const w = Math.max(1, size.x), h = Math.max(1, size.y);
@@ -680,18 +718,19 @@ export function applyWuwa(root, options = {}) {
       shared.rimScreen.value.set(w, h);
       shared.rimCamera.value.set(camera.near, camera.far, camera.projectionMatrix.elements[0]);
 
-      const swapped = [];
-      const hidden = [];
+      const swapped: [THREE.Mesh, any][] = [];
+      const hidden: THREE.Object3D[] = [];
       scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
         if (hide.includes(obj)) { if (obj.visible) { obj.visible = false; hidden.push(obj); } return; }
-        if (!obj.isMesh) return;
-        if (/\(SylOutline\)/.test(obj.name ?? "") || obj.material?.userData?.sylOutlineHull) {
+        if (!mesh.isMesh) return;
+        if (/\(SylOutline\)/.test(obj.name ?? "") || (mesh.material as any)?.userData?.sylOutlineHull) {
           if (obj.visible) { obj.visible = false; hidden.push(obj); }
           return;
         }
         if (obj.userData.wuwaMesh) {
-          swapped.push([obj, obj.material]);
-          obj.material = handle.depthMat;
+          swapped.push([mesh, mesh.material]);
+          mesh.material = handle.depthMat;
         }
       });
       renderer.setRenderTarget(handle.depthTarget);
@@ -715,7 +754,7 @@ export function applyWuwa(root, options = {}) {
     meshes: [],
   };
 
-  function unpatch(mat) {
+  function unpatch(mat: any) {
     const saved = mat.userData.wuwaSavedMat;
     if (!saved) return;
     mat.onBeforeCompile = saved.onBeforeCompile;
@@ -739,7 +778,7 @@ export function applyWuwa(root, options = {}) {
       const saved = mesh.userData.wuwaSaved;
       if (!saved) continue;
       let patchedAny = false;
-      for (const orig of [].concat(saved)) {
+      for (const orig of ([] as any[]).concat(saved)) {
         if (!orig.isMToonMaterial && !orig.isMeshStandardMaterial) continue;
         if (!orig.map) continue; // FS samples built-in `map`; requires a diffuse texture
         const { defines, extra } = classify(mesh, orig, options, shared);
@@ -776,15 +815,16 @@ export function applyWuwa(root, options = {}) {
   }
 
   root.traverse((obj) => {
-    if (!obj.isMesh) return;
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
     if (/\(SylOutline\)/.test(obj.name ?? "")) return;
-    const mats = [].concat(obj.material ?? []);
+    const mats: any[] = ([] as any[]).concat(mesh.material ?? []);
     if (!mats.some((m) => m?.isMToonMaterial || m?.isMeshStandardMaterial)) return;
-    if (!obj.geometry?.attributes?.position) return;
+    if (!mesh.geometry?.attributes?.position) return;
     // Tangents intentionally not generated: USE_TANGENT_BASIS is off, and
     // generated frames on VRM geometries degenerate to NaN at UV seams.
-    if (!obj.userData.wuwaSaved) obj.userData.wuwaSaved = obj.material;
-    handle.meshes.push(obj);
+    if (!obj.userData.wuwaSaved) obj.userData.wuwaSaved = mesh.material;
+    handle.meshes.push(mesh);
   });
   handle.setPalette(options.paletteIndex ?? 2);
   buildMaterials();

@@ -12,17 +12,17 @@
  */
 import * as THREE from "three";
 import { Pass, FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
-import { VERTEX, ANALYSIS_A, ANALYSIS_B } from "../ascii/AsciiPass.js";
+import { VERTEX, ANALYSIS_A, ANALYSIS_B } from "../ascii/AsciiPass.ts";
 
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const lerp = (a, b, t) => a + (b - a) * t;
-function hash(x, y, s) {
+const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+function hash(x: number, y: number, s: number) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
-const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const hex = (s: string): number[] => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 const RAD = Math.PI / 180;
 
 /* ------------------------------------------------------------------ 5x7 font (digits, for atlas) */
@@ -38,10 +38,10 @@ const FONT = {
   "8": ".###./#...#/#...#/.###./#...#/#...#/.###.",
   "9": ".###./#...#/#...#/.####/....#/...#./.##..",
 };
-const FONT_RUNS = {};
+const FONT_RUNS: Record<string, number[][]> = {};
 for (const ch in FONT) {
   const rows = FONT[ch].split("/"),
-    runs = [];
+    runs: number[][] = [];
   rows.forEach((row, r) => {
     let c = 0;
     while (c < 5) {
@@ -64,18 +64,18 @@ const G = {
 };
 const TW = 28, TH = 36, TU = 4, BRAILLE = [58, 59, 60, 61, 62, 63, 42, 43];
 
-function buildAtlasCanvas() {
+function buildAtlasCanvas(): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = TW * 8;
   c.height = TH * 16;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   g.fillStyle = "#000";
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = "#fff";
   g.strokeStyle = "#fff";
   g.lineCap = "round";
   g.lineJoin = "round";
-  const at = (i, fn) => {
+  const at = (i: number, fn: () => void) => {
     g.save();
     g.translate((i % 8) * TW, Math.floor(i / 8) * TH);
     g.scale(TU, TU);
@@ -85,14 +85,14 @@ function buildAtlasCanvas() {
     fn();
     g.restore();
   };
-  const line = (w, ...p) => {
+  const line = (w: number, ...p: number[]) => {
     g.lineWidth = w;
     g.beginPath();
     g.moveTo(p[0], p[1]);
     for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
     g.stroke();
   };
-  const dot = (x, y, r) => {
+  const dot = (x: number, y: number, r: number) => {
     g.beginPath();
     g.arc(x, y, r, 0, 7);
     g.fill();
@@ -138,7 +138,9 @@ function buildAtlasCanvas() {
 }
 
 /* ------------------------------------------------------------------ palettes, charsets, looks */
-const PALETTES = {
+type Palette = { ramp: string[]; accent: string; label: string; rampRGB?: number[][]; accentRGB?: number[] };
+
+const PALETTES: Record<string, Palette> = {
   night: { ramp: ["#3b37d6", "#7f8cff", "#e8ebff"], accent: "#63e6b4", label: "GECE-MAVISI" },
   phosphor: { ramp: ["#0c7a3e", "#39e27d", "#e2ffe9"], accent: "#b8ffd0", label: "PHOSPHOR" },
   amber: { ramp: ["#a34a00", "#ffa62b", "#fff1d0"], accent: "#ffd27a", label: "AMBER" },
@@ -159,14 +161,14 @@ for (const k in PALETTES) {
 }
 export const GLYPH_PALETTES = PALETTES;
 
-const SET_SLOTS = {
+const SET_SLOTS: Record<string, number[]> = {
   braille: [0].concat(BRAILLE),
   blocks: [0, 44, 45, 46, 47, 48],
   dots: [0, 50, 51, 52, 53, 54, 55, 56, 57],
   binary: [G.D0, G.D0 + 1],
   digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => G.D0 + d),
 };
-const SET_TEXT = {
+const SET_TEXT: Record<string, string> = {
   letters: "ABCDEFGHJKLMNPQRSTUVWXYZabdefghkmnqrsuvwyz0123456789&$#%",
   oldskool: "_/\\-+=.()<>:",
   newskool: ".oxX#$",
@@ -181,7 +183,7 @@ const LOOK_BASE = {
   hue: 0, rainbow: 0, drift: 0, back: "#020205", c1: "#3a1c8f", c2: "#ff5fd2", c3: "#fff3b0", curve: 0,
   glitch: 0, rain: 0, gl_shift: 1, gl_bands: 26, gl_rate: 9, gl_rgb: 1, gl_blocks: 0, gl_static: 0, gl_roll: 0, gl_scr: 0,
 };
-export const GLYPH_LOOKS = [
+export const GLYPH_LOOKS: [string, string, Record<string, any>][] = [
   ["signal", "Signal", {}],
   ["terminal", "Terminal", { charset: "ascii", palette: "phosphor", strokes: 0.5, scan: 0.7, glow: 1.25, fringe: 2 }],
   ["matrix", "Matrix", { charset: "digits", palette: "phosphor", strokes: 0, shimmer: 2, glow: 1.4, outline: false, rain: 1 }],
@@ -311,14 +313,14 @@ void main() {
 }
 `;
 
-function halfToFloat(h) {
+function halfToFloat(h: number) {
   const sign = (h >> 15) & 1, exp = (h >> 10) & 0x1f, frac = h & 0x3ff;
   if (exp === 0) return (sign ? -1 : 1) * (frac / 1024) * Math.pow(2, -14);
   if (exp === 31) return frac ? NaN : sign ? -Infinity : Infinity;
   return (sign ? -1 : 1) * Math.pow(2, exp - 15) * (1 + frac / 1024);
 }
 
-function makeRT(w, h, linear) {
+function makeRT(w: number, h: number, linear: boolean) {
   return new THREE.WebGLRenderTarget(w, h, {
     type: THREE.HalfFloatType,
     depthBuffer: false,
@@ -328,8 +330,65 @@ function makeRT(w, h, linear) {
   });
 }
 
+type Uniform = { value: any };
+type Charset = { mode: string; ramp?: number[] };
+
 export class GlyphPass extends Pass {
-  constructor(config = {}) {
+  P: Record<string, any>;
+  camera: THREE.Camera | null;
+  targetPoint: THREE.Vector3 | null;
+  refDistance: number;
+  cols: number;
+  rows: number;
+  cs: Charset;
+  lo: number;
+  hi: number;
+  levelsInit: boolean;
+  _t0: number | null;
+  _lastRender: number;
+  shared: Record<string, Uniform>;
+  materialA: THREE.ShaderMaterial;
+  materialB: THREE.ShaderMaterial;
+  quadA: FullScreenQuad;
+  quadB: FullScreenQuad;
+  atlasCanvas: HTMLCanvasElement;
+  atlasTex: THREE.CanvasTexture;
+  uniformsGlyph: Record<string, Uniform>;
+  materialGlyph: THREE.ShaderMaterial;
+  quadGlyph: FullScreenQuad;
+  uniformsBlur: Record<string, Uniform>;
+  materialBlur: THREE.ShaderMaterial;
+  quadBlur: FullScreenQuad;
+  uniformsComp: Record<string, Uniform>;
+  materialComp: THREE.ShaderMaterial;
+  quadComp: FullScreenQuad;
+  analysisA: THREE.WebGLRenderTarget | null;
+  analysisB: THREE.WebGLRenderTarget | null;
+  fbBase: THREE.WebGLRenderTarget | null;
+  levels: { a: THREE.WebGLRenderTarget; b: THREE.WebGLRenderTarget }[];
+  fbW: number;
+  fbH: number;
+  cellTexA: THREE.DataTexture | null;
+  cellTexB: THREE.DataTexture | null;
+  cellA: Uint8Array;
+  cellB: Uint8Array;
+  Cm: Float32Array;
+  Cl: Float32Array;
+  Ca: Float32Array;
+  Cr: Float32Array;
+  Cg: Float32Array;
+  Cb: Float32Array;
+  Jxx: Float32Array;
+  Jyy: Float32Array;
+  Jxy: Float32Array;
+  Kxx: Float32Array;
+  Kyy: Float32Array;
+  Kxy: Float32Array;
+  Vis: Uint8Array;
+  bufA: Uint16Array;
+  bufB: Uint16Array;
+
+  constructor(config: Record<string, any> = {}) {
     super();
     this.P = {
       expo: 1, fx_star: 0, fx_halo: 0, density: 146, glow: 1, palette: "source",
@@ -416,16 +475,16 @@ export class GlyphPass extends Pass {
     this.setCharset(this.P.charset);
   }
 
-  setDepthTexture(texture) {
+  setDepthTexture(texture: THREE.Texture | null) {
     this.shared.uDepth.value = texture;
     this.shared.uHasDepth.value = texture ? 1 : 0;
   }
 
-  setDensity(n) {
+  setDensity(n: unknown) {
     this.P.density = clamp(Number(n) || 146, 40, 640);
   }
 
-  setCamera(camera, targetPoint, refDistance) {
+  setCamera(camera: THREE.Camera, targetPoint: THREE.Vector3, refDistance?: number) {
     this.camera = camera;
     this.targetPoint = targetPoint;
     if (refDistance) this.refDistance = Number(refDistance);
@@ -445,17 +504,17 @@ export class GlyphPass extends Pass {
     return clamp(Math.max(base, quantized), 24, 900);
   }
 
-  setPalette(name) {
+  setPalette(name: string) {
     this.P.palette = name;
   }
 
-  setCustomColors(c1, c2, c3) {
+  setCustomColors(c1: string, c2: string, c3: string) {
     this.P.c1 = c1;
     this.P.c2 = c2;
     this.P.c3 = c3;
   }
 
-  setCharset(k) {
+  setCharset(k: string) {
     this.P.charset = k;
     if (k === "signal" || k === "lines") {
       this.cs = { mode: k };
@@ -494,7 +553,7 @@ export class GlyphPass extends Pass {
     this.atlasTex.needsUpdate = true;
   }
 
-  applyLook(key) {
+  applyLook(key: string) {
     const look = GLYPH_LOOKS.find((l) => l[0] === key);
     if (!look) return this.P;
     Object.assign(this.P, LOOK_BASE, look[2]);
@@ -503,7 +562,7 @@ export class GlyphPass extends Pass {
     return this.P;
   }
 
-  ensureGrid(w, h) {
+  ensureGrid(w: number, h: number) {
     const cols = this.effectiveDensity();
     const rows = clamp(Math.ceil((cols * h * 7) / (w * 9)), 4, 640);
     if (cols === this.cols && rows === this.rows && this.cellTexA) return;
@@ -541,7 +600,7 @@ export class GlyphPass extends Pass {
     this.levelsInit = false;
   }
 
-  ensureTargets(w, h) {
+  ensureTargets(w: number, h: number) {
     if (w === this.fbW && h === this.fbH && this.fbBase) return;
     this.fbBase?.dispose();
     for (const l of this.levels) { l.a.dispose(); l.b.dispose(); }
@@ -557,7 +616,7 @@ export class GlyphPass extends Pass {
     this.fbH = h;
   }
 
-  analyze(renderer, readBuffer) {
+  analyze(renderer: THREE.WebGLRenderer, readBuffer: THREE.WebGLRenderTarget) {
     const { cols, rows } = this;
     this.shared.tDiffuse.value = readBuffer.texture;
     this.shared.uSourceRes.value.set(readBuffer.width, readBuffer.height);
@@ -610,7 +669,7 @@ export class GlyphPass extends Pass {
     }
   }
 
-  compose(t) {
+  compose(t: number) {
     const P = this.P;
     const { cols, rows, Cm, Cl, Ca, Cr, Cg, Cb, Kxx, Kyy, Kxy, Vis, cellA, cellB } = this;
     const CS = this.cs;
@@ -739,7 +798,7 @@ export class GlyphPass extends Pass {
     this.levelsInit = false;
   }
 
-  render(renderer, writeBuffer, readBuffer) {
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const P = this.P;
     const now = performance.now();
     if (this._t0 == null) this._t0 = now;

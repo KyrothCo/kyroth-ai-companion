@@ -35,7 +35,16 @@ void main() {
 `;
 
 export class PalettePass extends Pass {
-  constructor({ levels = 4, dither = 1 } = {}) {
+  uniforms: {
+    tDiffuse: { value: THREE.Texture | null };
+    uResolution: { value: THREE.Vector2 };
+    uLevels: { value: number };
+    uDither: { value: number };
+  };
+  material: THREE.ShaderMaterial;
+  quad: FullScreenQuad;
+
+  constructor({ levels = 4, dither = 1 }: { levels?: number; dither?: number } = {}) {
     super();
     this.uniforms = {
       tDiffuse: { value: null },

@@ -28,7 +28,15 @@ void main() {
 `;
 
 export class SharpenPass extends Pass {
-  constructor({ amount = 0.25 } = {}) {
+  uniforms: {
+    tDiffuse: { value: THREE.Texture | null };
+    uTexel: { value: THREE.Vector2 };
+    uAmount: { value: number };
+  };
+  material: THREE.ShaderMaterial;
+  quad: FullScreenQuad;
+
+  constructor({ amount = 0.25 }: { amount?: number } = {}) {
     super();
     this.uniforms = {
       tDiffuse: { value: null },

@@ -221,14 +221,35 @@ void main() {
 }
 `;
 
-function halfToFloat(h) {
+export type AsciiConfig = {
+  cellSize?: number;
+  pixelRatio?: number;
+  cellAspect?: number;
+  dither?: boolean;
+  crt?: boolean;
+  vignette?: number;
+  blackPoint?: number;
+  exposure?: number;
+  attenuation?: number;
+  invert?: boolean;
+  edges?: boolean;
+  edgeThreshold?: number;
+  color?: boolean;
+  asciiColor?: string;
+  background?: string;
+  autoLevels?: boolean;
+};
+
+type Uniform = { value: any };
+
+function halfToFloat(h: number) {
   const sign = (h >> 15) & 1, exp = (h >> 10) & 0x1f, frac = h & 0x3ff;
   if (exp === 0) return (sign ? -1 : 1) * (frac / 1024) * Math.pow(2, -14);
   if (exp === 31) return frac ? NaN : sign ? -Infinity : Infinity;
   return (sign ? -1 : 1) * Math.pow(2, exp - 15) * (1 + frac / 1024);
 }
 
-function loadAtlas(url) {
+function loadAtlas(url: string) {
   const texture = new THREE.TextureLoader().load(url);
   texture.minFilter = THREE.NearestFilter;
   texture.magFilter = THREE.NearestFilter;
@@ -237,7 +258,7 @@ function loadAtlas(url) {
   return texture;
 }
 
-function analysisTarget(w, h) {
+function analysisTarget(w: number, h: number) {
   return new THREE.WebGLRenderTarget(w, h, {
     type: THREE.HalfFloatType,
     depthBuffer: false,
@@ -248,7 +269,33 @@ function analysisTarget(w, h) {
 }
 
 export class AsciiPass extends Pass {
-  constructor(config = {}) {
+  config: AsciiConfig & Record<string, any>;
+  cellSize: number;
+  pixelRatioValue: number;
+  cellAspectValue: number;
+  autoLevels: boolean;
+  levelLo: number;
+  levelHi: number;
+  levelsInit: boolean;
+  lastLevelCheck: number;
+  levelBufA: Uint16Array | null;
+  levelBufB: Uint16Array | null;
+  analysisA: THREE.WebGLRenderTarget | null;
+  analysisB: THREE.WebGLRenderTarget | null;
+  analysisW: number;
+  analysisH: number;
+  shared: Record<string, Uniform>;
+  uniformsA: Record<string, Uniform>;
+  uniformsB: Record<string, Uniform>;
+  uniforms: Record<string, Uniform>;
+  materialA: THREE.ShaderMaterial;
+  materialB: THREE.ShaderMaterial;
+  material: THREE.ShaderMaterial;
+  quadA: FullScreenQuad;
+  quadB: FullScreenQuad;
+  quad: FullScreenQuad;
+
+  constructor(config: AsciiConfig = {}) {
     super();
     this.config = {
       cellSize: 8,
@@ -346,58 +393,58 @@ export class AsciiPass extends Pass {
     this.quad = new FullScreenQuad(this.material);
   }
 
-  setPixelRatio(ratio) {
+  setPixelRatio(ratio: number) {
     this.pixelRatioValue = Math.max(1, Math.min(3, Number(ratio) || 1));
   }
 
-  setDepthTexture(texture) {
+  setDepthTexture(texture: THREE.Texture | null) {
     this.shared.uDepth.value = texture;
     this.shared.uHasDepth.value = texture ? 1 : 0;
   }
 
-  setDither(on) {
+  setDither(on: boolean) {
     this.uniforms.uDither.value = on ? 1 : 0;
   }
 
-  setCrt(on) {
+  setCrt(on: boolean) {
     this.uniforms.uCrt.value = on ? 1 : 0;
   }
 
-  setVignette(amount) {
+  setVignette(amount: number) {
     this.uniforms.uVignette.value = Math.max(0, Math.min(1, Number(amount) || 0));
   }
 
-  setCellAspect(aspect) {
+  setCellAspect(aspect: number) {
     this.cellAspectValue = Math.max(1, Math.min(2, Number(aspect) || 1));
   }
 
-  setCellSize(size) {
+  setCellSize(size: number) {
     this.cellSize = Math.max(2, Math.min(16, Number(size) || 6));
   }
 
-  setColor(on) {
+  setColor(on: boolean) {
     this.uniforms.uBlend.value = on ? 1 : 0;
   }
 
-  setEdges(on) {
+  setEdges(on: boolean) {
     this.uniforms.uUseEdges.value = on ? 1 : 0;
   }
 
-  setInvert(on) {
+  setInvert(on: boolean) {
     this.uniforms.uInvert.value = on ? 1 : 0;
   }
 
-  setEdgeThreshold(value) {
+  setEdgeThreshold(value: number) {
     this.uniforms.uEdgeThreshold.value = Math.max(0.05, Math.min(2, Number(value) || 0.45));
   }
 
-  setAutoLevels(on) {
+  setAutoLevels(on: boolean) {
     this.autoLevels = Boolean(on);
     this.uniforms.uAutoLevels.value = this.autoLevels ? 1 : 0;
     if (this.autoLevels) this.levelsInit = false;
   }
 
-  setRamp({ exposure, attenuation, blackPoint } = {}) {
+  setRamp({ exposure, attenuation, blackPoint }: { exposure?: number; attenuation?: number; blackPoint?: number } = {}) {
     if (exposure != null) {
       this.uniforms.uExposure.value = Math.max(0.4, Math.min(2.5, Number(exposure) || 1));
     }
@@ -409,7 +456,7 @@ export class AsciiPass extends Pass {
     }
   }
 
-  ensureAnalysisTargets(cols, rows) {
+  ensureAnalysisTargets(cols: number, rows: number) {
     if (this.analysisA && this.analysisW === cols && this.analysisH === rows) return;
     this.analysisA?.dispose();
     this.analysisB?.dispose();
@@ -423,7 +470,7 @@ export class AsciiPass extends Pass {
     this.levelBufB = null;
   }
 
-  updateAutoLevels(renderer) {
+  updateAutoLevels(renderer: THREE.WebGLRenderer) {
     const w = this.analysisW;
     const h = this.analysisH;
     const n = w * h;
@@ -473,7 +520,7 @@ export class AsciiPass extends Pass {
     this.uniforms.uLevelHi.value = Math.max(this.levelHi, this.levelLo + 0.1);
   }
 
-  render(renderer, writeBuffer, readBuffer) {
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const cellPxX = this.cellSize * this.pixelRatioValue;
     const cellPxY = cellPxX * this.cellAspectValue;
     const cols = Math.max(1, Math.ceil(readBuffer.width / cellPxX));

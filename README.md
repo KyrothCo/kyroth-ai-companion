@@ -37,7 +37,7 @@ Everything persists in `localStorage` (`sylvia.settings.v1`, URL params override
 ## Animations & outfits
 
 Drop `.vrma` files into `animations/` and refresh. Outfits live in `wardrobe.json`
-(slots + `hiddenMaterials`); the default is `DEFAULT_OUTFIT` in `viewer/src/main.js`.
+(slots + `hiddenMaterials`); the default is `DEFAULT_OUTFIT` in `viewer/src/main.ts`.
 
 ## SylToon
 

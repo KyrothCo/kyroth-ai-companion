@@ -5,25 +5,32 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { createStudio, listAnimationFiles } from "./studio.js";
-import { mountDebugHandle } from "./debugHandle.js";
-import { AsciiPass } from "./ascii/AsciiPass.js";
-import { ColorGradePass } from "./post/ColorGradePass.js";
-import { SharpenPass } from "./post/SharpenPass.js";
-import { HalftonePass } from "./post/HalftonePass.js";
-import { PalettePass } from "./post/PalettePass.js";
-import { GlyphPass, GLYPH_LOOKS, GLYPH_PALETTES, GLYPH_CHARSETS } from "./glyph/GlyphPass.js";
-import { applyWuwa } from "./wuwa/WuwaMaterial.js";
+import { createStudio, listAnimationFiles } from "./studio.ts";
+import { mountDebugHandle } from "./debugHandle.ts";
+import { AsciiPass } from "./ascii/AsciiPass.ts";
+import { ColorGradePass } from "./post/ColorGradePass.ts";
+import { SharpenPass } from "./post/SharpenPass.ts";
+import { HalftonePass } from "./post/HalftonePass.ts";
+import { PalettePass } from "./post/PalettePass.ts";
+import { GlyphPass, GLYPH_LOOKS, GLYPH_PALETTES, GLYPH_CHARSETS } from "./glyph/GlyphPass.ts";
+import { applyWuwa } from "./wuwa/WuwaMaterial.ts";
 // WuWa port credit: ZaneAtega/Three-js-Anime-Shader (see WuwaMaterial.js header).
-import { loadHostConfig } from "./host.js";
-import { setSkinGloss } from "./skinGloss.js";
-import { applySylToon, applySylToonPreset, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.js";
-import { listSylToonPresets } from "./syltoon/syltoonConfig.js";
-import { mountShaderPanel } from "./syltoon/mountShaderPanel.js";
-import { setOutlineHull } from "./syltoon/outlineHull.js";
-import { createAbView } from "./syltoon/abView.js";
-import { formatLoadError } from "./loadError.js";
-import { failLoader, finishLoader, onOpenVrmFile, resetLoader, setLoader } from "./loader.js";
+import { loadHostConfig } from "./host.ts";
+import { setSkinGloss } from "./skinGloss.ts";
+import { applySylToon, applySylToonPreset, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
+import { listSylToonPresets } from "./syltoon/syltoonConfig.ts";
+import { mountShaderPanel } from "./syltoon/mountShaderPanel.ts";
+import { setOutlineHull } from "./syltoon/outlineHull.ts";
+import { createAbView } from "./syltoon/abView.ts";
+import { formatLoadError } from "./loadError.ts";
+import { failLoader, finishLoader, onOpenVrmFile, resetLoader, setLoader } from "./loader.ts";
+
+function byId<T = any>(id: string): T | null {
+  return document.getElementById(id) as T | null;
+}
+function all<T = any>(selector: string): T[] {
+  return [...document.querySelectorAll(selector)] as T[];
+}
 
 const DEFAULT_OUTFIT = "separates_002";
 const SETTINGS_KEY = "sylvia.settings.v1";
@@ -124,7 +131,7 @@ function restoreSettings() {
   applySettings(saved, { immediate: true });
 }
 
-function applySettings(saved = {}, { immediate = false } = {}) {
+function applySettings(saved: Record<string, any> = {}, { immediate = false }: { immediate?: boolean } = {}) {
   const ascii = saved.ascii ?? {};
 
   if (asciiModeEl) asciiModeEl.checked = Boolean(ascii.enabled ?? false);
@@ -314,78 +321,78 @@ function applySettings(saved = {}, { immediate = false } = {}) {
 }
 
 function bindPersistence() {
-  const root = document.getElementById("sidebar-panel");
+  const root = byId("sidebar-panel");
   root?.addEventListener("change", () => writeSettings(snapshotSettings()));
   root?.addEventListener("input", () => writeSettings(snapshotSettings()));
   cameraPresetEl?.addEventListener("change", () => applyCameraView(cameraPresetEl.value));
 }
 
-const canvas = document.getElementById("canvas");
-const selectEl = document.getElementById("animation-select");
-const playPauseBtn = document.getElementById("play-pause");
-const animPrevBtn = document.getElementById("anim-prev");
-const animNextBtn = document.getElementById("anim-next");
-const animSpeedEl = document.getElementById("anim-speed");
-const animSpeedValueEl = document.getElementById("anim-speed-value");
-const animTimeEl = document.getElementById("anim-time");
-const animTimeValueEl = document.getElementById("anim-time-value");
-const loopEl = document.getElementById("loop");
-const statusEl = document.getElementById("status");
-const showGridEl = document.getElementById("show-grid");
-const eyeBlinkEl = document.getElementById("eye-blink");
-const companionFrameEl = document.getElementById("companion-frame");
-const companionCaptionEl = document.getElementById("companion-caption");
-const speechTextEl = document.getElementById("speech-text");
-const speechSpeakEl = document.getElementById("speech-speak");
-const speechStopEl = document.getElementById("speech-stop");
-const speechVoiceEl = document.getElementById("speech-voice");
-const expressionNameEl = document.getElementById("expression-name");
-const expressionWeightEl = document.getElementById("expression-weight");
-const expressionWeightValueEl = document.getElementById("expression-weight-value");
-const expressionApplyEl = document.getElementById("expression-apply");
-const expressionReleaseEl = document.getElementById("expression-release");
-const skinGlossEl = document.getElementById("skin-gloss");
-const sidebarEl = document.getElementById("sidebar");
-const sidebarToggle = document.getElementById("sidebar-toggle");
-const asciiModeEl = document.getElementById("ascii-mode");
-const asciiColorEl = document.getElementById("ascii-color");
-const asciiEdgesEl = document.getElementById("ascii-edges");
-const asciiInvertEl = document.getElementById("ascii-invert");
-const asciiAutoEl = document.getElementById("ascii-auto-levels");
-const asciiColumnsEl = document.getElementById("ascii-columns");
-const asciiColumnsValueEl = document.getElementById("ascii-columns-value");
-const asciiTallEl = document.getElementById("ascii-tall");
-const gradeSaturationEl = document.getElementById("grade-saturation");
-const gradeContrastEl = document.getElementById("grade-contrast");
-const gradeSaturationValueEl = document.getElementById("grade-saturation-value");
-const gradeContrastValueEl = document.getElementById("grade-contrast-value");
-const sharpenEl = document.getElementById("sharpen");
-const sharpenValueEl = document.getElementById("sharpen-value");
-const gradeLookEl = document.getElementById("grade-look");
-const autoExposureEl = document.getElementById("auto-exposure");
-const asciiDitherEl = document.getElementById("ascii-dither");
-const asciiCrtEl = document.getElementById("ascii-crt");
-const asciiVignetteEl = document.getElementById("ascii-vignette");
-const lightKeyEl = document.getElementById("light-key");
-const lightKeyValueEl = document.getElementById("light-key-value");
-const lightFillEl = document.getElementById("light-fill");
-const lightFillValueEl = document.getElementById("light-fill-value");
-const lightRimEl = document.getElementById("light-rim");
-const lightRimValueEl = document.getElementById("light-rim-value");
-const lightWarmthEl = document.getElementById("light-warmth");
-const lightWarmthValueEl = document.getElementById("light-warmth-value");
-const lightRigEl = document.getElementById("light-rig");
-const lightTargetEl = document.getElementById("light-target");
-const lightAzimuthEl = document.getElementById("light-azimuth");
-const lightAzimuthValueEl = document.getElementById("light-azimuth-value");
-const lightElevationEl = document.getElementById("light-elevation");
-const lightElevationValueEl = document.getElementById("light-elevation-value");
-const lookPresetEl = document.getElementById("look-preset");
-const lookSaveBtn = document.getElementById("look-save");
-const lookDeleteBtn = document.getElementById("look-delete");
-const lookExportBtn = document.getElementById("look-export");
-const lookImportBtn = document.getElementById("look-import");
-const lookFileEl = document.getElementById("look-file");
+const canvas = byId("canvas");
+const selectEl = byId("animation-select");
+const playPauseBtn = byId("play-pause");
+const animPrevBtn = byId("anim-prev");
+const animNextBtn = byId("anim-next");
+const animSpeedEl = byId("anim-speed");
+const animSpeedValueEl = byId("anim-speed-value");
+const animTimeEl = byId("anim-time");
+const animTimeValueEl = byId("anim-time-value");
+const loopEl = byId("loop");
+const statusEl = byId("status");
+const showGridEl = byId("show-grid");
+const eyeBlinkEl = byId("eye-blink");
+const companionFrameEl = byId("companion-frame");
+const companionCaptionEl = byId("companion-caption");
+const speechTextEl = byId("speech-text");
+const speechSpeakEl = byId("speech-speak");
+const speechStopEl = byId("speech-stop");
+const speechVoiceEl = byId("speech-voice");
+const expressionNameEl = byId("expression-name");
+const expressionWeightEl = byId("expression-weight");
+const expressionWeightValueEl = byId("expression-weight-value");
+const expressionApplyEl = byId("expression-apply");
+const expressionReleaseEl = byId("expression-release");
+const skinGlossEl = byId("skin-gloss");
+const sidebarEl = byId("sidebar");
+const sidebarToggle = byId("sidebar-toggle");
+const asciiModeEl = byId("ascii-mode");
+const asciiColorEl = byId("ascii-color");
+const asciiEdgesEl = byId("ascii-edges");
+const asciiInvertEl = byId("ascii-invert");
+const asciiAutoEl = byId("ascii-auto-levels");
+const asciiColumnsEl = byId("ascii-columns");
+const asciiColumnsValueEl = byId("ascii-columns-value");
+const asciiTallEl = byId("ascii-tall");
+const gradeSaturationEl = byId("grade-saturation");
+const gradeContrastEl = byId("grade-contrast");
+const gradeSaturationValueEl = byId("grade-saturation-value");
+const gradeContrastValueEl = byId("grade-contrast-value");
+const sharpenEl = byId("sharpen");
+const sharpenValueEl = byId("sharpen-value");
+const gradeLookEl = byId("grade-look");
+const autoExposureEl = byId("auto-exposure");
+const asciiDitherEl = byId("ascii-dither");
+const asciiCrtEl = byId("ascii-crt");
+const asciiVignetteEl = byId("ascii-vignette");
+const lightKeyEl = byId("light-key");
+const lightKeyValueEl = byId("light-key-value");
+const lightFillEl = byId("light-fill");
+const lightFillValueEl = byId("light-fill-value");
+const lightRimEl = byId("light-rim");
+const lightRimValueEl = byId("light-rim-value");
+const lightWarmthEl = byId("light-warmth");
+const lightWarmthValueEl = byId("light-warmth-value");
+const lightRigEl = byId("light-rig");
+const lightTargetEl = byId("light-target");
+const lightAzimuthEl = byId("light-azimuth");
+const lightAzimuthValueEl = byId("light-azimuth-value");
+const lightElevationEl = byId("light-elevation");
+const lightElevationValueEl = byId("light-elevation-value");
+const lookPresetEl = byId("look-preset");
+const lookSaveBtn = byId("look-save");
+const lookDeleteBtn = byId("look-delete");
+const lookExportBtn = byId("look-export");
+const lookImportBtn = byId("look-import");
+const lookFileEl = byId("look-file");
 
 const LOOKS_KEY = "sylvia.looks.v1";
 
@@ -466,67 +473,67 @@ lookFileEl?.addEventListener("change", async () => {
     lookFileEl.value = "";
   }
 });
-const halftoneModeEl = document.getElementById("halftone-mode");
-const paletteModeEl = document.getElementById("palette-mode");
-const asciiEdgeEl = document.getElementById("ascii-edge");
-const asciiEdgeValueEl = document.getElementById("ascii-edge-value");
-const asciiExposureEl = document.getElementById("ascii-exposure");
-const asciiExposureValueEl = document.getElementById("ascii-exposure-value");
-const asciiRampEl = document.getElementById("ascii-ramp");
-const asciiRampValueEl = document.getElementById("ascii-ramp-value");
-const halftoneCellEl = document.getElementById("halftone-cell");
-const halftoneCellValueEl = document.getElementById("halftone-cell-value");
-const halftoneContrastEl = document.getElementById("halftone-contrast");
-const halftoneContrastValueEl = document.getElementById("halftone-contrast-value");
-const paletteLevelsEl = document.getElementById("palette-levels");
-const paletteLevelsValueEl = document.getElementById("palette-levels-value");
-const glyphModeEl = document.getElementById("glyph-mode");
-const glyphLookEl = document.getElementById("glyph-look");
-const glyphDensityEl = document.getElementById("glyph-density");
-const glyphDensityValueEl = document.getElementById("glyph-density-value");
-const glyphLockEl = document.getElementById("glyph-lock");
-const glyphGlowEl = document.getElementById("glyph-glow");
-const glyphGlowValueEl = document.getElementById("glyph-glow-value");
-const glyphStrokesEl = document.getElementById("glyph-strokes");
-const glyphStrokesValueEl = document.getElementById("glyph-strokes-value");
-const glyphPaletteEl = document.getElementById("glyph-palette");
-const glyphCustomRowEl = document.getElementById("glyph-custom-row");
-const glyphC1El = document.getElementById("glyph-c1");
-const glyphC2El = document.getElementById("glyph-c2");
-const glyphC3El = document.getElementById("glyph-c3");
-const glyphCharsetEl = document.getElementById("glyph-charset");
-const glyphCustomEl = document.getElementById("glyph-custom");
-const glyphCustomTextRowEl = document.getElementById("glyph-custom-text-row");
-const cameraPresetEl = document.getElementById("camera-preset");
-const fpsValueEl = document.getElementById("fps-value");
-const shaderPanelEl = document.getElementById("shader-panel");
-const shaderConfigToggle = document.getElementById("shader-config-toggle");
-const shaderConfigClose = document.getElementById("shader-config-close");
-const shaderControlsEl = document.getElementById("shader-controls");
-const shaderResetEl = document.getElementById("shader-reset");
-const shaderPresetEl = document.getElementById("shader-preset");
-const shaderExportEl = document.getElementById("shader-export");
-const shaderTargetEl = document.getElementById("shader-target");
-const outlineEl = document.getElementById("outline-hull");
-const syltoonEl = document.getElementById("syltoon");
-const wuwaEl = document.getElementById("wuwa-mode");
-const wuwaParamsEl = document.getElementById("wuwa-params");
-const wuwaRimEl = document.getElementById("wuwa-rim");
-const wuwaSaturationEl = document.getElementById("wuwa-saturation");
-const wuwaSaturationValueEl = document.getElementById("wuwa-saturation-value");
-const wuwaExposureEl = document.getElementById("wuwa-exposure");
-const wuwaExposureValueEl = document.getElementById("wuwa-exposure-value");
-const abEl = document.getElementById("ab-split");
-const contactEl = document.getElementById("contact-shading");
-const aaEl = document.getElementById("aa-select");
-const bloomEl = document.getElementById("bloom");
-const bloomValueEl = document.getElementById("bloom-value");
-const exposureEl = document.getElementById("exposure");
-const exposureValueEl = document.getElementById("exposure-value");
-const qualityEl = document.getElementById("quality-select");
-const glitterEl = document.getElementById("glitter");
-const secondLightEl = document.getElementById("second-light");
-const backLightEl = document.getElementById("back-light");
+const halftoneModeEl = byId("halftone-mode");
+const paletteModeEl = byId("palette-mode");
+const asciiEdgeEl = byId("ascii-edge");
+const asciiEdgeValueEl = byId("ascii-edge-value");
+const asciiExposureEl = byId("ascii-exposure");
+const asciiExposureValueEl = byId("ascii-exposure-value");
+const asciiRampEl = byId("ascii-ramp");
+const asciiRampValueEl = byId("ascii-ramp-value");
+const halftoneCellEl = byId("halftone-cell");
+const halftoneCellValueEl = byId("halftone-cell-value");
+const halftoneContrastEl = byId("halftone-contrast");
+const halftoneContrastValueEl = byId("halftone-contrast-value");
+const paletteLevelsEl = byId("palette-levels");
+const paletteLevelsValueEl = byId("palette-levels-value");
+const glyphModeEl = byId("glyph-mode");
+const glyphLookEl = byId("glyph-look");
+const glyphDensityEl = byId("glyph-density");
+const glyphDensityValueEl = byId("glyph-density-value");
+const glyphLockEl = byId("glyph-lock");
+const glyphGlowEl = byId("glyph-glow");
+const glyphGlowValueEl = byId("glyph-glow-value");
+const glyphStrokesEl = byId("glyph-strokes");
+const glyphStrokesValueEl = byId("glyph-strokes-value");
+const glyphPaletteEl = byId("glyph-palette");
+const glyphCustomRowEl = byId("glyph-custom-row");
+const glyphC1El = byId("glyph-c1");
+const glyphC2El = byId("glyph-c2");
+const glyphC3El = byId("glyph-c3");
+const glyphCharsetEl = byId("glyph-charset");
+const glyphCustomEl = byId("glyph-custom");
+const glyphCustomTextRowEl = byId("glyph-custom-text-row");
+const cameraPresetEl = byId("camera-preset");
+const fpsValueEl = byId("fps-value");
+const shaderPanelEl = byId("shader-panel");
+const shaderConfigToggle = byId("shader-config-toggle");
+const shaderConfigClose = byId("shader-config-close");
+const shaderControlsEl = byId("shader-controls");
+const shaderResetEl = byId("shader-reset");
+const shaderPresetEl = byId("shader-preset");
+const shaderExportEl = byId("shader-export");
+const shaderTargetEl = byId("shader-target");
+const outlineEl = byId("outline-hull");
+const syltoonEl = byId("syltoon");
+const wuwaEl = byId("wuwa-mode");
+const wuwaParamsEl = byId("wuwa-params");
+const wuwaRimEl = byId("wuwa-rim");
+const wuwaSaturationEl = byId("wuwa-saturation");
+const wuwaSaturationValueEl = byId("wuwa-saturation-value");
+const wuwaExposureEl = byId("wuwa-exposure");
+const wuwaExposureValueEl = byId("wuwa-exposure-value");
+const abEl = byId("ab-split");
+const contactEl = byId("contact-shading");
+const aaEl = byId("aa-select");
+const bloomEl = byId("bloom");
+const bloomValueEl = byId("bloom-value");
+const exposureEl = byId("exposure");
+const exposureValueEl = byId("exposure-value");
+const qualityEl = byId("quality-select");
+const glitterEl = byId("glitter");
+const secondLightEl = byId("second-light");
+const backLightEl = byId("back-light");
 let outlineHull = null;
 let asciiPass = null;
 let gradePass = null;
@@ -535,7 +542,7 @@ let halftonePass = null;
 let palettePass = null;
 let glyphPass = null;
 let wuwaHandle = null;
-const asciiState = { config: null, enabled: false };
+const asciiState: { config: any; enabled: boolean; controls?: any } = { config: null, enabled: false };
 let abView = null;
 let shaderPanelListeners = null;
 let shaderPanelMounted = false;
@@ -1239,8 +1246,9 @@ gradeLookEl?.addEventListener("change", () => {
 });
 
 let autoExposureTimer = null;
+let lumaCanvas: HTMLCanvasElement | null = null;
 function sampleCanvasLuma() {
-  const scratch = sampleCanvasLuma.canvas ?? (sampleCanvasLuma.canvas = document.createElement("canvas"));
+  const scratch = lumaCanvas ?? (lumaCanvas = document.createElement("canvas"));
   scratch.width = 32;
   scratch.height = 32;
   const ctx = scratch.getContext("2d", { willReadFrequently: true });
@@ -1326,7 +1334,7 @@ skinGlossEl.addEventListener("change", () => {
   if (studio) setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl);
 });
 
-const sidebarTab = document.getElementById("sidebar-tab");
+const sidebarTab = byId("sidebar-tab");
 
 function bindSegmentedSelect(selectEl, barEl, attr) {
   if (!selectEl || !barEl) return () => {};
@@ -1355,18 +1363,18 @@ function bindSegmentedSelect(selectEl, barEl, attr) {
 
 const syncCameraBar = bindSegmentedSelect(
   cameraPresetEl,
-  document.getElementById("camera-preset-bar"),
+  byId("camera-preset-bar"),
   "data-camera-preset",
 );
 bindSegmentedSelect(
   lightTargetEl,
-  document.getElementById("light-target-bar"),
+  byId("light-target-bar"),
   "data-light-target",
 );
 
 const TAB_STORAGE_KEY = "sylvia.tab.v1";
-const tabButtons = [...document.querySelectorAll(".sidebar-tabs [data-tab]")];
-const tabPanels = [...document.querySelectorAll("#sidebar-panel [data-panel]")];
+const tabButtons = [...all(".sidebar-tabs [data-tab]")];
+const tabPanels = [...all("#sidebar-panel [data-panel]")];
 
 function activateTab(name, persist = true) {
   const valid = tabButtons.some((btn) => btn.dataset.tab === name) ? name : "stage";
@@ -1380,7 +1388,7 @@ function activateTab(name, persist = true) {
     panel.hidden = panel.dataset.panel !== valid;
   }
   setCompanionMode(valid === "companion");
-  const scrollRoot = document.getElementById("sidebar-panel");
+  const scrollRoot = byId("sidebar-panel");
   if (scrollRoot) scrollRoot.scrollTop = 0;
   if (persist) {
     try {
@@ -1589,7 +1597,7 @@ function mountSylToonPanel(root) {
   }
 }
 
-async function loadVrm(overrideUrl) {
+async function loadVrm(overrideUrl?: string) {
   const host = await loadHostConfig();
   textureBaseUrl = host.textureBaseUrl;
   studio = await createStudio({
@@ -1634,7 +1642,7 @@ async function loadVrm(overrideUrl) {
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   studio.vrm.scene.traverse((obj) => {
     for (const mat of [].concat(obj.material ?? [])) {
-      for (const value of Object.values(mat)) {
+      for (const value of Object.values(mat as Record<string, any>)) {
         if (!value?.isTexture) continue;
         value.anisotropy = maxAnisotropy;
         value.needsUpdate = true;
@@ -1874,7 +1882,7 @@ function syncOutputParams() {
     ["output-glyph-params", glyphModeEl],
   ];
   for (const [id, el] of sections) {
-    const node = document.getElementById(id);
+    const node = byId(id);
     if (node) node.hidden = !el?.checked;
   }
 }

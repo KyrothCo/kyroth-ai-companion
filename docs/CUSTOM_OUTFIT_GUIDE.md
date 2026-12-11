@@ -15,10 +15,10 @@ All scripts used to inspect geometry, bake UV-accurate textures, preview 3D alig
 | Software-rasterize Front/Back/Side 3D preview | `viewer/scripts/render-outfit-preview.mjs` | `node viewer/scripts/render-outfit-preview.mjs [presetId]` |
 | Validate `wardrobe.json` materials against `.vrm` | `viewer/scripts/wardrobe-validate.mjs` | `node viewer/scripts/wardrobe-validate.mjs` |
 | Baked outfit textures (1024×1024 RGBA) | `textures/custom/` | `varsity_tee_top.png`, `tartan_pleat_skirt.png`, `street_hightop_shoes.png` |
-| Texture bindings (`map` + `shadeMultiply`) | `textures/manifest.json` | Read at runtime by `viewer/src/applyTextures.js` |
-| MToon lighting/tint parameters | `textures/material-params.json` | Applied by `viewer/src/applyTextures.js` |
-| Material visibility presets | `wardrobe.json` | Applied by `viewer/src/setOutfit.js` |
-| Default outfit selector | `viewer/src/main.js` | `const DEFAULT_OUTFIT = "separates_002";` |
+| Texture bindings (`map` + `shadeMultiply`) | `textures/manifest.json` | Read at runtime by `viewer/src/applyTextures.ts` |
+| MToon lighting/tint parameters | `textures/material-params.json` | Applied by `viewer/src/applyTextures.ts` |
+| Material visibility presets | `wardrobe.json` | Applied by `viewer/src/setOutfit.ts` |
+| Default outfit selector | `viewer/src/main.ts` | `const DEFAULT_OUTFIT = "separates_002";` |
 
 ---
 
@@ -118,7 +118,7 @@ Always set both:
 ### 3. Respect Repository Constraints (`AGENTS.md`)
 - Do **not** add a wardrobe or texture switcher to the sidebar UI.
 - Keep `N00_010_01_Onepiece_00_CLOTH_02` in `wardrobe.json` `hiddenMaterials`.
-- Wire the outfit preset in `wardrobe.json` and update `DEFAULT_OUTFIT` in `viewer/src/main.js`.
+- Wire the outfit preset in `wardrobe.json` and update `DEFAULT_OUTFIT` in `viewer/src/main.ts`.
 
 ---
 
@@ -137,7 +137,7 @@ Always set both:
 3. **Wire configs**:
    - Point `"map"` and `"shadeMultiply"` for the target materials in `textures/manifest.json`.
    - Verify `"baseColorFactor"` and `"shadeColorFactor"` in `textures/material-params.json`.
-   - Define or update the preset in `wardrobe.json` and set `DEFAULT_OUTFIT` in `viewer/src/main.js`.
+   - Define or update the preset in `wardrobe.json` and set `DEFAULT_OUTFIT` in `viewer/src/main.ts`.
 4. **Render 3D verification & validate**:
    ```bash
    node viewer/scripts/render-outfit-preview.mjs street_varsity

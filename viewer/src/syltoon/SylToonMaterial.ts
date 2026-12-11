@@ -1,6 +1,53 @@
 import { Color, Vector2, Vector3, Vector4 } from "three";
-import { resolveSylToonValues } from "./syltoonConfig.js";
-import { SYL_COL, SYL_EMISSION, SYL_FUNCS, SYL_MATCAP, SYL_RIM, SYL_UNIFORMS } from "./syltoon.glsl.js";
+import type { Material, Object3D, Texture } from "three";
+import { resolveSylToonValues } from "./syltoonConfig.ts";
+import type { SylToonConfig } from "./syltoonConfig.ts";
+import { SYL_COL, SYL_EMISSION, SYL_FUNCS, SYL_MATCAP, SYL_RIM, SYL_UNIFORMS } from "./syltoon.glsl.ts";
+
+type Uniform = { value: any };
+type MaterialLike = Material & Record<string, any>;
+
+export type SylToonOptions = {
+  values?: Record<string, any>;
+  faceSdfMap?: Texture | null;
+  specMap?: Texture | string | null;
+  specMapStrength?: number;
+  specMapChannel?: number;
+  specMapInvert?: number;
+  glitter?: boolean;
+  matcap2Map?: Texture;
+  matcap2Color?: number[];
+  matcap2Strength?: number;
+  matcap2Blend?: number;
+  matcap3Map?: Texture;
+  matcap3Color?: number[];
+  matcap3Strength?: number;
+  matcap3Blend?: number;
+  matcap4Map?: Texture;
+  matcap5Map?: Texture;
+  emission2Map?: Texture;
+  emission2Color?: number[];
+  emission2Strength?: number;
+  outlineWidth?: number;
+  outline?: SylToonOutlineOptions;
+  config?: SylToonConfig;
+  preset?: string;
+  [key: string]: any;
+};
+
+export type SylToonOutlineOptions = {
+  color?: number[];
+  lightingMix?: number;
+  widthPx?: number;
+  referenceHeight?: number;
+  rules?: { match: RegExp | string; color?: number[]; lightingMix?: number; widthPx?: number }[];
+};
+
+function materialsOf(obj: Object3D): any[] {
+  const material = (obj as { material?: any }).material;
+  return material == null ? [] : ([] as any[]).concat(material);
+}
+
 
 const COL_LINE = "vec3 col = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;";
 const RIM_LINE = "vec3 rim = parametricRimColorFactor * pow( saturate( 1.0 - dot( viewDir, normal ) + parametricRimLiftFactor ), parametricRimFresnelPowerFactor );";
@@ -11,7 +58,7 @@ const EMISSION_LINE = "col += totalEmissiveRadiance;";
  * Demo defaults. lilToon numbers where the feature came from lilToon,
  * MingToon numbers where it came from MingToon, MToon numbers for parity.
  */
-export const sylToonDefaults = {
+export const sylToonDefaults: Record<string, number | number[]> = {
   sylShadeBorder: 0.5,
   sylShadeBlur: 0.1,
   sylShadeStrength: 1,
@@ -168,7 +215,7 @@ const VECTOR4_KEYS = new Set(["sylBaseHsvg"]);
 const VECTOR2_KEYS = new Set(["sylResolution", "sylEmissionScroll"]);
 const VECTOR3_KEYS = new Set(["sylShadeColor", "sylShade2ndColor", "sylShade3rdColor", "sylBorderColor", "sylPatternColor", "sylBacklightColor", "sylRimColor", "sylShadowTint", "sylShadowMasterTint", "sylRim2Color", "sylFrontLightColor", "sylShadowReflColor", "sylSpecColor", "sylMatcap2Color", "sylMatcap3Color", "sylMatcap4Color", "sylMatcap5Color", "sylEmission2Color", "sylGlitterColor"]);
 
-function toUniformValue(key, value) {
+function toUniformValue(key: string, value: any) {
   if (VECTOR4_KEYS.has(key)) return new Vector4(value[0], value[1], value[2], value[3]);
   if (VECTOR3_KEYS.has(key)) return new Vector3(value[0], value[1], value[2]);
   if (VECTOR2_KEYS.has(key)) return new Vector2(value[0], value[1]);
@@ -229,7 +276,7 @@ function labelOf(key) {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
-function controlFor(key, value) {
+function controlFor(key: string, value: any) {
   const group = groupOf(key);
   if (Array.isArray(value)) {
     return { key, label: labelOf(key), group, kind: "vector", count: value.length, value };
@@ -241,14 +288,14 @@ function controlFor(key, value) {
   return { key, label: labelOf(key), group, kind: "number", min, max, step, value };
 }
 
-export function listSylToonControls(root) {
-  const values = {};
+export function listSylToonControls(root: Object3D) {
+  const values: Record<string, any> = {};
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       const state = mat.userData?.sylToon;
       if (!state) continue;
-      for (const [key, uniform] of Object.entries(state.uniforms)) {
+      for (const [key, uniform] of Object.entries(state.uniforms as Record<string, Uniform>)) {
         if (key === "sylTime" || key === "sylResolution" || values[key] != null) continue;
         const value = uniform?.value;
         if (typeof value === "number") values[key] = value;
@@ -265,12 +312,12 @@ export function listSylToonControls(root) {
   return controls;
 }
 
-function seedFromMToon(mat) {
+function seedFromMToon(mat: any) {
   const shift = Number.isFinite(mat.shadingShiftFactor) ? mat.shadingShiftFactor : 0;
   const toony = Number.isFinite(mat.shadingToonyFactor) ? mat.shadingToonyFactor : 0.9;
   const shade = mat.shadeColorFactor ?? new Color(0, 0, 0);
   const rim = mat.parametricRimColorFactor ?? new Color(0, 0, 0);
-  const seeded = {
+  const seeded: Record<string, any> = {
     sylShadeBorder: Math.min(Math.max((1 - shift) * 0.5, 0), 1),
     sylShadeBlur: Math.min(Math.max(1 - toony, 0), 1),
     sylShadeColor: [shade.r, shade.g, shade.b],
@@ -288,12 +335,12 @@ function seedFromMToon(mat) {
   return seeded;
 }
 
-function buildUniforms(mat, options) {
+function buildUniforms(mat: any, options: SylToonOptions) {
   const face = options.faceSdfMap ?? mat.userData?.sylFaceSdfMap ?? null;
   const specFromAlbedo = options.specMap === "albedo";
   const specMap = specFromAlbedo ? null : (options.specMap ?? null);
   const glitter = options.glitter === true || mat.userData?.sylGlitter === true;
-  const uniforms = {};
+  const uniforms: Record<string, Uniform> = {};
 
   for (const [key, value] of Object.entries({ ...sylToonDefaults, ...seedFromMToon(mat), ...options.values })) {
     if (key === "sylTime") continue;
@@ -377,7 +424,7 @@ function buildUniforms(mat, options) {
  * @param {import("three").Material} mtoonMaterial
  * @param {object} [options]
  */
-export function createSylToonMaterial(mtoonMaterial, options = {}) {
+export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOptions = {}) {
   if (!mtoonMaterial?.isMToonMaterial || mtoonMaterial.userData?.sylToon) return mtoonMaterial;
 
   const saved = {
@@ -442,12 +489,12 @@ const OUTLINE_NAME = /\(outline\)/i;
  * @param {import("three").Object3D} root
  * @param {{ color?: number[], lightingMix?: number, widthPx?: number, referenceHeight?: number, rules?: Array<{ match: RegExp|string, color?: number[], lightingMix?: number, widthPx?: number }> }} [options]
  */
-export function applySylToonOutline(root, options = {}) {
+export function applySylToonOutline(root: Object3D, options: SylToonOutlineOptions = {}) {
   const referenceHeight = options.referenceHeight ?? 1080;
   let touched = 0;
 
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       if (!mat?.isMToonMaterial || !OUTLINE_NAME.test(mat.name ?? "")) continue;
       const rules = (options.rules ?? []).filter((rule) =>
@@ -467,10 +514,10 @@ export function applySylToonOutline(root, options = {}) {
   return touched;
 }
 
-export function removeSylToon(root) {
+export function removeSylToon(root: Object3D) {
   let restored = 0;
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       const state = mat.userData?.sylToon;
       if (!state?.saved) continue;
@@ -485,11 +532,11 @@ export function removeSylToon(root) {
   return restored;
 }
 
-export function applySylToon(root, options) {
+export function applySylToon(root: Object3D, options?: SylToonOptions) {
   const { config, preset, ...shared } = options ?? {};
   const resolved = config ? shared : null;
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       if (!config) {
         createSylToonMaterial(mat, shared);
@@ -505,7 +552,7 @@ export function applySylToon(root, options) {
   if (shared.outline) applySylToonOutline(root, shared.outline);
 }
 
-function setValue(uniform, value) {
+function setValue(uniform: Uniform | undefined, value: any) {
   if (!uniform) return;
   if (uniform.value?.isVector2) {
     uniform.value.set(value[0], value[1]);
@@ -518,10 +565,10 @@ function setValue(uniform, value) {
   }
 }
 
-export function listSylToonMaterials(root) {
-  const names = [];
+export function listSylToonMaterials(root: Object3D) {
+  const names: string[] = [];
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       if (!mat?.userData?.sylToon || !mat.name || names.includes(mat.name)) continue;
       names.push(mat.name);
@@ -530,10 +577,14 @@ export function listSylToonMaterials(root) {
   return names;
 }
 
-export function setSylToonValues(root, values, options = {}) {
+export function setSylToonValues(
+  root: Object3D,
+  values: Record<string, any>,
+  options: { target?: string | null } = {}
+) {
   const target = options.target ?? null;
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       const state = mat.userData?.sylToon;
       if (!state) continue;
@@ -543,8 +594,8 @@ export function setSylToonValues(root, values, options = {}) {
   });
 }
 
-function valuesOf(uniforms) {
-  const out = {};
+function valuesOf(uniforms: Record<string, Uniform>) {
+  const out: Record<string, any> = {};
   for (const [key, uniform] of Object.entries(uniforms)) {
     if (key === "sylTime" || key === "sylResolution") continue;
     const value = uniform?.value;
@@ -556,16 +607,16 @@ function valuesOf(uniforms) {
   return out;
 }
 
-function sameValue(a, b) {
+function sameValue(a: any, b: any) {
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => Math.abs(item - b[i]) < 1e-4);
   return a === b;
 }
 
 /** Export the live material values in the same shape `syltoon.json` accepts. */
-export function exportSylToonValues(root) {
-  const materials = [];
+export function exportSylToonValues(root: Object3D) {
+  const materials: { name: string; values: Record<string, any> }[] = [];
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       const state = mat.userData?.sylToon;
       if (!state || !mat.name) continue;
@@ -582,10 +633,11 @@ export function exportSylToonValues(root) {
   return { version: 1, defaults, materials: overrides };
 }
 
-export function applySylToonPreset(root, config, preset) {  if (!config) return 0;
+export function applySylToonPreset(root: Object3D, config: SylToonConfig | null | undefined, preset?: string) {
+  if (!config) return 0;
   let touched = 0;
   root.traverse((obj) => {
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       const state = mat.userData?.sylToon;
       if (!state) continue;
@@ -597,12 +649,16 @@ export function applySylToonPreset(root, config, preset) {  if (!config) return 
   return touched;
 }
 
-export function readSylToonValues(root, keys, options = {}) {
+export function readSylToonValues(
+  root: Object3D,
+  keys: string[],
+  options: { target?: string | null } = {}
+) {
   const target = options.target ?? null;
-  const out = {};
+  const out: Record<string, any> = {};
   root.traverse((obj) => {
     if (Object.keys(out).length === keys.length) return;
-    const list = obj.material == null ? [] : [].concat(obj.material);
+    const list = materialsOf(obj);
     for (const mat of list) {
       if (target && mat.name !== target) continue;
       const state = mat.userData?.sylToon;

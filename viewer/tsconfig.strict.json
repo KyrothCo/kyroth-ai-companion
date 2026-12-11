@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true
+  },
+  "include": [
+    "src/studio.ts",
+    "src/setOutfit.ts",
+    "src/applyTextures.ts",
+    "src/hairOutline.ts",
+    "src/speech.ts",
+    "src/expressions.ts",
+    "src/loadError.ts",
+    "src/syltoon/syltoonConfig.ts"
+  ]
+}

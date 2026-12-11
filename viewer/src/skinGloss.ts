@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { normalizeMaterialBase } from "./setOutfit.js";
+import { normalizeMaterialBase } from "./setOutfit.ts";
+import { loadTexture } from "./loadTexture.ts";
 
 const SKIN = new Set(["N00_000_00_Face_00_SKIN", "N00_000_00_Body_00_SKIN"]);
 const BODY = "N00_000_00_Body_00_SKIN";
@@ -46,7 +47,7 @@ function loadMask(textureBaseUrl) {
   if (!maskPromise) {
     const base = textureBaseUrl.endsWith("/") ? textureBaseUrl : `${textureBaseUrl}/`;
     const loader = new THREE.TextureLoader();
-    maskPromise = loader.loadAsync(`${base}masks/body-stocking.png`).then((tex) => {
+    maskPromise = loadTexture(loader, `${base}masks/body-stocking.png`).then((tex) => {
       tex.flipY = false;
       tex.colorSpace = THREE.NoColorSpace;
       tex.wrapS = THREE.ClampToEdgeWrapping;

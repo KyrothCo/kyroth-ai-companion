@@ -2,7 +2,7 @@
 
 `viewer/mcp/sylvia-mcp.mjs` exposes the running renderer to an MCP client over stdio.
 It launches headless Chrome, opens the Vite app and calls the dev-only `window.sylvia`
-handle (`viewer/src/debugHandle.js`). No new dependencies: `puppeteer-core` is already a
+handle (`viewer/src/debugHandle.ts`). No new dependencies: `puppeteer-core` is already a
 dev dependency.
 
 ## Prerequisites

@@ -1,11 +1,20 @@
 import * as THREE from "three";
 
+export type AbViewOptions = {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  source: THREE.Object3D;
+};
+
+export type AbView = { setEnabled: (value: unknown) => void; render: () => boolean; readonly enabled: boolean };
+
 /**
  * Side-by-side A/B: left half renders stock MToon, right half renders the SylToon scene.
  * The stock copy shares the live skeleton/geometry, so both halves stay in pose.
  */
-export function createAbView({ renderer, scene, camera, source }) {
-  let stock = null;
+export function createAbView({ renderer, scene, camera, source }: AbViewOptions): AbView {
+  let stock: THREE.Group | null = null;
   let enabled = false;
 
   function buildStock() {
@@ -20,15 +29,16 @@ export function createAbView({ renderer, scene, camera, source }) {
     }
     clone.traverse((child) => {
       child.userData = {};
-      if (!child.isMesh) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const materials: THREE.Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const copies = materials.map((material) => {
         const copy = material.clone();
         if (copy.userData) copy.userData = {};
         copy.needsUpdate = true;
         return copy;
       });
-      child.material = Array.isArray(child.material) ? copies : copies[0];
+      mesh.material = Array.isArray(mesh.material) ? copies : copies[0];
     });
     clone.visible = false;
     source.parent?.add(clone);
@@ -38,14 +48,16 @@ export function createAbView({ renderer, scene, camera, source }) {
   function dispose() {
     if (!stock) return;
     stock.traverse((child) => {
-      if (!child.isMesh) return;
-      for (const material of [].concat(child.material ?? [])) material.dispose?.();
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const materials: THREE.Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of materials) material?.dispose();
     });
     stock.removeFromParent();
     stock = null;
   }
 
-  function setEnabled(value) {
+  function setEnabled(value: unknown) {
     enabled = Boolean(value);
     if (enabled && !stock) stock = buildStock();
     if (stock) stock.visible = false;
@@ -79,5 +91,11 @@ export function createAbView({ renderer, scene, camera, source }) {
     return true;
   }
 
-  return { setEnabled, render, get enabled() { return enabled; } };
+  return {
+    setEnabled,
+    render,
+    get enabled() {
+      return enabled;
+    },
+  };
 }

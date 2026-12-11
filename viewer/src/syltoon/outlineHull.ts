@@ -2,6 +2,20 @@ import * as THREE from "three";
 
 const HULL_NAME = /syloutline$/i;
 
+export type OutlineHullOptions = {
+  enabled?: boolean;
+  widthPx?: number;
+  color?: number[];
+  skipTransparent?: boolean;
+};
+
+export type OutlineHull = {
+  count: number;
+  sync: (renderer?: THREE.WebGLRenderer) => void;
+  setWidth: (widthPx: number) => void;
+  dispose: () => void;
+};
+
 const defaults = {
   enabled: true,
   widthPx: 1.4,
@@ -9,7 +23,7 @@ const defaults = {
   skipTransparent: true,
 };
 
-function makeMaterial(color, widthPx, resolution) {
+function makeMaterial(color: number[], widthPx: number, resolution: THREE.Vector2) {
   const material = new THREE.MeshBasicMaterial({
     color: new THREE.Color().setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace),
     side: THREE.BackSide,
@@ -51,29 +65,32 @@ function makeMaterial(color, widthPx, resolution) {
   return material;
 }
 
-function shouldHull(mesh, options) {
-  if (!mesh?.isMesh) return false;
-  if (HULL_NAME.test(mesh.name ?? "")) return false;
-  if (mesh.visible === false) return false;
-  if (mesh.material?.visible === false) return false;
+function shouldHull(
+  mesh: THREE.Object3D | undefined,
+  options: typeof defaults
+): mesh is THREE.Mesh {
+  const m = mesh as THREE.Mesh | undefined;
+  if (!m?.isMesh) return false;
+  if (HULL_NAME.test(m.name ?? "")) return false;
+  if (m.visible === false) return false;
+  const material = m.material as THREE.Material;
+  if (material?.visible === false) return false;
   if (options.skipTransparent) {
-    const mat = mesh.material;
+    const mat = material as THREE.Material & { transparent?: boolean; alphaTest?: number; opacity?: number };
     if (mat?.transparent || (mat?.alphaTest ?? 0) > 0 || (mat?.opacity ?? 1) < 1) return false;
   }
-  if (!mesh.geometry?.attributes?.normal) return false;
+  if (!m.geometry?.attributes?.normal) return false;
   return true;
 }
 
 /**
  * Runtime inverted-hull outline for a loaded VRM (no extra meshes in the file needed).
- * @param {import("three").Object3D} root
- * @param {{ enabled?: boolean, widthPx?: number, color?: number[], skipTransparent?: boolean }} [options]
  */
-export function setOutlineHull(root, options = {}) {
+export function setOutlineHull(root: THREE.Object3D, options: OutlineHullOptions = {}): OutlineHull {
   const opts = { ...defaults, ...options };
   const resolution = new THREE.Vector2(1, 1);
   const material = makeMaterial(opts.color ?? defaults.color, opts.widthPx ?? defaults.widthPx, resolution);
-  const entries = [];
+  const entries: { hull: THREE.Mesh; source: THREE.Mesh }[] = [];
 
   const remove = () => {
     for (const entry of entries) entry.hull.removeFromParent();
@@ -82,34 +99,41 @@ export function setOutlineHull(root, options = {}) {
   };
 
   remove();
-  if (!opts.enabled) return { count: 0, sync() {}, dispose() {} };
+  if (!opts.enabled) {
+    return { count: 0, sync() {}, setWidth() {}, dispose() {} };
+  }
 
-  root.traverse((mesh) => {
-    if (!shouldHull(mesh, opts)) return;
-    const hull = mesh.clone();
-    hull.name = `${mesh.name} (SylOutline)`;
+  root.traverse((obj) => {
+    if (!shouldHull(obj, opts)) return;
+    const hull = obj.clone() as THREE.Mesh;
+    hull.name = `${obj.name} (SylOutline)`;
     hull.material = material;
     hull.castShadow = false;
     hull.receiveShadow = false;
     hull.renderOrder = -1;
-    hull.frustumCulled = mesh.frustumCulled;
-    if (hull.isSkinnedMesh && mesh.skeleton) hull.bind(mesh.skeleton, mesh.bindMatrix);
-    mesh.parent?.add(hull);
-    entries.push({ hull, source: mesh });
+    hull.frustumCulled = obj.frustumCulled;
+    const skinnedHull = hull as THREE.SkinnedMesh;
+    const skinnedSource = obj as THREE.SkinnedMesh;
+    if (skinnedHull.isSkinnedMesh && skinnedSource.skeleton) {
+      skinnedHull.bind(skinnedSource.skeleton, skinnedSource.bindMatrix);
+    }
+    obj.parent?.add(hull);
+    entries.push({ hull, source: obj });
   });
 
   return {
     count: entries.length,
-    sync(renderer) {
+    sync(renderer?: THREE.WebGLRenderer) {
       if (renderer) {
         renderer.getSize(resolution);
         resolution.multiplyScalar(renderer.getPixelRatio());
       }
       for (const entry of entries) {
-        entry.hull.visible = entry.source.visible && entry.source.material?.visible !== false;
+        const material = entry.source.material as THREE.Material;
+        entry.hull.visible = entry.source.visible && material?.visible !== false;
       }
     },
-    setWidth(widthPx) {
+    setWidth(widthPx: number) {
       material.userData.sylHull.widthPx = widthPx;
       material.needsUpdate = true;
     },

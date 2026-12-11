@@ -3,13 +3,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/studio.js",
-    "./outfit": "./src/setOutfit.js",
-    "./textures": "./src/applyTextures.js"
+    ".": {
+      "types": "./src/studio.ts",
+      "default": "./src/studio.ts"
+    },
+    "./outfit": {
+      "types": "./src/setOutfit.ts",
+      "default": "./src/setOutfit.ts"
+    },
+    "./textures": {
+      "types": "./src/applyTextures.ts",
+      "default": "./src/applyTextures.ts"
+    }
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "build": "vite build",
+    "build": "tsc && vite build",
+    "typecheck": "tsc --noEmit",
+    "typecheck:api": "tsc -p tsconfig.strict.json",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "animations:index": "node scripts/list-animations.mjs",
     "textures": "node scripts/build-textures.mjs",
@@ -20,13 +31,15 @@
     "mcp": "node mcp/sylvia-mcp.mjs"
   },
   "dependencies": {
-    "@pixiv/three-vrm": "^3.4.2",
-    "@pixiv/three-vrm-animation": "^3.4.2",
+    "@pixiv/three-vrm": "^3.6.1",
+    "@pixiv/three-vrm-animation": "^3.6.1",
     "@tauri-apps/api": "^2",
-    "three": "^0.180.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "sharp": "^0.35.6",
+    "typescript": "^5.9.0",
     "vite": "^6.0.0"
   }
 }

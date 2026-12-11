@@ -3,11 +3,11 @@ const bar = document.getElementById("loader-bar");
 const label = document.getElementById("loader-label");
 const retry = document.getElementById("loader-retry");
 const openBtn = document.getElementById("loader-open");
-const fileInput = document.getElementById("loader-file");
+const fileInput = document.getElementById("loader-file") as HTMLInputElement | null;
 
 retry?.addEventListener("click", () => window.location.reload());
 
-export function onOpenVrmFile(handler) {
+export function onOpenVrmFile(handler: (file: File) => void) {
   openBtn?.addEventListener("click", () => fileInput?.click());
   fileInput?.addEventListener("change", () => {
     const file = fileInput.files?.[0];
@@ -27,7 +27,7 @@ export function resetLoader(text = "Opening model") {
   if (openBtn) openBtn.hidden = true;
 }
 
-export function setLoader(text, amount = 0) {
+export function setLoader(text: string, amount = 0) {
   if (!root || root.classList.contains("done")) return;
   if (label && text) label.textContent = text;
   if (bar) bar.style.width = `${Math.max(0, Math.min(1, amount)) * 100}%`;
@@ -40,7 +40,7 @@ export function finishLoader() {
   window.setTimeout(() => root.remove(), 400);
 }
 
-export function failLoader(text) {
+export function failLoader(text: string) {
   if (!root) return;
   root.classList.remove("done");
   if (label) label.textContent = text;
