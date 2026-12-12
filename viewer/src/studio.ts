@@ -60,8 +60,11 @@ async function fetchJsonOptional<T = unknown>(url: string): Promise<T | null> {
   }
 }
 
-export function createVrmLoader(options: Partial<HairOutlineOptions> = {}) {
-  const loader = new GLTFLoader();
+export function createVrmLoader(
+  options: Partial<HairOutlineOptions> = {},
+  manager?: THREE.LoadingManager
+) {
+  const loader = new GLTFLoader(manager);
   loader.crossOrigin = "anonymous";
   loader.register(
     (parser) =>
@@ -498,6 +501,8 @@ export async function createStudio(options: StudioOptions) {
     textureErrors: applied.failed ?? [],
   };
 }
+
+export type StudioHandle = Awaited<ReturnType<typeof createStudio>>;
 
 export async function listAnimationFiles(indexUrl = "/animations/index.json"): Promise<string[]> {
   const data = await fetchJsonOptional<{ files?: string[] }>(
