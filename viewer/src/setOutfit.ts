@@ -6,13 +6,53 @@ import type { Material, Mesh, Object3D } from "three";
 import type { VRM } from "@pixiv/three-vrm";
 
 export type WardrobeItem = { label?: string; materials: string[] };
-export type WardrobeSlot = { label?: string; items: Record<string, WardrobeItem> };
+export type WardrobeSlot = {
+  label?: string;
+  control?: "select" | "toggle";
+  enabledValue?: string;
+  disabledValue?: string;
+  items: Record<string, WardrobeItem>;
+};
 export type WardrobePreset = { label?: string } & Record<string, string | null | undefined>;
 export type Wardrobe = {
+  model?: string;
+  defaultPreset?: string;
+  discoveryPattern?: string;
+  defaultSelection?: OutfitSelection;
   slots: Record<string, WardrobeSlot>;
   presets: Record<string, WardrobePreset>;
   hiddenMaterials?: string[];
 };
+
+export function discoverWardrobe(vrm: Pick<VRM, "scene">, discoveryPattern: string): Wardrobe {
+  const matcher = new RegExp(discoveryPattern, "i");
+  const materials = new Map<string, { visible: boolean }>();
+  forEachMaterial(vrm.scene, (material) => {
+    const name = normalizeMaterialBase(material.name);
+    if (matcher.test(name)) {
+      const entry = materials.get(name) ?? { visible: false };
+      entry.visible ||= material.visible !== false;
+      materials.set(name, entry);
+    }
+  });
+  const slots: Wardrobe["slots"] = {};
+  const defaultSelection: OutfitSelection = {};
+  for (const [name, material] of materials) {
+    const id = `material:${name}`;
+    slots[id] = {
+      label: name.replace(/^N00_\d+_\d+_/i, "").replace(/_CLOTH/ig, "").replace(/_/g, " ").trim(),
+      control: "toggle",
+      enabledValue: "visible",
+      disabledValue: "hidden",
+      items: {
+        visible: { label: "On", materials: [name] },
+        hidden: { label: "Off", materials: [] },
+      },
+    } as WardrobeSlot;
+    defaultSelection[id] = material.visible ? "visible" : "hidden";
+  }
+  return { slots, presets: {}, defaultSelection };
+}
 
 export type OutfitSelection = Record<string, string | null>;
 
@@ -29,6 +69,9 @@ export type WardrobeController = {
   listSlots: () => {
     id: string;
     label: string;
+    control: "select" | "toggle";
+    enabledValue?: string;
+    disabledValue?: string;
     items: { id: string; label: string; materials: string[] }[];
   }[];
   applyPreset: (presetId: string) => OutfitResult & { preset: string };
@@ -183,7 +226,7 @@ export function listPresets(wardrobe: Wardrobe) {
 }
 
 export function createWardrobeController(vrm: VRM, wardrobe: Wardrobe): WardrobeController {
-  let current: OutfitSelection = emptySelection(wardrobe);
+  let current: OutfitSelection = { ...emptySelection(wardrobe), ...wardrobe.defaultSelection };
 
   const applyInternal = (selection: OutfitSelection) => {
     current = { ...emptySelection(wardrobe), ...selection };
@@ -197,6 +240,9 @@ export function createWardrobeController(vrm: VRM, wardrobe: Wardrobe): Wardrobe
       Object.entries(wardrobe.slots).map(([id, slot]) => ({
         id,
         label: slot.label ?? id,
+        control: slot.control ?? "select",
+        enabledValue: slot.enabledValue,
+        disabledValue: slot.disabledValue,
         items: Object.entries(slot.items).map(([itemId, item]) => ({
           id: itemId,
           label: item.label ?? itemId,

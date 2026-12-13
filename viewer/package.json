@@ -25,6 +25,7 @@
     "animations:index": "node scripts/list-animations.mjs",
     "textures": "node scripts/build-textures.mjs",
     "textures:all": "node scripts/build-textures.mjs",
+    "textures:clothing": "node scripts/extract-vrm-clothing-layers.mjs",
     "wardrobe:sync-tops": "node scripts/sync-wardrobe-tops.mjs",
     "shader:shots": "node scripts/syltoon-shots.mjs",
     "presets:import": "node scripts/import-mingtoon-presets.mjs --write",

@@ -7,7 +7,7 @@ import {
   VRMAnimationLoaderPlugin,
   VRMLookAtQuaternionProxy,
 } from "@pixiv/three-vrm-animation";
-import { createWardrobeController } from "./setOutfit.ts";
+import { createWardrobeController, discoverWardrobe } from "./setOutfit.ts";
 import type { OutfitSelection, Wardrobe } from "./setOutfit.ts";
 import { createTextureManager } from "./applyTextures.ts";
 import type { MaterialParams, TextureManifest } from "./applyTextures.ts";
@@ -114,9 +114,15 @@ export async function createStudio(options: StudioOptions) {
   parent.add(vrm.scene);
 
   report("Wardrobe", 0.66);
-  const wardrobe: Wardrobe | null =
-    options.wardrobe ?? (options.wardrobeUrl ? await fetchJson<Wardrobe>(options.wardrobeUrl) : null);
-  if (!wardrobe?.slots) throw new Error("createStudio: wardrobe object or wardrobeUrl is required");
+  const sourceWardrobe = options.wardrobe ?? (options.wardrobeUrl ? await fetchJson<Wardrobe>(options.wardrobeUrl) : null);
+  const modelName = decodeURIComponent(vrmUrl.split(/[?#]/, 1)[0].split("/").pop() ?? "");
+  const configuredModel = sourceWardrobe?.model?.split("/").pop();
+  const wardrobe = sourceWardrobe && (!configuredModel || configuredModel === modelName)
+    ? sourceWardrobe
+    : sourceWardrobe?.discoveryPattern
+      ? discoverWardrobe(vrm, sourceWardrobe.discoveryPattern)
+      : null;
+  if (!wardrobe?.slots) throw new Error("createStudio: wardrobe source is missing or does not match this model");
 
   const syltoonConfig =
     options.syltoon ?? (await fetchJsonOptional<SylToonConfig>(options.syltoonUrl ?? "/syltoon.json"));
@@ -131,14 +137,15 @@ export async function createStudio(options: StudioOptions) {
   report("Textures", 0.74);
   if (!options.manifest) {
     const man = await fetchJsonOptional<TextureManifest>(joinUrl(textureBaseUrl, "manifest.json"));
-    if (man) textures.setManifest(man);
+    if (man && (!man.model || man.model.split("/").pop() === modelName)) textures.setManifest(man);
   }
   if (!options.materialParams) {
-    const params = await fetchJsonOptional<MaterialParams>(joinUrl(textureBaseUrl, "material-params.json"));
-    if (params) textures.setMaterialParams(params);
+    const params = await fetchJsonOptional<{ model?: string; materials?: MaterialParams }>(joinUrl(textureBaseUrl, "material-params.json"));
+    if (params && (!params.model || params.model.split("/").pop() === modelName)) textures.setMaterialParams(params);
   }
 
-  if (options.defaultOutfit) wardrobeCtl.applyPreset(options.defaultOutfit);
+  const defaultPreset = options.defaultOutfit ?? wardrobe.defaultPreset;
+  if (defaultPreset && wardrobe.presets[defaultPreset]) wardrobeCtl.applyPreset(defaultPreset);
   report("Textures", 0.86);
   const applied = await textures.applyAll(vrm.scene);
   report("Ready", 1);

@@ -70,9 +70,35 @@ function serveAnimationsIndex(repoRoot, res, next) {
   }
 }
 
+function serveModelsIndex(repoRoot, res, next) {
+  const modelDir = path.join(repoRoot, "model");
+  if (!fs.existsSync(modelDir)) {
+    next();
+    return;
+  }
+  try {
+    const files = fs
+      .readdirSync(modelDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".vrm"))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const wardrobe = JSON.parse(fs.readFileSync(path.join(repoRoot, "wardrobe.json"), "utf8"));
+    const configuredModel = path.basename(wardrobe.model ?? "");
+    const defaultModel = files.includes(configuredModel) ? configuredModel : files[0];
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ files, defaultModel }));
+  } catch {
+    next();
+  }
+}
+
 function attachAssetMiddleware(middlewares) {
   middlewares.use((req, res, next) => {
     const raw = req.url?.split("?")[0] ?? "";
+    if (raw === "/model/index.json") {
+      serveModelsIndex(repoRoot, res, next);
+      return;
+    }
     if (raw === "/animations/index.json") {
       serveAnimationsIndex(repoRoot, res, next);
       return;

@@ -32,7 +32,6 @@ function all<T = any>(selector: string): T[] {
   return [...document.querySelectorAll(selector)] as T[];
 }
 
-const DEFAULT_OUTFIT = "separates_002";
 const SETTINGS_KEY = "sylvia.settings.v1";
 
 function readSettings() {
@@ -347,6 +346,27 @@ const speechSpeakEl = byId("speech-speak");
 const speechStopEl = byId("speech-stop");
 const speechVoiceEl = byId("speech-voice");
 const expressionNameEl = byId("expression-name");
+const modelSelectEl = byId<HTMLSelectElement>("model-select");
+const outfitModelSelectEl = byId<HTMLSelectElement>("outfit-model-select");
+const outfitModelNoteEl = byId("outfit-model-note");
+const outfitWardrobeCardEl = byId("outfit-wardrobe-card");
+const outfitWardrobeTitleEl = byId("outfit-wardrobe-title");
+const outfitPresetFieldEl = byId("outfit-preset-field");
+const outfitPresetSelectEl = byId<HTMLSelectElement>("outfit-preset-select");
+const outfitSlotsEl = byId("outfit-slots");
+
+function switchModel(file: string) {
+  if (!file) return;
+  const next = new URL(window.location.href);
+  next.searchParams.set("model", file);
+  if (document.querySelector('[data-panel="outfit"]')?.hasAttribute("hidden") === false) {
+    try { localStorage.setItem(TAB_STORAGE_KEY, "outfit"); } catch { /* storage unavailable */ }
+  }
+  window.location.assign(next.toString());
+}
+
+modelSelectEl?.addEventListener("change", () => switchModel(modelSelectEl.value));
+outfitModelSelectEl?.addEventListener("change", () => switchModel(outfitModelSelectEl.value));
 const expressionWeightEl = byId("expression-weight");
 const expressionWeightValueEl = byId("expression-weight-value");
 const expressionApplyEl = byId("expression-apply");
@@ -1378,6 +1398,7 @@ const tabPanels = [...all("#sidebar-panel [data-panel]")];
 
 function activateTab(name, persist = true) {
   const valid = tabButtons.some((btn) => btn.dataset.tab === name) ? name : "stage";
+  byId("app").dataset.activeView = valid;
   for (const btn of tabButtons) {
     const active = btn.dataset.tab === valid;
     btn.classList.toggle("is-active", active);
@@ -1409,6 +1430,111 @@ for (const [index, btn] of tabButtons.entries()) {
     activateTab(nextBtn.dataset.tab);
     nextBtn.focus();
   });
+}
+
+function populateOutfitControls(modelFiles: string[], selectedModel: string, isLocalFile = false) {
+  const labelFor = (file: string) => file.replace(/\.vrm$/i, "").replace(/[_-]+/g, " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  for (const select of [modelSelectEl, outfitModelSelectEl]) {
+    if (!select) continue;
+    select.replaceChildren();
+    for (const file of modelFiles) {
+      const option = document.createElement("option");
+      option.value = file;
+      option.textContent = labelFor(file);
+      select.appendChild(option);
+    }
+    select.value = selectedModel;
+    select.disabled = isLocalFile || modelFiles.length < 2;
+  }
+
+  if (outfitModelNoteEl) {
+    outfitModelNoteEl.textContent = isLocalFile
+      ? "Local VRM loaded in the canvas. Return to the library to select another look."
+      : "Choose a look, then show or hide its clothing pieces.";
+  }
+  if (outfitWardrobeCardEl) outfitWardrobeCardEl.hidden = !studio;
+  if (outfitWardrobeTitleEl) outfitWardrobeTitleEl.textContent = "Wardrobe";
+  if (!studio) return;
+  if (!outfitPresetSelectEl || !outfitSlotsEl) return;
+
+  const controller = studio.wardrobeCtl;
+  const presets = controller.listPresets();
+  if (outfitPresetFieldEl) outfitPresetFieldEl.hidden = presets.length === 0;
+  outfitPresetSelectEl.replaceChildren();
+  const currentPreset = controller.findMatchingPreset();
+  for (const preset of presets) {
+    const option = document.createElement("option");
+    option.value = preset.id;
+    option.textContent = preset.label;
+    outfitPresetSelectEl.appendChild(option);
+  }
+  const customPreset = document.createElement("option");
+  customPreset.value = "";
+  customPreset.textContent = "Custom mix";
+  outfitPresetSelectEl.appendChild(customPreset);
+  outfitPresetSelectEl.value = currentPreset ?? "";
+  outfitPresetSelectEl.onchange = () => {
+    if (!outfitPresetSelectEl.value) return;
+    controller.applyPreset(outfitPresetSelectEl.value);
+    syncOutfitSlots();
+  };
+
+  const slotSelects = new Map<string, HTMLSelectElement>();
+  outfitSlotsEl.replaceChildren();
+  for (const slot of controller.listSlots()) {
+    if (slot.control === "toggle") {
+      const label = document.createElement("label");
+      label.className = "switch-row";
+      const title = document.createElement("span");
+      title.textContent = slot.label;
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.className = "switch";
+      toggle.checked = controller.getSelection()[slot.id] === slot.enabledValue;
+      toggle.setAttribute("aria-label", `Show ${slot.label}`);
+      toggle.addEventListener("change", () => {
+        const selection = controller.getSelection();
+        selection[slot.id] = toggle.checked ? slot.enabledValue ?? null : slot.disabledValue ?? null;
+        controller.apply(selection);
+        outfitPresetSelectEl.value = controller.findMatchingPreset() ?? "";
+      });
+      label.append(title, toggle);
+      outfitSlotsEl.appendChild(label);
+      continue;
+    }
+    const label = document.createElement("label");
+    label.className = "field";
+    const title = document.createElement("span");
+    title.textContent = slot.label;
+    const select = document.createElement("select");
+    select.className = "select-wide";
+    select.setAttribute("aria-label", slot.label);
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = "None";
+    select.appendChild(none);
+    for (const item of slot.items) {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.label;
+      select.appendChild(option);
+    }
+    select.addEventListener("change", () => {
+      const selection = controller.getSelection();
+      selection[slot.id] = select.value || null;
+      controller.apply(selection);
+      outfitPresetSelectEl.value = controller.findMatchingPreset() ?? "";
+    });
+    slotSelects.set(slot.id, select);
+    label.append(title, select);
+    outfitSlotsEl.appendChild(label);
+  }
+  function syncOutfitSlots() {
+    const selection = controller.getSelection();
+    for (const [id, select] of slotSelects) select.value = selection[id] ?? "";
+  }
+  syncOutfitSlots();
 }
 
 try {
@@ -1599,16 +1725,22 @@ function mountSylToonPanel(root) {
 
 async function loadVrm(overrideUrl?: string) {
   const host = await loadHostConfig();
+  const modelFiles = host.modelFiles.length ? host.modelFiles : [host.modelFile];
+  const requestedModel = new URLSearchParams(location.search).get("model");
+  const selectedModel = requestedModel && modelFiles.includes(requestedModel)
+    ? requestedModel
+    : host.modelFile;
+  const modelBaseUrl = host.vrmUrl.slice(0, host.vrmUrl.lastIndexOf("/") + 1);
   textureBaseUrl = host.textureBaseUrl;
   studio = await createStudio({
     parent: scene,
-    vrmUrl: overrideUrl ?? host.vrmUrl,
+    vrmUrl: overrideUrl ?? `${modelBaseUrl}${encodeURIComponent(selectedModel)}`,
     wardrobeUrl: host.wardrobeUrl,
     textureBaseUrl: host.textureBaseUrl,
     animationBaseUrl: host.animationBaseUrl,
-    defaultOutfit: DEFAULT_OUTFIT,
     onProgress: setLoader,
   });
+  populateOutfitControls(modelFiles, selectedModel, Boolean(overrideUrl));
   studio.setSpeed(animSpeedEl?.value ?? 1);
   studio.setAutoBlink(eyeBlinkEl?.checked ?? true);
   populateExpressionOptions();
@@ -1650,6 +1782,7 @@ async function loadVrm(overrideUrl?: string) {
     }
   });
 
+  skinGlossEl.disabled = false;
   await setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl);
 
   await setupAnimationUI(host.animationFiles);

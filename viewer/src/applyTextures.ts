@@ -13,7 +13,7 @@ export type TextureDef = {
   normalMap?: string;
 };
 
-export type TextureManifest = { materials: Record<string, TextureDef> };
+export type TextureManifest = { model?: string; materials: Record<string, TextureDef> };
 export type MaterialParamEntry = { params?: Record<string, unknown> };
 export type MaterialParams = Record<string, MaterialParamEntry>;
 

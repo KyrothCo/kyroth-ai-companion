@@ -20,6 +20,7 @@ Serve it through Vite — never open `index.html` from disk.
 
 | Panel | Controls |
 |---|---|
+| **Outfit** | Switch VRM looks and manage clothing through one shared wardrobe panel |
 | **Animation** | Clip picker, prev/next, play/pause, loop, **Speed** (0.25–2×), **Position** scrubber — clips crossfade over 0.25 s |
 | **Looks** | Named scene presets (`sylvia.looks.v1`) — save, apply, delete, export/import JSON |
 | **Shader** | SylToon preset/panel, or the **WuWa** anime shader (ZaneAtega port, screen-space rim) |
@@ -36,8 +37,13 @@ Everything persists in `localStorage` (`sylvia.settings.v1`, URL params override
 
 ## Animations & outfits
 
-Drop `.vrma` files into `animations/` and refresh. Outfits live in `wardrobe.json`
-(slots + `hiddenMaterials`); the default is `DEFAULT_OUTFIT` in `viewer/src/main.ts`.
+Drop `.vrma` files into `animations/` and refresh. The **Outfit** view loads the
+selected model in the canvas. `wardrobe.json` provides the curated wardrobe for
+its matching model and the shared discovery rule for imported VRMs. Other models
+get visibility controls for clothing materials embedded in the VRM.
+
+Drop `.vrm` variants into `model/` and refresh. UV findings and the clothing
+workflow are in [`CUSTOM_OUTFIT_GUIDE.md`](./docs/CUSTOM_OUTFIT_GUIDE.md).
 
 ## SylToon
 
@@ -62,6 +68,10 @@ npm run textures
 ```
 
 Extracted maps land in `textures/embedded/` with a viewer manifest.
+
+To extract editable clothing channels from every VRM, run
+`npm run textures:clothing` from `viewer/`. Results are separated by model in
+`textures/vrm-layers/` and indexed by `layers.json`.
 
 ## Module & MCP
 

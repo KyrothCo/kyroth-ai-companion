@@ -3,14 +3,21 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const sharp = require("../node_modules/sharp");
+const sharp = require("sharp");
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const VRM_PATH = path.join(ROOT, "model/Sylvia.vrm");
-const OUT_DIR = path.join(ROOT, "viewer/out/uv-inspect");
-
 const args = process.argv.slice(2);
-const targets = args.length ? new Set(args) : null;
+const modelFlag = args.indexOf("--model");
+const modelFile = modelFlag >= 0 ? args[modelFlag + 1] : "model/Sylvia.vrm";
+if (!modelFile || modelFile.startsWith("--")) {
+  throw new Error("Usage: node scripts/inspect-uv-mesh.mjs [material...] [--model model/file.vrm]");
+}
+const targetArgs = args.filter((_, index) => modelFlag < 0 || (index !== modelFlag && index !== modelFlag + 1));
+const targets = targetArgs.length ? new Set(targetArgs) : null;
+const VRM_PATH = path.resolve(ROOT, modelFile);
+const OUT_DIR = path.join(ROOT, "viewer/out/uv-inspect", path.basename(modelFile, path.extname(modelFile)));
+
+console.log(`UV mesh audit: ${path.relative(ROOT, VRM_PATH)}`);
 
 const vrmBuf = fs.readFileSync(VRM_PATH);
 const jsonLen = vrmBuf.readUInt32LE(12);

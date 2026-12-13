@@ -40,6 +40,7 @@
 
         <nav class="sidebar-tabs" role="tablist" aria-label="Studio controls">
           <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="stage">Stage</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="outfit">Outfit</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="companion">Companion</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="light">Light</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="shader">Shader</button>
@@ -48,6 +49,15 @@
 
         <div id="sidebar-panel" class="panel-scroll">
           <div class="tab-panel" data-panel="stage" role="tabpanel">
+            <section class="panel-card">
+              <div class="card-head">
+                <h2>Model</h2>
+              </div>
+              <select id="model-select" class="select-wide" aria-label="VRM model" disabled>
+                <option value="">Loading models…</option>
+              </select>
+            </section>
+
             <section class="panel-card">
               <div class="card-head">
                 <h2>Camera</h2>
@@ -117,6 +127,31 @@
                 <button type="button" id="look-import" class="btn-secondary">Import</button>
                 <input type="file" id="look-file" accept="application/json" hidden />
               </div>
+            </section>
+          </div>
+
+          <div class="tab-panel" data-panel="outfit" role="tabpanel" hidden>
+            <section class="panel-card outfit-intro">
+              <div class="card-head"><h2>Outfit studio</h2></div>
+              <p>Choose a complete VRM look, then inspect it on the live model.</p>
+            </section>
+            <section class="panel-card">
+              <div class="card-head"><h2>Looks</h2></div>
+              <label class="field">
+                <span>Model outfit</span>
+                <select id="outfit-model-select" class="select-wide" disabled>
+                  <option value="">Loading models…</option>
+                </select>
+              </label>
+              <p id="outfit-model-note" class="field-note">The selected VRM loads in the canvas.</p>
+            </section>
+            <section id="outfit-wardrobe-card" class="panel-card" hidden>
+              <div class="card-head"><h2 id="outfit-wardrobe-title">Wardrobe</h2></div>
+              <label id="outfit-preset-field" class="field">
+                <span>Preset</span>
+                <select id="outfit-preset-select" class="select-wide"></select>
+              </label>
+              <div id="outfit-slots" class="outfit-slots"></div>
             </section>
           </div>
 

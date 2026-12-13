@@ -1,0 +1,581 @@
+{
+  "version": 1,
+  "model": "model/Sylvia_casual_skirt.vrm",
+  "embeddedImageCount": 32,
+  "extractedImageCount": 16,
+  "materialCount": 10,
+  "layerCount": 47,
+  "missingOrExternalImageCount": 0,
+  "materials": [
+    {
+      "index": 8,
+      "name": "N00_000_00_Body_00_SKIN (Instance)",
+      "kind": "body texture (may include painted clothing)",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 11,
+          "imageIndex": 11,
+          "imageName": "_10",
+          "mimeType": "image/png",
+          "bytes": 3466196,
+          "file": "images/011__10.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 11,
+          "imageIndex": 11,
+          "imageName": "_10",
+          "mimeType": "image/png",
+          "bytes": 3466196,
+          "file": "images/011__10.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 12,
+          "imageIndex": 12,
+          "imageName": "_11",
+          "mimeType": "image/png",
+          "bytes": 2958851,
+          "file": "images/012__11.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "N00_010_01_Onepiece_00_CLOTH_01 (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 13,
+          "imageIndex": 13,
+          "imageName": "_12",
+          "mimeType": "image/png",
+          "bytes": 73381,
+          "file": "images/013__12.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 13,
+          "imageIndex": 13,
+          "imageName": "_12",
+          "mimeType": "image/png",
+          "bytes": 73381,
+          "file": "images/013__12.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "Accessory_GlassesLowFrame_01_MATCAP (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 14,
+          "imageIndex": 14,
+          "imageName": "_13",
+          "mimeType": "image/png",
+          "bytes": 61359,
+          "file": "images/014__13.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 14,
+          "imageIndex": 14,
+          "imageName": "_13",
+          "mimeType": "image/png",
+          "bytes": 61359,
+          "file": "images/014__13.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 30,
+          "imageIndex": 30,
+          "imageName": "_14",
+          "mimeType": "image/png",
+          "bytes": 35934,
+          "file": "images/030__14.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "Accessory_GlassesLowLens_01_MATCAP (Instance)",
+      "kind": "clothing",
+      "alphaMode": "BLEND",
+      "alphaCutoff": null,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 15,
+          "imageIndex": 15,
+          "imageName": "_15",
+          "mimeType": "image/png",
+          "bytes": 65334,
+          "file": "images/015__15.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 15,
+          "imageIndex": 15,
+          "imageName": "_15",
+          "mimeType": "image/png",
+          "bytes": 65334,
+          "file": "images/015__15.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 31,
+          "imageIndex": 31,
+          "imageName": "_16",
+          "mimeType": "image/png",
+          "bytes": 49389,
+          "file": "images/031__16.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "name": "N00_004_01_Shoes_01_CLOTH (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 18,
+          "imageIndex": 18,
+          "imageName": "_18",
+          "mimeType": "image/png",
+          "bytes": 155813,
+          "file": "images/018__18.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 18,
+          "imageIndex": 18,
+          "imageName": "_18",
+          "mimeType": "image/png",
+          "bytes": 155813,
+          "file": "images/018__18.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "name": "N00_001_03_Bottoms_01_CLOTH_01 (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 19,
+          "imageIndex": 19,
+          "imageName": "_19",
+          "mimeType": "image/png",
+          "bytes": 82201,
+          "file": "images/019__19.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 19,
+          "imageIndex": 19,
+          "imageName": "_19",
+          "mimeType": "image/png",
+          "bytes": 82201,
+          "file": "images/019__19.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "name": "N00_003_01_Tops_01_CLOTH (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 20,
+          "imageIndex": 20,
+          "imageName": "_20",
+          "mimeType": "image/png",
+          "bytes": 482831,
+          "file": "images/020__20.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 20,
+          "imageIndex": 20,
+          "imageName": "_20",
+          "mimeType": "image/png",
+          "bytes": 482831,
+          "file": "images/020__20.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "name": "N00_001_03_Bottoms_01_CLOTH_02 (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 21,
+          "imageIndex": 21,
+          "imageName": "_21",
+          "mimeType": "image/png",
+          "bytes": 52752,
+          "file": "images/021__21.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 21,
+          "imageIndex": 21,
+          "imageName": "_21",
+          "mimeType": "image/png",
+          "bytes": 52752,
+          "file": "images/021__21.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "name": "N00_002_04_Tops_01_CLOTH (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 22,
+          "imageIndex": 22,
+          "imageName": "_22",
+          "mimeType": "image/png",
+          "bytes": 248430,
+          "file": "images/022__22.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 22,
+          "imageIndex": 22,
+          "imageName": "_22",
+          "mimeType": "image/png",
+          "bytes": 248430,
+          "file": "images/022__22.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "name": "N00_010_01_Onepiece_00_CLOTH_02 (Instance)",
+      "kind": "clothing",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "channels": [
+        {
+          "role": "map",
+          "textureIndex": 23,
+          "imageIndex": 23,
+          "imageName": "_23",
+          "mimeType": "image/png",
+          "bytes": 319166,
+          "file": "images/023__23.png",
+          "uri": null
+        },
+        {
+          "role": "shadeMultiply",
+          "textureIndex": 23,
+          "imageIndex": 23,
+          "imageName": "_23",
+          "mimeType": "image/png",
+          "bytes": 319166,
+          "file": "images/023__23.png",
+          "uri": null
+        },
+        {
+          "role": "matcap",
+          "textureIndex": 28,
+          "imageIndex": 28,
+          "imageName": "MatcapWarp",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/028_MatcapWarp.png",
+          "uri": null
+        },
+        {
+          "role": "emissive",
+          "textureIndex": 1,
+          "imageIndex": 1,
+          "imageName": "Shader_NoneBlack",
+          "mimeType": "image/png",
+          "bytes": 69,
+          "file": "images/001_Shader_NoneBlack.png",
+          "uri": null
+        },
+        {
+          "role": "normal",
+          "textureIndex": 2,
+          "imageIndex": 2,
+          "imageName": "Shader_NoneNormal",
+          "mimeType": "image/png",
+          "bytes": 79,
+          "file": "images/002_Shader_NoneNormal.png",
+          "uri": null
+        }
+      ]
+    }
+  ]
+}

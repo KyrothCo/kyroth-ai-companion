@@ -1,6 +1,8 @@
 {
   "version": 1,
   "model": "model/Sylvia.vrm",
+  "defaultPreset": "separates_002",
+  "discoveryPattern": "CLOTH|Tops|Bottoms|Onepiece|Shoes|Glasses|Accessory",
   "textures": {
     "manifest": "textures/manifest.json",
     "baseUrl": "/textures/"

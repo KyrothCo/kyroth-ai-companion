@@ -9,6 +9,7 @@ use serde::Serialize;
 pub struct StudioLayout {
     pub root: String,
     pub model_file: String,
+    pub model_files: Vec<String>,
     pub animation_files: Vec<String>,
 }
 
@@ -49,10 +50,33 @@ pub fn list_animation_files(root: &Path) -> Vec<String> {
     names
 }
 
+pub fn list_model_files(root: &Path) -> Vec<String> {
+    let dir = root.join("model");
+    let mut names = Vec::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return names;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_file()
+            && path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("vrm"))
+        {
+            if let Some(name) = path.file_name() {
+                names.push(name.to_string_lossy().to_string());
+            }
+        }
+    }
+    names.sort();
+    names
+}
+
 pub fn layout_for(root: &Path) -> StudioLayout {
     StudioLayout {
         root: root.to_string_lossy().to_string(),
         model_file: "Sylvia.vrm".into(),
+        model_files: list_model_files(root),
         animation_files: list_animation_files(root),
     }
 }

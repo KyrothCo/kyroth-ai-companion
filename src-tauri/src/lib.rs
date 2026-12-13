@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use tauri::Manager;
 
 pub use studio::{
-    content_type, find_studio_root, is_studio_root, layout_for, list_animation_files, resolve_asset,
-    StudioLayout,
+    content_type, find_studio_root, is_studio_root, layout_for, list_animation_files,
+    list_model_files, resolve_asset, StudioLayout,
 };
 
 fn candidate_starts(app: &tauri::AppHandle) -> Vec<PathBuf> {
