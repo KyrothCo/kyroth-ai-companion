@@ -14,10 +14,12 @@
       ],
       "textureVariants": {
         "N00_003_01_Tops_01_CLOTH": [
-          { "label": "Cream blue stripes", "map": "custom/cream_blue_stripe_top.png" }
+          { "label": "Cream blue stripes", "map": "custom/cream_blue_stripe_top.png" },
+          { "label": "Lavender daisy (generated)", "map": "wardrobe/Sylvia/generated_lavender_daisy_top.png" }
         ],
         "N00_003_01_Bottoms_01_CLOTH": [
-          { "label": "Deep navy tartan skirt", "map": "wardrobe/Sylvia/deep_navy_tartan_skirt.png" }
+          { "label": "Deep navy tartan skirt", "map": "wardrobe/Sylvia/deep_navy_tartan_skirt.png" },
+          { "label": "Plum tartan (generated)", "map": "wardrobe/Sylvia/generated_plum_tartan_skirt.png" }
         ],
         "N00_008_01_Shoes_01_CLOTH": [
           { "label": "Cream navy combat boots", "map": "wardrobe/Sylvia/cream_navy_combat_boots_uv.png" }
