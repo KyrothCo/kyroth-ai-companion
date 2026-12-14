@@ -1590,6 +1590,10 @@ function setMaterialMap(materials: any[], texture: THREE.Texture) {
     if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
     material.map = texture;
     if (material.uniforms?.map) material.uniforms.map.value = texture;
+    if (material.isMToonMaterial) {
+      material.shadeMultiplyTexture = null;
+      if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = null;
+    }
     material.needsUpdate = true;
   }
 }
