@@ -36,6 +36,12 @@ a texture map across VRMs just because a material name matches.
    `viewer/out/uv-inspect/<model>/`.
 2. Generate or paint a separate map against that exact material's UV inspection
    image. Preserve island positions and empty space; do not bake it into the VRM.
+   For image-to-image, use the original `source.png` as the input and keep the
+   prompt about fabric, not an object. Compose the result with
+   `--alpha source.png` so the original garment silhouette stays intact:
+   `node scripts/uv-texture.mjs compose --mask <mask> --art <img2img.png> --alpha <source.png> --out <map.png>`.
+   Image-to-image changes the texture, not the garment geometry; a new mesh
+   needs new UVs and a new material first.
 3. Save it under `textures/wardrobe/<model>/` and register it under that model's
    `textureVariants` in `wardrobe.json`, keyed by exact material name. This keeps
    each garment choice independent and leaves `Original` intact. Add hidden base

@@ -18,6 +18,7 @@
  *   node scripts/uv-texture.mjs extract --model model/Sylvia.vrm --material N00_008_01_Shoes_01_CLOTH
  *   node scripts/uv-texture.mjs compose --mask out/uv-mask/Sylvia/N00_008_01_Shoes_01_CLOTH.mask.png \
  *                                       --art <image> --out textures/wardrobe/Sylvia/boots_uv.png [--tint #rrggbb] [--flip-y]
+ *                                       [--alpha <source.png>]   # preserve the original garment silhouette
  *   node scripts/uv-texture.mjs check   --texture <png> --mask out/uv-mask/.../<material>.mask.png \
  *                                       [--baseline out/uv-mask/.../<material>.source.png]
  */
@@ -426,6 +427,16 @@ async function cmdCompose(args) {
     artRaw = Buffer.alloc(W * H * 4);
   }
 
+  let alphaRaw = null;
+  if (args.alpha) {
+    if (!fs.existsSync(args.alpha)) fail(`alpha source not found: ${args.alpha}`);
+    alphaRaw = await sharp(args.alpha)
+      .resize(W, H, { fit: "fill", position: "centre" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+  }
+
   let tint = null;
   if (args.tint) {
     const hex = String(args.tint).replace("#", "");
@@ -453,10 +464,11 @@ async function cmdCompose(args) {
         b *= tint[2];
       }
       const artA = solid ? 255 : artRaw[s + 3];
+      const sourceA = alphaRaw ? alphaRaw[s + 3] : 255;
       out[d] = Math.min(255, r);
       out[d + 1] = Math.min(255, g);
       out[d + 2] = Math.min(255, b);
-      out[d + 3] = Math.round((maskRaw[d + 3] * artA) / 255);
+      out[d + 3] = Math.round((maskRaw[d + 3] * artA * sourceA) / (255 * 255));
     }
   }
 

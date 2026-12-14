@@ -17,7 +17,7 @@
           { "label": "Cream blue stripes", "map": "custom/cream_blue_stripe_top.png" }
         ],
         "N00_002_01_Tops_01_CLOTH_01": [
-          { "label": "Lavender knit (generated)", "map": "wardrobe/Sylvia/generated_lavender_knit_sweater_tinted.png" }
+          { "label": "Fair Isle knit (img2img)", "map": "wardrobe/Sylvia/generated_fairisle_sweater.png" }
         ],
         "N00_003_01_Bottoms_01_CLOTH": [
           { "label": "Deep navy tartan skirt", "map": "wardrobe/Sylvia/deep_navy_tartan_skirt.png" }
