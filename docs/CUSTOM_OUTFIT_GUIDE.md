@@ -2,10 +2,9 @@
 
 Sylvia ships nine complete VRM looks. Their meshes, material names, and UVs vary;
 textures and wardrobe mappings are safe to share only after a per-model audit.
-The Outfit view loads each selected VRM into the live canvas. Piece-by-piece
-curated slots apply to the model declared in `wardrobe.json`. Imported VRMs use
-the same Outfit panel and controller, with clothing pieces discovered from the
-shared material-name rule in that file.
+The Outfit view loads each selected VRM into the live canvas. All VRMs use the
+same material discovery rule in `wardrobe.json`; hidden material names are
+filtered by its shared pattern.
 
 ## UV findings
 
@@ -27,24 +26,37 @@ and model-specific mesh families:
 | `Sylvia_hoodie.vrm` | Top 005, Bottom 001_02, Shoes 004 | Garment UVs sampled without overlap; distinct body mesh. |
 
 `ov>1`/`ov>2` are coarse raster counts, not proof of exact UV uniqueness. Review
-the generated maps and inspect the target material in 3D before painting. Never
-reuse a bake across VRMs just because a material name matches.
+the UV layout and inspect the target material in 3D before painting. Never reuse
+a texture map across VRMs just because a material name matches.
 
 ## Add clothing
 
 1. Inspect the target: `node scripts/inspect-uv-mesh.mjs --model model/Sylvia.vrm`
    Add a material name to limit output. Maps go to
    `viewer/out/uv-inspect/<model>/`.
-2. Bake indexed triangles from that VRM's `POSITION` and `TEXCOORD_0`. Use 3D
-   height, front/back position, and boundary segments for hems, seams, and trims.
-   For mirrored UVs, split left/right geometry or keep the design symmetrical.
-   Preserve masked alpha and dilate edge colors to reduce mip seams.
-3. For base Sylvia, save maps under `textures/custom/`, bind both `map` and
-   `shadeMultiply` in `textures/manifest.json`, then add material visibility to
-   `wardrobe.json`. Keep the reserved onepiece hidden. Other looks currently use
-   embedded VRM textures; create a new VRM variant to author their clothing.
-4. Preview front/back/side and run `npm run wardrobe:sync-tops` only when syncing
-   base-model top slots. Confirm the target model in the viewer before shipping.
+2. Generate or paint a separate map against that exact material's UV inspection
+   image. Preserve island positions and empty space; do not bake it into the VRM.
+3. Save it under `textures/wardrobe/<model>/` and register it under that model's
+   `textureVariants` in `wardrobe.json`, keyed by exact material name. This keeps
+   each garment choice independent and leaves `Original` intact. Add hidden base
+   materials under that model's `hiddenMaterials` only when needed.
+4. Preview the outfit in the target VRM from front, side, and back. A logical
+   garment split across materials needs one UV map per material.
+
+## Generated sets
+
+Each of the nine VRMs has a coordinated top, bottom, and shoe map set. Skirts
+split across two materials have a separate map for each panel. The maps are
+standalone image-generation outputs guided by each model's UV inspection. Shoe
+maps also use the original embedded shoe atlas to retain the correct shoe parts
+and faces. They are not baked into the VRMs. `wardrobe.json` is the source of
+per-model and per-material choices; `textures/wardrobe/` stores the generated
+PNGs. The base Sylvia set uses the existing
+`textures/custom/cream_blue_stripe_top.png` for its top and model-specific maps
+for its skirt and boots.
+
+Review each UV-to-map pairing with `node scripts/audit-wardrobe-maps.mjs` from
+`viewer/`; it writes per-model comparison sheets to `viewer/out/wardrobe-map-audit/`.
 
 The UV audit accepts any model under `model/` and writes per-model maps. It uses
 the installed `sharp` package and no additional dependencies.

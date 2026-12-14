@@ -132,13 +132,13 @@
 
           <div class="tab-panel" data-panel="outfit" role="tabpanel" hidden>
             <section class="panel-card outfit-intro">
-              <div class="card-head"><h2>Outfit studio</h2></div>
-              <p>Choose a complete VRM look, then inspect it on the live model.</p>
+              <div class="card-head"><h2>Clothing</h2></div>
+              <p>Toggle discovered clothing pieces and preview their textures.</p>
             </section>
             <section class="panel-card">
-              <div class="card-head"><h2>Looks</h2></div>
+              <div class="card-head"><h2>Model</h2></div>
               <label class="field">
-                <span>Model outfit</span>
+                <span>VRM</span>
                 <select id="outfit-model-select" class="select-wide" disabled>
                   <option value="">Loading models…</option>
                 </select>
@@ -152,6 +152,10 @@
                 <select id="outfit-preset-select" class="select-wide"></select>
               </label>
               <div id="outfit-slots" class="outfit-slots"></div>
+              <section class="outfit-texture-section">
+                <div class="card-head"><h3 id="outfit-texture-title">Textures</h3></div>
+                <div id="outfit-texture-pieces" class="outfit-texture-pieces"></div>
+              </section>
             </section>
           </div>
 

@@ -1,169 +1,141 @@
 {
   "version": 1,
   "model": "model/Sylvia.vrm",
-  "defaultPreset": "separates_002",
   "discoveryPattern": "CLOTH|Tops|Bottoms|Onepiece|Shoes|Glasses|Accessory",
-  "textures": {
-    "manifest": "textures/manifest.json",
-    "baseUrl": "/textures/"
-  },
-  "hiddenMaterials": ["N00_010_01_Onepiece_00_CLOTH_02"],
-  "ui": {
-    "groups": {
-      "Outer": ["outerTop", "outerBottom"],
-      "Innerwear": ["innerTop", "innerBottom"],
-      "Accessories": ["shoes", "glasses"]
-    }
-  },
-  "slots": {
-    "glasses": {
-      "label": "Glasses",
-      "exclusive": true,
-      "items": {
-        "on": {
-          "label": "On",
-          "materials": [
-            "Accessory_GlassesLowFrame_01_MATCAP",
-            "Accessory_GlassesLowLens_01_MATCAP"
-          ]
-        }
+  "models": {
+    "Sylvia.vrm": {
+      "hiddenMaterials": ["N00_010_01_Onepiece_00_CLOTH_02"],
+      "defaultHiddenMaterials": [
+        "N00_001_02_Tops_01_CLOTH",
+        "N00_001_03_Bottoms_01_CLOTH",
+        "N00_002_01_Tops_01_CLOTH_01",
+        "N00_004_01_Shoes_01_CLOTH",
+        "N00_004_01_Tops_01_CLOTH"
+      ],
+      "textureVariants": {
+        "N00_003_01_Tops_01_CLOTH": [
+          { "label": "Cream blue stripes", "map": "custom/cream_blue_stripe_top.png" }
+        ],
+        "N00_003_01_Bottoms_01_CLOTH": [
+          { "label": "Deep navy tartan skirt", "map": "wardrobe/Sylvia/deep_navy_tartan_skirt.png" }
+        ],
+        "N00_008_01_Shoes_01_CLOTH": [
+          { "label": "Cream navy combat boots", "map": "wardrobe/Sylvia/cream_navy_combat_boots_uv.png" }
+        ]
       }
     },
-    "shoes": {
-      "label": "Shoes",
-      "exclusive": true,
-      "items": {
-        "shoes_008": {
-          "label": "Shoes 008",
-          "materials": ["N00_008_01_Shoes_01_CLOTH"]
-        },
-        "shoes_004": {
-          "label": "Shoes 004",
-          "materials": ["N00_004_01_Shoes_01_CLOTH"]
-        }
+    "Sylvia_bodysuit_pants.vrm": {
+      "textureVariants": {
+        "N00_010_01_Onepiece_00_CLOTH": [
+          { "label": "Ivory bodysuit top", "map": "wardrobe/Sylvia_bodysuit_pants/ivory_bodysuit_top.png" }
+        ],
+        "N00_011_03_Bottoms_01_CLOTH": [
+          { "label": "Slate jogger pants", "map": "wardrobe/Sylvia_bodysuit_pants/slate_jogger_pants.png" }
+        ],
+        "N00_006_01_Shoes_01_CLOTH": [
+          { "label": "Cream sage sneakers", "map": "wardrobe/Sylvia_bodysuit_pants/cream_sage_sneakers_uv.png" }
+        ]
       }
     },
-    "innerTop": {
-      "label": "Inner top",
-      "exclusive": true,
-      "items": {
-        "inner_top": {
-          "label": "Inner top",
-          "materials": ["N00_001_02_Tops_01_CLOTH"]
-        }
+    "Sylvia_bodysuit_skirt.vrm": {
+      "textureVariants": {
+        "N00_010_01_Onepiece_00_CLOTH": [
+          { "label": "Lilac bodysuit top", "map": "wardrobe/Sylvia_bodysuit_skirt/lilac_bodysuit_top.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_01": [
+          { "label": "Periwinkle pleated skirt", "map": "wardrobe/Sylvia_bodysuit_skirt/periwinkle_skirt_panel_a.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_02": [
+          { "label": "Periwinkle pleated skirt", "map": "wardrobe/Sylvia_bodysuit_skirt/periwinkle_skirt_panel_b.png" }
+        ],
+        "N00_006_01_Shoes_01_CLOTH": [
+          { "label": "Plum ankle sneakers", "map": "wardrobe/Sylvia_bodysuit_skirt/plum_ankle_sneakers_uv.png" }
+        ]
       }
     },
-    "innerBottom": {
-      "label": "Inner bottom",
-      "exclusive": true,
-      "items": {
-        "inner_bottom": {
-          "label": "Inner bottom",
-          "materials": ["N00_001_03_Bottoms_01_CLOTH"]
-        }
+    "Sylvia_casual_short.vrm": {
+      "textureVariants": {
+        "N00_003_01_Tops_01_CLOTH": [
+          { "label": "Coral sailor tee", "map": "wardrobe/Sylvia_casual_short/coral_sailor_tee.png" }
+        ],
+        "N00_001_02_Bottoms_01_CLOTH": [
+          { "label": "Light denim shorts", "map": "wardrobe/Sylvia_casual_short/light_denim_shorts.png" }
+        ],
+        "N00_006_01_Shoes_01_CLOTH": [
+          { "label": "Sky canvas high-tops", "map": "wardrobe/Sylvia_casual_short/sky_canvas_high_tops_uv.png" }
+        ]
       }
     },
-    "outerTop": {
-      "label": "Outer top",
-      "exclusive": true,
-      "items": {
-        "top_002": {
-          "label": "Outer top 002",
-          "materials": ["N00_002_01_Tops_01_CLOTH_01"]
-        },
-        "top_003": {
-          "label": "Outer top 003",
-          "materials": ["N00_003_01_Tops_01_CLOTH"]
-        },
-        "top_004": {
-          "label": "Outer top 004",
-          "materials": ["N00_004_01_Tops_01_CLOTH"]
-        }
+    "Sylvia_casual_skirt.vrm": {
+      "textureVariants": {
+        "N00_003_01_Tops_01_CLOTH": [
+          { "label": "Sage embroidered blouse", "map": "wardrobe/Sylvia_casual_skirt/sage_embroidered_blouse.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_01": [
+          { "label": "Moss floral skirt", "map": "wardrobe/Sylvia_casual_skirt/moss_floral_skirt_a.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_02": [
+          { "label": "Moss floral skirt", "map": "wardrobe/Sylvia_casual_skirt/moss_floral_skirt_b.png" }
+        ],
+        "N00_004_01_Shoes_01_CLOTH": [
+          { "label": "Caramel Mary Janes", "map": "wardrobe/Sylvia_casual_skirt/caramel_mary_janes_uv.png" }
+        ]
       }
     },
-    "outerBottom": {
-      "label": "Outer bottom",
-      "exclusive": true,
-      "items": {
-        "bottom_003": {
-          "label": "Outer bottom",
-          "materials": ["N00_003_01_Bottoms_01_CLOTH"]
-        }
+    "Sylvia_casual.vrm": {
+      "textureVariants": {
+        "N00_003_01_Tops_01_CLOTH": [
+          { "label": "Cobalt orange tee", "map": "wardrobe/Sylvia_casual/cobalt_orange_tee.png" }
+        ],
+        "N00_011_03_Bottoms_01_CLOTH": [
+          { "label": "Teal trousers", "map": "wardrobe/Sylvia_casual/teal_trousers.png" }
+        ],
+        "N00_004_01_Shoes_01_CLOTH": [
+          { "label": "Ivory teal sneakers", "map": "wardrobe/Sylvia_casual/ivory_teal_sneakers_uv.png" }
+        ]
       }
-    }
-  },
-  "presets": {
-    "separates_002": {
-      "label": "Top 002 + bottom + inner",
-      "glasses": "on",
-      "shoes": "shoes_008",
-      "outerTop": "top_002",
-      "outerBottom": "bottom_003",
-      "innerTop": "inner_top",
-      "innerBottom": "inner_bottom"
     },
-    "separates_003": {
-      "label": "Top 003 + bottom + inner",
-      "glasses": "on",
-      "shoes": "shoes_008",
-      "outerTop": "top_003",
-      "outerBottom": "bottom_003",
-      "innerTop": "inner_top",
-      "innerBottom": "inner_bottom"
+    "Sylvia_comfy.vrm": {
+      "textureVariants": {
+        "N00_010_01_Onepiece_00_CLOTH_02": [
+          { "label": "Lavender lounge top", "map": "wardrobe/Sylvia_comfy/lavender_lounge_top.png" }
+        ],
+        "N00_001_02_Bottoms_01_CLOTH": [
+          { "label": "Lavender lounge shorts", "map": "wardrobe/Sylvia_comfy/lavender_lounge_shorts.png" }
+        ],
+        "N00_006_01_Shoes_01_CLOTH": [
+          { "label": "Lilac house sneakers", "map": "wardrobe/Sylvia_comfy/lilac_house_sneakers_uv.png" }
+        ]
+      }
     },
-    "separates_004": {
-      "label": "Top 004 + bottom + inner",
-      "glasses": "on",
-      "shoes": "shoes_008",
-      "outerTop": "top_004",
-      "outerBottom": "bottom_003",
-      "innerTop": "inner_top",
-      "innerBottom": "inner_bottom"
+    "Sylvia_dress_jacket.vrm": {
+      "textureVariants": {
+        "N00_005_01_Tops_01_CLOTH": [
+          { "label": "Plum jacket", "map": "wardrobe/Sylvia_dress_jacket/plum_jacket.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_01": [
+          { "label": "Charcoal plaid skirt", "map": "wardrobe/Sylvia_dress_jacket/charcoal_plaid_skirt_a.png" }
+        ],
+        "N00_001_03_Bottoms_01_CLOTH_02": [
+          { "label": "Charcoal plaid skirt", "map": "wardrobe/Sylvia_dress_jacket/charcoal_plaid_skirt_b.png" }
+        ],
+        "N00_004_01_Shoes_01_CLOTH": [
+          { "label": "Plum ankle boots", "map": "wardrobe/Sylvia_dress_jacket/plum_ankle_boots_uv.png" }
+        ]
+      }
     },
-    "street_varsity": {
-      "label": "Varsity tee + tartan skirt + sneakers",
-      "glasses": "on",
-      "shoes": "shoes_008",
-      "outerTop": "top_004",
-      "outerBottom": "bottom_003",
-      "innerTop": "inner_top",
-      "innerBottom": "inner_bottom"
-    },
-    "inner_only": {
-      "label": "Innerwear only",
-      "glasses": null,
-      "shoes": null,
-      "outerTop": null,
-      "outerBottom": null,
-      "innerTop": "inner_top",
-      "innerBottom": "inner_bottom"
-    },
-    "top_only_002": {
-      "label": "TEST top only — N00_002",
-      "glasses": null,
-      "shoes": null,
-      "outerTop": "top_002",
-      "outerBottom": null,
-      "innerTop": null,
-      "innerBottom": null
-    },
-    "top_only_003": {
-      "label": "TEST top only — N00_003",
-      "glasses": null,
-      "shoes": null,
-      "outerTop": "top_003",
-      "outerBottom": null,
-      "innerTop": null,
-      "innerBottom": null
-    },
-    "top_only_004": {
-      "label": "TEST top only — N00_004",
-      "glasses": null,
-      "shoes": null,
-      "outerTop": "top_004",
-      "outerBottom": null,
-      "innerTop": null,
-      "innerBottom": null
+    "Sylvia_hoodie.vrm": {
+      "textureVariants": {
+        "N00_005_01_Tops_01_CLOTH": [
+          { "label": "Forest oversized hoodie", "map": "wardrobe/Sylvia_hoodie/forest_oversized_hoodie.png" }
+        ],
+        "N00_001_02_Bottoms_01_CLOTH": [
+          { "label": "Charcoal joggers", "map": "wardrobe/Sylvia_hoodie/charcoal_joggers.png" }
+        ],
+        "N00_004_01_Shoes_01_CLOTH": [
+          { "label": "Forest street sneakers", "map": "wardrobe/Sylvia_hoodie/forest_street_sneakers_uv.png" }
+        ]
+      }
     }
   }
 }

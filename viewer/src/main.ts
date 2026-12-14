@@ -5,7 +5,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { createStudio, listAnimationFiles } from "./studio.ts";
+import { createStudio, listAnimationFiles, normalizeMaterialBase } from "./studio.ts";
+import type { WardrobeController } from "./setOutfit.ts";
 import { mountDebugHandle } from "./debugHandle.ts";
 import { AsciiPass } from "./ascii/AsciiPass.ts";
 import { ColorGradePass } from "./post/ColorGradePass.ts";
@@ -351,18 +352,35 @@ const outfitModelSelectEl = byId<HTMLSelectElement>("outfit-model-select");
 const outfitModelNoteEl = byId("outfit-model-note");
 const outfitWardrobeCardEl = byId("outfit-wardrobe-card");
 const outfitWardrobeTitleEl = byId("outfit-wardrobe-title");
+const outfitTextureTitleEl = byId("outfit-texture-title");
 const outfitPresetFieldEl = byId("outfit-preset-field");
 const outfitPresetSelectEl = byId<HTMLSelectElement>("outfit-preset-select");
 const outfitSlotsEl = byId("outfit-slots");
+const outfitTexturePiecesEl = byId("outfit-texture-pieces");
+const customTextureFiles = new Map<string, File[]>();
+const activeTextureSelections = new Map<string, string>();
+const textureFileUrls = new WeakMap<File, string>();
+const customTextureLoadTokens = new Map<string, number>();
+const originalMaterialMaps = new WeakMap<object, THREE.Texture | null>();
+
+let currentModelFile: string | null = null;
+let modelSwitchInProgress = false;
 
 function switchModel(file: string) {
-  if (!file) return;
-  const next = new URL(window.location.href);
-  next.searchParams.set("model", file);
+  if (!file || modelSwitchInProgress || file === currentModelFile) return;
   if (document.querySelector('[data-panel="outfit"]')?.hasAttribute("hidden") === false) {
     try { localStorage.setItem(TAB_STORAGE_KEY, "outfit"); } catch { /* storage unavailable */ }
   }
-  window.location.assign(next.toString());
+  modelSwitchInProgress = true;
+  resetLoader(`Loading ${file.replace(/\.vrm$/i, "")}`);
+  loadVrm(undefined, file)
+    .then(() => {
+      const next = new URL(window.location.href);
+      next.searchParams.set("model", file);
+      window.history.replaceState(null, "", next);
+    })
+    .catch((error) => handleLoadError(error, () => switchModel(file)))
+    .finally(() => { modelSwitchInProgress = false; });
 }
 
 modelSelectEl?.addEventListener("change", () => switchModel(modelSelectEl.value));
@@ -1451,7 +1469,7 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
   if (outfitModelNoteEl) {
     outfitModelNoteEl.textContent = isLocalFile
       ? "Local VRM loaded in the canvas. Return to the library to select another look."
-      : "Choose a look, then show or hide its clothing pieces.";
+      : "The selected VRM loads in the canvas. Clothing controls are discovered from its materials.";
   }
   if (outfitWardrobeCardEl) outfitWardrobeCardEl.hidden = !studio;
   if (outfitWardrobeTitleEl) outfitWardrobeTitleEl.textContent = "Wardrobe";
@@ -1482,27 +1500,36 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
 
   const slotSelects = new Map<string, HTMLSelectElement>();
   outfitSlotsEl.replaceChildren();
-  for (const slot of controller.listSlots()) {
-    if (slot.control === "toggle") {
-      const label = document.createElement("label");
-      label.className = "switch-row";
-      const title = document.createElement("span");
-      title.textContent = slot.label;
-      const toggle = document.createElement("input");
-      toggle.type = "checkbox";
-      toggle.className = "switch";
-      toggle.checked = controller.getSelection()[slot.id] === slot.enabledValue;
-      toggle.setAttribute("aria-label", `Show ${slot.label}`);
-      toggle.addEventListener("change", () => {
-        const selection = controller.getSelection();
-        selection[slot.id] = toggle.checked ? slot.enabledValue ?? null : slot.disabledValue ?? null;
-        controller.apply(selection);
-        outfitPresetSelectEl.value = controller.findMatchingPreset() ?? "";
-      });
-      label.append(title, toggle);
-      outfitSlotsEl.appendChild(label);
-      continue;
+  const slots = controller.listSlots();
+  if (outfitWardrobeTitleEl) outfitWardrobeTitleEl.textContent = "Clothing";
+  if (outfitTextureTitleEl) outfitTextureTitleEl.hidden = false;
+  const textureItems = new Map<string, {
+    label: string;
+    category: string;
+    material: string;
+    textureVariants: { label: string; map: string }[];
+    toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
+  }>();
+  for (const slot of slots) {
+    for (const item of slot.items) {
+      for (const material of item.materials) {
+        const base = normalizeMaterialBase(material);
+        if (!textureItems.has(base)) {
+          textureItems.set(base, {
+            label: slot.control === "toggle" ? slot.label : `${slot.label} · ${item.label}`,
+            category: slot.category ?? "Clothing",
+            material: base,
+            textureVariants: slot.textureVariants ?? [],
+            toggle: slot.control === "toggle"
+              ? { slotId: slot.id, enabledValue: slot.enabledValue, disabledValue: slot.disabledValue }
+              : undefined,
+          });
+        }
+      }
     }
+  }
+  for (const slot of slots) {
+    if (slot.control === "toggle") continue;
     const label = document.createElement("label");
     label.className = "field";
     const title = document.createElement("span");
@@ -1535,6 +1562,248 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
     for (const [id, select] of slotSelects) select.value = selection[id] ?? "";
   }
   syncOutfitSlots();
+  populateOutfitTextureControls([...textureItems.values()], currentModelFile ?? selectedModel, controller);
+}
+
+function texturePreviewSource(material: any) {
+  const texture = material?.map as THREE.Texture | undefined;
+  const image = (texture?.image ?? texture?.source?.data) as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!image?.width || !image?.height) return "";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (!context) return "";
+    const scale = Math.min(128 / image.width, 128 / image.height);
+    const width = image.width * scale;
+    const height = image.height * scale;
+    context.drawImage(image, (128 - width) / 2, (128 - height) / 2, width, height);
+    return canvas.toDataURL("image/png");
+  } catch {
+    return "";
+  }
+}
+
+function setMaterialMap(materials: any[], texture: THREE.Texture) {
+  for (const material of materials) {
+    if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
+    material.map = texture;
+    if (material.uniforms?.map) material.uniforms.map.value = texture;
+    material.needsUpdate = true;
+  }
+}
+
+function textureAssetUrl(path: string) {
+  return `${String(textureBaseUrl).replace(/\/?$/, "/")}${encodeURI(path)}`;
+}
+
+function loadTextureForMaterial(model: string, materialName: string, url: string) {
+  if (!studio) return;
+  const target = normalizeMaterialBase(materialName);
+  const materials: any[] = [];
+  studio.vrm.scene.traverse((object: any) => {
+    const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+    for (const material of list) {
+      if (normalizeMaterialBase(material?.name) === target) materials.push(material);
+    }
+  });
+  if (!materials.length) return;
+
+  const key = `${model}::${target}`;
+  const token = (customTextureLoadTokens.get(key) ?? 0) + 1;
+  customTextureLoadTokens.set(key, token);
+  const targetStudio = studio;
+  const loader = new THREE.TextureLoader();
+  loader.load(url, (texture) => {
+    if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+      texture.dispose();
+      return;
+    }
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    texture.needsUpdate = true;
+    setMaterialMap(materials, texture);
+    setStatus(`Applied texture to ${target}.`);
+  }, undefined, (error) => {
+    setStatus(`Could not load texture: ${formatLoadError(error)}`, true);
+  });
+}
+
+function loadCustomTexture(model: string, materialName: string, file: File) {
+  const url = textureFileUrls.get(file) ?? URL.createObjectURL(file);
+  textureFileUrls.set(file, url);
+  loadTextureForMaterial(model, materialName, url);
+}
+
+function populateOutfitTextureControls(
+  items: {
+    label: string;
+    category: string;
+    material: string;
+    textureVariants: { label: string; map: string }[];
+    toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
+  }[],
+  model: string,
+  controller: WardrobeController,
+) {
+  if (!outfitTexturePiecesEl || !studio) return;
+  outfitTexturePiecesEl.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "field-note";
+    empty.textContent = "No clothing textures found for this model.";
+    outfitTexturePiecesEl.appendChild(empty);
+    return;
+  }
+
+  const groups = new Map<string, HTMLElement>();
+  for (const item of items) {
+    let group = groups.get(item.category);
+    if (!group) {
+      const section = document.createElement("section");
+      section.className = "outfit-texture-group";
+      const heading = document.createElement("h3");
+      heading.className = "outfit-texture-group-title";
+      heading.textContent = item.category;
+      group = document.createElement("div");
+      group.className = "outfit-texture-group-items";
+      section.append(heading, group);
+      groups.set(item.category, group);
+      outfitTexturePiecesEl.appendChild(section);
+    }
+    const card = document.createElement("article");
+    card.className = "outfit-texture-item";
+    const name = document.createElement("strong");
+    name.className = "outfit-texture-name";
+    name.textContent = item.label;
+    const header = document.createElement("div");
+    header.className = "outfit-texture-header";
+    header.appendChild(name);
+    if (item.toggle) {
+      const row = document.createElement("label");
+      row.className = "switch-row outfit-texture-toggle";
+      const visible = document.createElement("span");
+      visible.textContent = "Visible";
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.className = "switch";
+      toggle.checked = controller.getSelection()[item.toggle.slotId] === item.toggle.enabledValue;
+      toggle.setAttribute("aria-label", `Show ${item.label}`);
+      toggle.addEventListener("change", () => {
+        const selection = controller.getSelection();
+        selection[item.toggle!.slotId] = toggle.checked
+          ? item.toggle!.enabledValue ?? null
+          : item.toggle!.disabledValue ?? null;
+        controller.apply(selection);
+        if (outfitPresetSelectEl) outfitPresetSelectEl.value = controller.findMatchingPreset() ?? "";
+      });
+      row.append(visible, toggle);
+      header.appendChild(row);
+    }
+    const gallery = document.createElement("div");
+    gallery.className = "texture-gallery";
+    const materials: any[] = [];
+    studio.vrm.scene.traverse((object: any) => {
+      const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+      for (const material of list) if (normalizeMaterialBase(material?.name) === item.material) materials.push(material);
+    });
+    const key = `${model}::${item.material}`;
+    const files = customTextureFiles.get(key) ?? [];
+    const active = activeTextureSelections.get(key);
+    const variants = item.textureVariants;
+    for (const material of materials) {
+      if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
+    }
+
+    const selectTexture = (selection?: string) => {
+      if (!selection) {
+        activeTextureSelections.delete(key);
+        customTextureLoadTokens.set(key, (customTextureLoadTokens.get(key) ?? 0) + 1);
+        for (const material of materials) {
+          const map = originalMaterialMaps.get(material) ?? null;
+          material.map = map;
+          if (material.uniforms?.map) material.uniforms.map.value = map;
+          material.needsUpdate = true;
+        }
+      } else {
+        activeTextureSelections.set(key, selection);
+      }
+      renderGallery();
+    };
+
+    const addTile = (file: File) => {
+      files.push(file);
+      customTextureFiles.set(key, files);
+      activeTextureSelections.set(key, `file:${files.length - 1}`);
+      renderGallery();
+    };
+
+    const tileButton = (source: string, label: string, selected: boolean, action: () => void) => {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = `texture-gallery-tile${selected ? " is-selected" : ""}`;
+      tile.setAttribute("aria-pressed", String(selected));
+      tile.setAttribute("aria-label", label);
+      tile.title = label;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.hidden = !source;
+      if (source) image.src = source;
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      tile.append(image, caption);
+      tile.addEventListener("click", action);
+      gallery.appendChild(tile);
+    };
+
+    const originalPreview = texturePreviewSource({ map: materials[0] ? originalMaterialMaps.get(materials[0]) : null });
+    tileButton(originalPreview, "Original", active == null, () => selectTexture());
+    variants.forEach((variant, index) => {
+      const selection = `variant:${index}`;
+      tileButton(textureAssetUrl(variant.map), variant.label, active === selection, () => selectTexture(selection));
+    });
+    files.forEach((file, index) => {
+      const url = textureFileUrls.get(file) ?? URL.createObjectURL(file);
+      textureFileUrls.set(file, url);
+      tileButton(url, file.name, active === `file:${index}`, () => selectTexture(`file:${index}`));
+    });
+    if (active?.startsWith("variant:")) {
+      const variant = variants[Number(active.slice("variant:".length))];
+      if (variant) loadTextureForMaterial(model, item.material, textureAssetUrl(variant.map));
+    } else if (active?.startsWith("file:")) {
+      const file = files[Number(active.slice("file:".length))];
+      if (file) loadCustomTexture(model, item.material, file);
+    }
+
+    const add = document.createElement("label");
+    add.className = "texture-gallery-add";
+    add.setAttribute("aria-label", `Add a texture for ${item.label}`);
+    add.title = "Add texture";
+    const plus = document.createElement("span");
+    plus.className = "texture-gallery-plus";
+    plus.textContent = "+";
+    const addText = document.createElement("small");
+    addText.textContent = "Add";
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/png,image/jpeg,image/webp";
+    input.hidden = true;
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      input.value = "";
+      if (file) addTile(file);
+    });
+    add.append(plus, addText, input);
+    gallery.appendChild(add);
+    card.append(header, gallery);
+    group.appendChild(card);
+  }
+
+  function renderGallery() {
+    populateOutfitTextureControls(items, model, controller);
+  }
 }
 
 try {
@@ -1723,16 +1992,16 @@ function mountSylToonPanel(root) {
   }
 }
 
-async function loadVrm(overrideUrl?: string) {
+async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   const host = await loadHostConfig();
   const modelFiles = host.modelFiles.length ? host.modelFiles : [host.modelFile];
-  const requestedModel = new URLSearchParams(location.search).get("model");
+  const requestedModel = modelOverride ?? new URLSearchParams(location.search).get("model");
   const selectedModel = requestedModel && modelFiles.includes(requestedModel)
     ? requestedModel
     : host.modelFile;
   const modelBaseUrl = host.vrmUrl.slice(0, host.vrmUrl.lastIndexOf("/") + 1);
   textureBaseUrl = host.textureBaseUrl;
-  studio = await createStudio({
+  const nextStudio = await createStudio({
     parent: scene,
     vrmUrl: overrideUrl ?? `${modelBaseUrl}${encodeURIComponent(selectedModel)}`,
     wardrobeUrl: host.wardrobeUrl,
@@ -1740,6 +2009,17 @@ async function loadVrm(overrideUrl?: string) {
     animationBaseUrl: host.animationBaseUrl,
     onProgress: setLoader,
   });
+  const previousStudio = studio;
+  if (previousStudio) {
+    abView?.setEnabled(false);
+    wuwaHandle?.dispose();
+    wuwaHandle = null;
+    outlineHull?.dispose?.();
+    outlineHull = null;
+    previousStudio.dispose();
+  }
+  studio = nextStudio;
+  currentModelFile = overrideUrl ? currentModelFile : selectedModel;
   populateOutfitControls(modelFiles, selectedModel, Boolean(overrideUrl));
   studio.setSpeed(animSpeedEl?.value ?? 1);
   studio.setAutoBlink(eyeBlinkEl?.checked ?? true);
@@ -2193,10 +2473,10 @@ setupAscii().then(() => {
 
 animate();
 
-function handleLoadError(e) {
+function handleLoadError(e, retry?: () => void) {
   console.error(e);
   const message = formatLoadError(e);
-  failLoader(message);
+  failLoader(message, retry);
   setStatus(`Failed to load VRM: ${message}`, true);
 }
 

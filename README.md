@@ -38,9 +38,9 @@ Everything persists in `localStorage` (`sylvia.settings.v1`, URL params override
 ## Animations & outfits
 
 Drop `.vrma` files into `animations/` and refresh. The **Outfit** view loads the
-selected model in the canvas. `wardrobe.json` provides the curated wardrobe for
-its matching model and the shared discovery rule for imported VRMs. Other models
-get visibility controls for clothing materials embedded in the VRM.
+selected model in the canvas. Every VRM uses the shared material discovery rule
+in `wardrobe.json` to build clothing visibility controls; `hiddenPattern` filters
+material families across models.
 
 Drop `.vrm` variants into `model/` and refresh. UV findings and the clothing
 workflow are in [`CUSTOM_OUTFIT_GUIDE.md`](./docs/CUSTOM_OUTFIT_GUIDE.md).

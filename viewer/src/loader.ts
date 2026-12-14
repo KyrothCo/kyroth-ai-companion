@@ -5,7 +5,8 @@ const retry = document.getElementById("loader-retry");
 const openBtn = document.getElementById("loader-open");
 const fileInput = document.getElementById("loader-file") as HTMLInputElement | null;
 
-retry?.addEventListener("click", () => window.location.reload());
+let retryHandler = () => window.location.reload();
+retry?.addEventListener("click", () => retryHandler());
 
 export function onOpenVrmFile(handler: (file: File) => void) {
   openBtn?.addEventListener("click", () => fileInput?.click());
@@ -37,15 +38,15 @@ export function finishLoader() {
   if (!root) return;
   setLoader("Ready", 1);
   root.classList.add("done");
-  window.setTimeout(() => root.remove(), 400);
 }
 
-export function failLoader(text: string) {
+export function failLoader(text: string, onRetry?: () => void) {
   if (!root) return;
   root.classList.remove("done");
   if (label) label.textContent = text;
   if (bar) bar.style.width = "100%";
   bar?.classList.add("error");
+  retryHandler = onRetry ?? (() => window.location.reload());
   if (retry) retry.hidden = false;
   if (openBtn) openBtn.hidden = false;
 }

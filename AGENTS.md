@@ -6,7 +6,7 @@ Human runbook: `README.md`.
 
 ## Goal
 
-Local WebGL renderer for **Sylvia** (`model/Sylvia.vrm`) and imported VRM variants: model switching, a dedicated Outfit view, base wardrobe via `wardrobe.json`, VRMA playback, SylToon shader, and scene/quality controls. Variants use their embedded clothing and textures.
+Local WebGL renderer for **Sylvia** (`model/Sylvia.vrm`) and imported VRM variants: model switching, a dedicated Outfit view with shared material discovery, VRMA playback, SylToon shader, and scene/quality controls.
 
 ## Run / verify
 
@@ -22,8 +22,8 @@ After shader changes: `npm run build` and `npm run shader:shots -- --check` from
 ## User preferences (do not regress)
 
 - **No meaningless comments** in code or long sidebar essays; keep UI labels minimal.
-- Keep outfit selection in its own Outfit view. All VRMs use the same wardrobe controller: configured model data supplies presets/slots, and the configured discovery pattern builds visibility toggles for other VRMs.
-- **Dress/onepiece**: `hiddenMaterials` includes `N00_010_01_Onepiece_00_CLOTH_02`; no onepiece slot in wardrobe UI.
+- Keep outfit selection in its own Outfit view. All VRMs use the same discovery pattern and wardrobe controller; do not add model-specific UI branches.
+- **Dress/onepiece**: `hiddenPattern` in `wardrobe.json` hides onepiece materials across models.
 - **Git**: commit only when asked; never change `git config`, no force-push to main.
 
 ## Architecture
@@ -52,6 +52,33 @@ After shader changes: `npm run build` and `npm run shader:shots -- --check` from
 
 Core lib: `viewer/scripts/lib/vrm-editor-parser.mjs`, `listVRMEditorMaterialTextureUi()`.
 
+## Clothing textures (image gen rules)
+
+`image_gen__imagegen` has **no size or alpha control**: it returns arbitrary dimensions (e.g. 887x1774), no alpha channel, and paints the *object* instead of the UV islands. Never copy its output into `textures/` or reference it from `wardrobe.json`.
+
+**Ground truth first** (`viewer/scripts/uv-texture.mjs`):
+
+```powershell
+node scripts/uv-texture.mjs extract --model model/Sylvia.vrm --material N00_008_01_Shoes_01_CLOTH  # native baked map
+node scripts/uv-texture.mjs mask    --model model/Sylvia.vrm --material N00_008_01_Shoes_01_CLOTH  # islands + mask
+```
+
+Writes `viewer/out/uv-mask/<Model>/<Material>.{source.png,mask.png,islands.png,json}`.
+
+- `.islands.png` is the only reference worth attaching to image gen (flat island colors, no rainbow wireframe).
+- Shoes/boots are a **1:2** UV (e.g. 512x1024) and their baked map is a boot drawing; skirts are 2:1. Authoring on a 1254x1254 square stretches them.
+- image gen may only make: a seamless fabric swatch, or a **recolour of `.source.png` with every shape left in place**. Never "a picture of the shoe".
+
+**Compose, then gate** — never paste:
+
+```powershell
+node scripts/uv-texture.mjs compose --mask <mask> --art <gen> --out textures/wardrobe/<Model>/<name>.png
+node scripts/uv-texture.mjs check --texture <png> --mask <mask> --baseline <source> --material <M>
+node scripts/uv-texture.mjs audit      # every wardrobe.json map
+```
+
+`check` fails on: non-PNG, no alpha, fully opaque, aspect stretch >2% vs the UV map, paint outside islands, transparent holes where the original was solid, and layout similarity <0.60 for `Shoes|Boot|Onepiece` (parts moved/mirrored = inward-facing panels). Run `audit` before claiming a texture is done.
+
 ## VRoid gotchas
 
 - Mask/Color/Line/Layer in VRoid Studio bake to **one** map PNG per garment in the VRM (~34 `images[]`, not 42 separate layer files).
@@ -66,18 +93,17 @@ Core lib: `viewer/scripts/lib/vrm-editor-parser.mjs`, `listVRMEditorMaterialText
 
 | Task | Where |
 |------|--------|
-| Change default outfit | `DEFAULT_OUTFIT` + `wardrobe.json` |
-| Author UV-mapped outfit | `docs/CUSTOM_OUTFIT_GUIDE.md`, `viewer/scripts/generate-new-outfit.mjs`, `inspect-uv-mesh.mjs`, `render-outfit-preview.mjs` |
+| Author UV texture | `docs/CUSTOM_OUTFIT_GUIDE.md`, `viewer/scripts/inspect-uv-mesh.mjs` |
 | New animation | drop `.vrma` in `animations/` |
 | Re-extract after new `.vrm` | `npm run textures` |
 | Extract clothing channels from all VRMs | `npm run textures:clothing` (`-- --model Sylvia.vrm` for one file) |
-| Hide material | `wardrobe.json` `hiddenMaterials` |
+| Hide material family | `wardrobe.json` `hiddenPattern` |
 | Tune shader look | `syltoon.json` (`defaults` / `materials` / `presets`) or `?preset=` |
 | Add shader param | uniform in `syltoon.glsl.js`, default in `SylToonMaterial.js`, slider in `sylToonControls`, shot in `syltoon-shots.mjs` |
 
 ## State at handoff
 
 - Git: `master`. `_ref/` is a local reference clone (ignored, never commit).
-- Default outfit: `separates_002` in `wardrobe.json` / `main.js`.
+- Outfit visibility starts from each VRM's embedded material state and uses discovered clothing toggles.
 - Sidebar: Stage, Outfit, Companion, Light, Shader, Output.
 - Shader: SylToon v4 fork of MingToon 0.1.14 + lilToon 2.4.1, `SylToon.plan.md` is the live checklist; stock parity 0.68/255 via `npm run shader:shots -- --check`.

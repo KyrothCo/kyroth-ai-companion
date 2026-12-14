@@ -1,5 +1,6 @@
 viewer/node_modules/
 viewer/dist/
+viewer/out/
 _ref/
 node_modules/
 src-tauri/target/

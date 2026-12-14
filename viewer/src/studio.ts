@@ -114,15 +114,14 @@ export async function createStudio(options: StudioOptions) {
   parent.add(vrm.scene);
 
   report("Wardrobe", 0.66);
-  const sourceWardrobe = options.wardrobe ?? (options.wardrobeUrl ? await fetchJson<Wardrobe>(options.wardrobeUrl) : null);
   const modelName = decodeURIComponent(vrmUrl.split(/[?#]/, 1)[0].split("/").pop() ?? "");
-  const configuredModel = sourceWardrobe?.model?.split("/").pop();
-  const wardrobe = sourceWardrobe && (!configuredModel || configuredModel === modelName)
-    ? sourceWardrobe
-    : sourceWardrobe?.discoveryPattern
-      ? discoverWardrobe(vrm, sourceWardrobe.discoveryPattern)
-      : null;
-  if (!wardrobe?.slots) throw new Error("createStudio: wardrobe source is missing or does not match this model");
+  const sourceWardrobe = options.wardrobe ?? (options.wardrobeUrl ? await fetchJson<Wardrobe>(options.wardrobeUrl) : null);
+  if (!sourceWardrobe?.discoveryPattern) throw new Error("createStudio: wardrobe discovery configuration is missing");
+  const modelWardrobe = sourceWardrobe.models?.[modelName] ?? {};
+  const wardrobe = discoverWardrobe(vrm, sourceWardrobe.discoveryPattern, {
+    ...modelWardrobe,
+    hiddenPattern: sourceWardrobe.hiddenPattern,
+  });
 
   const syltoonConfig =
     options.syltoon ?? (await fetchJsonOptional<SylToonConfig>(options.syltoonUrl ?? "/syltoon.json"));

@@ -6,8 +6,16 @@ import type { Material, Mesh, Object3D } from "three";
 import type { VRM } from "@pixiv/three-vrm";
 
 export type WardrobeItem = { label?: string; materials: string[] };
+export type WardrobeTextureVariant = { label: string; map: string };
+export type WardrobeModelConfig = {
+  hiddenMaterials?: string[];
+  defaultHiddenMaterials?: string[];
+  textureVariants?: Record<string, WardrobeTextureVariant[]>;
+};
 export type WardrobeSlot = {
   label?: string;
+  category?: string;
+  textureVariants?: WardrobeTextureVariant[];
   control?: "select" | "toggle";
   enabledValue?: string;
   disabledValue?: string;
@@ -18,20 +26,58 @@ export type Wardrobe = {
   model?: string;
   defaultPreset?: string;
   discoveryPattern?: string;
+  hiddenPattern?: string;
+  models?: Record<string, WardrobeModelConfig>;
   defaultSelection?: OutfitSelection;
   slots: Record<string, WardrobeSlot>;
   presets: Record<string, WardrobePreset>;
   hiddenMaterials?: string[];
 };
 
-export function discoverWardrobe(vrm: Pick<VRM, "scene">, discoveryPattern: string): Wardrobe {
+function materialLabel(name: string) {
+  const vrmMaterial = name.match(/^N00_(\d+)(?:_(\d+))?_(.+)$/i);
+  if (vrmMaterial) {
+    const [, itemId, subId, rawFamily] = vrmMaterial;
+    const family = rawFamily
+      .replace(/_CLOTH(?:_.*)?$/i, "")
+      .replace(/_MATCAP(?:_.*)?$/i, "")
+      .replace(/_\d+$/, "")
+      .replace(/_/g, " ")
+      .trim();
+    const itemSuffix = subId && subId !== "01" ? `-${subId}` : "";
+    return `${family} ${itemId}${itemSuffix}`.trim();
+  }
+  return name
+    .replace(/_(?:CLOTH|MATCAP)(?:_.*)?$/i, "")
+    .replace(/_/g, " ")
+    .trim();
+}
+
+function materialCategory(name: string) {
+  const body = name.replace(/^N00_\d+_\d+_/i, "");
+  const family = body.match(/^(Tops|Bottoms|Shoes|Onepiece)(?:_|$)/i)?.[1];
+  if (family) return family;
+  if (/Accessory|Glasses/i.test(body)) return "Accessories";
+  return "Clothing";
+}
+
+export function discoverWardrobe(
+  vrm: Pick<VRM, "scene">,
+  discoveryPattern: string,
+  options: WardrobeModelConfig & { hiddenPattern?: string } = {}
+): Wardrobe {
   const matcher = new RegExp(discoveryPattern, "i");
+  const hiddenMatcher = options.hiddenPattern ? new RegExp(options.hiddenPattern, "i") : null;
+  const hiddenMaterials = new Set((options.hiddenMaterials ?? []).map(normalizeMaterialBase));
+  const defaultHiddenMaterials = new Set(
+    (options.defaultHiddenMaterials ?? []).map(normalizeMaterialBase)
+  );
   const materials = new Map<string, { visible: boolean }>();
   forEachMaterial(vrm.scene, (material) => {
     const name = normalizeMaterialBase(material.name);
-    if (matcher.test(name)) {
+    if (!hiddenMaterials.has(name) && !hiddenMatcher?.test(name) && matcher.test(name)) {
       const entry = materials.get(name) ?? { visible: false };
-      entry.visible ||= material.visible !== false;
+      entry.visible ||= material.visible !== false && !defaultHiddenMaterials.has(name);
       materials.set(name, entry);
     }
   });
@@ -40,7 +86,9 @@ export function discoverWardrobe(vrm: Pick<VRM, "scene">, discoveryPattern: stri
   for (const [name, material] of materials) {
     const id = `material:${name}`;
     slots[id] = {
-      label: name.replace(/^N00_\d+_\d+_/i, "").replace(/_CLOTH/ig, "").replace(/_/g, " ").trim(),
+      label: materialLabel(name),
+      category: materialCategory(name),
+      textureVariants: options.textureVariants?.[name] ?? [],
       control: "toggle",
       enabledValue: "visible",
       disabledValue: "hidden",
@@ -51,7 +99,13 @@ export function discoverWardrobe(vrm: Pick<VRM, "scene">, discoveryPattern: stri
     } as WardrobeSlot;
     defaultSelection[id] = material.visible ? "visible" : "hidden";
   }
-  return { slots, presets: {}, defaultSelection };
+  return {
+    slots,
+    presets: {},
+    defaultSelection,
+    hiddenPattern: options.hiddenPattern,
+    hiddenMaterials: [...hiddenMaterials],
+  };
 }
 
 export type OutfitSelection = Record<string, string | null>;
@@ -69,6 +123,8 @@ export type WardrobeController = {
   listSlots: () => {
     id: string;
     label: string;
+    category?: string;
+    textureVariants?: WardrobeTextureVariant[];
     control: "select" | "toggle";
     enabledValue?: string;
     disabledValue?: string;
@@ -136,9 +192,11 @@ export function setMaterialBasesVisible(
 
 export function hideAllWardrobeMaterials(root: Object3D, wardrobe: Wardrobe) {
   const bases = allWardrobeMaterialBases(wardrobe);
+  const hiddenMatcher = wardrobe.hiddenPattern ? new RegExp(wardrobe.hiddenPattern, "i") : null;
   forEachMaterial(root, (mat) => {
     const base = normalizeMaterialBase(mat.name);
     if (bases.has(base)) mat.visible = false;
+    if (hiddenMatcher?.test(base)) mat.visible = false;
   });
 }
 
@@ -179,17 +237,6 @@ export function findMatchingPreset(selection: OutfitSelection, wardrobe: Wardrob
   return null;
 }
 
-export function getOutfitWarnings(selection: OutfitSelection) {
-  const warnings: string[] = [];
-  if (!selection.outerTop && !selection.innerTop) {
-    warnings.push("No top layer — torso may show skin only.");
-  }
-  if (!selection.outerBottom && !selection.innerBottom) {
-    warnings.push("No bottom layer — legs may show skin only.");
-  }
-  return warnings;
-}
-
 export function setOutfit(
   vrm: VRM | { scene: Object3D },
   outfit: OutfitSelection | string,
@@ -214,7 +261,7 @@ export function setOutfit(
     preset: presetId,
     selection,
     materials: bases,
-    warnings: getOutfitWarnings(selection),
+    warnings: [],
   };
 }
 
@@ -240,6 +287,8 @@ export function createWardrobeController(vrm: VRM, wardrobe: Wardrobe): Wardrobe
       Object.entries(wardrobe.slots).map(([id, slot]) => ({
         id,
         label: slot.label ?? id,
+        category: slot.category,
+        textureVariants: slot.textureVariants,
         control: slot.control ?? "select",
         enabledValue: slot.enabledValue,
         disabledValue: slot.disabledValue,
