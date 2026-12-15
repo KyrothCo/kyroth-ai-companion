@@ -267,10 +267,12 @@ async function cmdMask(args) {
 
     const upAlpha = await sharp(Buffer.from(alpha), { raw: { width: SW, height: SH, channels: 1 } })
       .resize(size.width, size.height, { kernel: "lanczos3" })
+      .toColourspace("b-w")
       .raw()
       .toBuffer();
     const upIds = await sharp(Buffer.from(ids), { raw: { width: SW, height: SH, channels: 1 } })
       .resize(size.width, size.height, { kernel: "nearest" })
+      .toColourspace("b-w")
       .raw()
       .toBuffer();
 
