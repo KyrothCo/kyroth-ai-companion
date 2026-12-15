@@ -6,7 +6,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createStudio, listAnimationFiles, normalizeMaterialBase } from "./studio.ts";
-import type { WardrobeController } from "./setOutfit.ts";
+import type { WardrobeController, WardrobeTextureVariant } from "./setOutfit.ts";
 import { mountDebugHandle } from "./debugHandle.ts";
 import { AsciiPass } from "./ascii/AsciiPass.ts";
 import { ColorGradePass } from "./post/ColorGradePass.ts";
@@ -368,6 +368,10 @@ const textureFileUrls = new WeakMap<File, string>();
 const customTextureLoadTokens = new Map<string, number>();
 const originalMaterialMaps = new WeakMap<object, THREE.Texture | null>();
 const originalShadeMultiplyTextures = new WeakMap<object, THREE.Texture | null>();
+const originalNormalMaps = new WeakMap<object, THREE.Texture | null>();
+const originalMatcapTextures = new WeakMap<object, THREE.Texture | null>();
+const originalEmissiveMaps = new WeakMap<object, THREE.Texture | null>();
+const originalSylToonOverrides = new WeakMap<object, Map<string, any>>();
 
 let currentModelFile: string | null = null;
 let modelSwitchInProgress = false;
@@ -1559,7 +1563,7 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
     label: string;
     category: string;
     material: string;
-    textureVariants: { label: string; map: string; default?: boolean }[];
+    textureVariants: WardrobeTextureVariant[];
     toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
   }>();
   for (const slot of slots) {
@@ -1637,24 +1641,257 @@ function texturePreviewSource(material: any) {
   }
 }
 
-function setMaterialMap(materials: any[], texture: THREE.Texture) {
-  for (const material of materials) {
-    if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
-    if (material.isMToonMaterial && !originalShadeMultiplyTextures.has(material)) {
+function snapshotMaterialChannels(material: any) {
+  if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
+  if (!originalNormalMaps.has(material)) originalNormalMaps.set(material, material.normalMap ?? null);
+  if (!originalEmissiveMaps.has(material)) originalEmissiveMaps.set(material, material.emissiveMap ?? null);
+  if (material.isMToonMaterial) {
+    if (!originalShadeMultiplyTextures.has(material)) {
       originalShadeMultiplyTextures.set(material, material.shadeMultiplyTexture ?? null);
     }
-    material.map = texture;
-    if (material.uniforms?.map) material.uniforms.map.value = texture;
-    if (material.isMToonMaterial) {
-      material.shadeMultiplyTexture = null;
-      if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = null;
+    if (!originalMatcapTextures.has(material)) {
+      originalMatcapTextures.set(material, material.matcapTexture ?? null);
+    }
+  }
+}
+
+function setUniformValue(uniform: { value: any } | undefined, value: any) {
+  if (!uniform) return;
+  if (uniform.value?.isVector2) uniform.value.set(value[0], value[1]);
+  else if (uniform.value?.isColor || uniform.value?.isVector3) uniform.value.set(value[0], value[1], value[2]);
+  else if (uniform.value?.isVector4) uniform.value.set(value[0], value[1], value[2], value[3]);
+  else uniform.value = value;
+}
+
+function cloneUniformVal(value: any) {
+  if (value?.isVector2) return [value.x, value.y];
+  if (value?.isColor || value?.isVector3) return [value.x, value.y, value.z];
+  if (value?.isVector4) return [value.x, value.y, value.z, value.w];
+  return value;
+}
+
+function applyVariantSylToon(materials: any[], overrides?: Record<string, number | number[]>) {
+  for (const material of materials) {
+    const uniforms = material.userData?.sylToon?.uniforms as Record<string, { value: any }> | undefined;
+    if (!uniforms) continue;
+    let saved = originalSylToonOverrides.get(material);
+    if (saved) {
+      for (const [k, prev] of saved) setUniformValue(uniforms[k], prev);
+      saved.clear();
+    }
+    if (!overrides) continue;
+    if (!saved) {
+      saved = new Map();
+      originalSylToonOverrides.set(material, saved);
+    }
+    for (const [k, val] of Object.entries(overrides)) {
+      if (!uniforms[k]) continue;
+      saved.set(k, cloneUniformVal(uniforms[k].value));
+      setUniformValue(uniforms[k], val);
+    }
+  }
+}
+
+function setMaterialChannel(
+  materials: any[],
+  channel: "map" | "normalMap" | "shadeMultiply" | "matcap" | "emissiveMap",
+  texture: THREE.Texture | null
+) {
+  for (const material of materials) {
+    snapshotMaterialChannels(material);
+    if (channel === "map") {
+      material.map = texture;
+      if (material.uniforms?.map) material.uniforms.map.value = texture;
+    } else if (channel === "normalMap") {
+      material.normalMap = texture;
+      if (material.uniforms?.normalMap) material.uniforms.normalMap.value = texture;
+    } else if (channel === "emissiveMap") {
+      material.emissiveMap = texture;
+      if (material.uniforms?.emissiveMap) material.uniforms.emissiveMap.value = texture;
+    } else if (channel === "shadeMultiply" && material.isMToonMaterial) {
+      material.shadeMultiplyTexture = texture;
+      if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = texture;
+    } else if (channel === "matcap" && material.isMToonMaterial) {
+      material.matcapTexture = texture;
+      if (material.uniforms?.matcapTexture) material.uniforms.matcapTexture.value = texture;
     }
     material.needsUpdate = true;
   }
 }
 
+function restoreMaterialChannels(materials: any[]) {
+  applyVariantSylToon(materials, undefined);
+  for (const material of materials) {
+    const map = originalMaterialMaps.get(material) ?? null;
+    material.map = map;
+    if (material.uniforms?.map) material.uniforms.map.value = map;
+    if (originalNormalMaps.has(material)) {
+      const nm = originalNormalMaps.get(material) ?? null;
+      material.normalMap = nm;
+      if (material.uniforms?.normalMap) material.uniforms.normalMap.value = nm;
+    }
+    if (originalEmissiveMaps.has(material)) {
+      const em = originalEmissiveMaps.get(material) ?? null;
+      material.emissiveMap = em;
+      if (material.uniforms?.emissiveMap) material.uniforms.emissiveMap.value = em;
+    }
+    if (material.isMToonMaterial) {
+      if (originalShadeMultiplyTextures.has(material)) {
+        const shadeMap = originalShadeMultiplyTextures.get(material) ?? null;
+        material.shadeMultiplyTexture = shadeMap;
+        if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = shadeMap;
+      }
+      if (originalMatcapTextures.has(material)) {
+        const mc = originalMatcapTextures.get(material) ?? null;
+        material.matcapTexture = mc;
+        if (material.uniforms?.matcapTexture) material.uniforms.matcapTexture.value = mc;
+      }
+    }
+    material.needsUpdate = true;
+  }
+}
+
+function setMaterialMap(materials: any[], texture: THREE.Texture) {
+  setMaterialChannel(materials, "map", texture);
+  for (const material of materials) {
+    if (material.isMToonMaterial) {
+      material.shadeMultiplyTexture = null;
+      if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = null;
+      material.needsUpdate = true;
+    }
+  }
+}
+
 function textureAssetUrl(path: string) {
   return `${String(textureBaseUrl).replace(/\/?$/, "/")}${encodeURI(path)}`;
+}
+
+function loadTexAsync(loader: THREE.TextureLoader, url: string, linear = false) {
+  return new Promise<THREE.Texture>((resolve, reject) => {
+    loader.load(
+      url,
+      (texture) => {
+        texture.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+        texture.flipY = false;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        texture.needsUpdate = true;
+        resolve(texture);
+      },
+      undefined,
+      reject
+    );
+  });
+}
+
+function loadVariantForMaterial(model: string, materialName: string, variant: WardrobeTextureVariant) {
+  if (!studio) return;
+  const target = normalizeMaterialBase(materialName);
+  const materials: any[] = [];
+  studio.vrm.scene.traverse((object: any) => {
+    const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+    for (const material of list) {
+      if (normalizeMaterialBase(material?.name) === target) materials.push(material);
+    }
+  });
+  if (!materials.length) return;
+
+  const key = `${model}::${target}`;
+  const token = (customTextureLoadTokens.get(key) ?? 0) + 1;
+  customTextureLoadTokens.set(key, token);
+  const targetStudio = studio;
+  const loader = new THREE.TextureLoader();
+
+  const jobs: Promise<void>[] = [];
+  jobs.push(
+    loadTexAsync(loader, textureAssetUrl(variant.map), false).then((tex) => {
+      if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+        tex.dispose();
+        return;
+      }
+      setMaterialChannel(materials, "map", tex);
+    })
+  );
+  if (variant.normalMap) {
+    jobs.push(
+      loadTexAsync(loader, textureAssetUrl(variant.normalMap), true).then((tex) => {
+        if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+          tex.dispose();
+          return;
+        }
+        setMaterialChannel(materials, "normalMap", tex);
+      })
+    );
+  } else {
+    for (const m of materials) {
+      snapshotMaterialChannels(m);
+      const nm = originalNormalMaps.get(m) ?? null;
+      m.normalMap = nm;
+      if (m.uniforms?.normalMap) m.uniforms.normalMap.value = nm;
+    }
+  }
+  if (variant.shadeMultiply) {
+    jobs.push(
+      loadTexAsync(loader, textureAssetUrl(variant.shadeMultiply), false).then((tex) => {
+        if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+          tex.dispose();
+          return;
+        }
+        setMaterialChannel(materials, "shadeMultiply", tex);
+      })
+    );
+  } else {
+    setMaterialChannel(materials, "shadeMultiply", null);
+  }
+  if (variant.matcap) {
+    jobs.push(
+      loadTexAsync(loader, textureAssetUrl(variant.matcap), false).then((tex) => {
+        if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+          tex.dispose();
+          return;
+        }
+        setMaterialChannel(materials, "matcap", tex);
+      })
+    );
+  } else {
+    for (const m of materials) {
+      snapshotMaterialChannels(m);
+      if (m.isMToonMaterial) {
+        const mc = originalMatcapTextures.get(m) ?? null;
+        m.matcapTexture = mc;
+        if (m.uniforms?.matcapTexture) m.uniforms.matcapTexture.value = mc;
+      }
+    }
+  }
+  if (variant.emissiveMap) {
+    jobs.push(
+      loadTexAsync(loader, textureAssetUrl(variant.emissiveMap), false).then((tex) => {
+        if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
+          tex.dispose();
+          return;
+        }
+        setMaterialChannel(materials, "emissiveMap", tex);
+      })
+    );
+  } else {
+    for (const m of materials) {
+      snapshotMaterialChannels(m);
+      const em = originalEmissiveMaps.get(m) ?? null;
+      m.emissiveMap = em;
+      if (m.uniforms?.emissiveMap) m.uniforms.emissiveMap.value = em;
+    }
+  }
+
+  applyVariantSylToon(materials, variant.sylToon);
+
+  Promise.all(jobs)
+    .then(() => {
+      if (studio === targetStudio && customTextureLoadTokens.get(key) === token) {
+        setStatus(`Applied ${variant.label} to ${target}.`);
+      }
+    })
+    .catch((error) => {
+      setStatus(`Could not load texture: ${formatLoadError(error)}`, true);
+    });
 }
 
 function loadTextureForMaterial(model: string, materialName: string, url: string) {
@@ -1701,7 +1938,7 @@ function populateOutfitTextureControls(
     label: string;
     category: string;
     material: string;
-    textureVariants: { label: string; map: string; default?: boolean }[];
+    textureVariants: WardrobeTextureVariant[];
     toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
   }[],
   model: string,
@@ -1780,27 +2017,14 @@ function populateOutfitTextureControls(
     }
     const active = activeTextureSelections.get(key);
     for (const material of materials) {
-      if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
-      if (material.isMToonMaterial && !originalShadeMultiplyTextures.has(material)) {
-        originalShadeMultiplyTextures.set(material, material.shadeMultiplyTexture ?? null);
-      }
+      snapshotMaterialChannels(material);
     }
 
     const selectTexture = (selection?: string) => {
       if (!selection) {
         activeTextureSelections.delete(key);
         customTextureLoadTokens.set(key, (customTextureLoadTokens.get(key) ?? 0) + 1);
-        for (const material of materials) {
-          const map = originalMaterialMaps.get(material) ?? null;
-          material.map = map;
-          if (material.uniforms?.map) material.uniforms.map.value = map;
-          if (material.isMToonMaterial && originalShadeMultiplyTextures.has(material)) {
-            const shadeMap = originalShadeMultiplyTextures.get(material) ?? null;
-            material.shadeMultiplyTexture = shadeMap;
-            if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = shadeMap;
-          }
-          material.needsUpdate = true;
-        }
+        restoreMaterialChannels(materials);
       } else {
         activeTextureSelections.set(key, selection);
       }
@@ -1845,7 +2069,7 @@ function populateOutfitTextureControls(
     });
     if (active?.startsWith("variant:")) {
       const variant = variants[Number(active.slice("variant:".length))];
-      if (variant) loadTextureForMaterial(model, item.material, textureAssetUrl(variant.map));
+      if (variant) loadVariantForMaterial(model, item.material, variant);
     } else if (active?.startsWith("file:")) {
       const file = files[Number(active.slice("file:".length))];
       if (file) loadCustomTexture(model, item.material, file);
