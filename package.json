@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm run dev --workspace=sylvia-vrm-studio",
     "build": "npm run build --workspace=sylvia-vrm-studio",
-    "preview": "npm run preview --workspace=sylvia-vrm-studio"
+    "preview": "npm run preview --workspace=sylvia-vrm-studio",
+    "lint": "npm run typecheck --workspace=sylvia-vrm-studio"
   }
 }

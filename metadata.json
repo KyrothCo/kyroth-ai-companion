@@ -1,0 +1,6 @@
+{
+  "name": "Sylvia — VRM Studio",
+  "description": "A local WebGL studio for the Sylvia VRM — SylToon shading, wardrobe outfits, VRMA animation, cinematic lighting, and stylised output passes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -19,6 +19,11 @@
           {
             "label": "Cream blue stripes",
             "map": "custom/cream_blue_stripe_top.png"
+          },
+          {
+            "label": "Noir ribbed crop tee",
+            "map": "wardrobe/Sylvia/modern_noir_rib_crop_tee.png",
+            "default": true
           }
         ],
         "N00_002_01_Tops_01_CLOTH_01": [
@@ -33,6 +38,11 @@
           {
             "label": "burgundy cable knit sweater",
             "map": "wardrobe/Sylvia/burgundy_cable_knit_sweater.png"
+          },
+          {
+            "label": "Espresso cable knit",
+            "map": "wardrobe/Sylvia/modern_espresso_cable_knit.png",
+            "default": true
           }
         ],
         "N00_003_01_Bottoms_01_CLOTH": [
@@ -47,6 +57,11 @@
           {
             "label": "charcoal burgundy plaid skirt",
             "map": "wardrobe/Sylvia/charcoal_burgundy_plaid_skirt.png"
+          },
+          {
+            "label": "Noir leather lace skirt",
+            "map": "wardrobe/Sylvia/modern_noir_leather_lace_skirt.png",
+            "default": true
           }
         ],
         "N00_008_01_Shoes_01_CLOTH": [
@@ -57,6 +72,11 @@
           {
             "label": "oxblood combat boots uv",
             "map": "wardrobe/Sylvia/oxblood_combat_boots_uv.png"
+          },
+          {
+            "label": "Noir oxblood leather boots",
+            "map": "wardrobe/Sylvia/modern_noir_oxblood_boots_uv.png",
+            "default": true
           }
         ]
       }
@@ -71,6 +91,11 @@
           {
             "label": "navy corset bodysuit top",
             "map": "wardrobe/Sylvia_bodysuit_pants/navy_corset_bodysuit_top.png"
+          },
+          {
+            "label": "Rosewood silk bodysuit",
+            "map": "wardrobe/Sylvia_bodysuit_pants/modern_rosewood_silk_bodysuit.png",
+            "default": true
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
@@ -81,6 +106,11 @@
           {
             "label": "sandstone cargo joggers",
             "map": "wardrobe/Sylvia_bodysuit_pants/sandstone_cargo_joggers.png"
+          },
+          {
+            "label": "Charcoal tailored joggers",
+            "map": "wardrobe/Sylvia_bodysuit_pants/modern_charcoal_tailored_joggers.png",
+            "default": true
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -91,6 +121,11 @@
           {
             "label": "navy sand sneakers uv",
             "map": "wardrobe/Sylvia_bodysuit_pants/navy_sand_sneakers_uv.png"
+          },
+          {
+            "label": "Obsidian bone high-tops",
+            "map": "wardrobe/Sylvia_bodysuit_pants/modern_obsidian_bone_hightops_uv.png",
+            "default": true
           }
         ]
       }
@@ -105,6 +140,11 @@
           {
             "label": "ivory rosewood bodysuit top",
             "map": "wardrobe/Sylvia_bodysuit_skirt/ivory_rosewood_bodysuit_top.png"
+          },
+          {
+            "label": "Champagne silk bodysuit",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/modern_champagne_silk_bodysuit.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -115,6 +155,11 @@
           {
             "label": "rosewood tartan skirt a",
             "map": "wardrobe/Sylvia_bodysuit_skirt/rosewood_tartan_skirt_a.png"
+          },
+          {
+            "label": "Herringbone pleated skirt",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/modern_herringbone_pleat_skirt_a.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -125,6 +170,11 @@
           {
             "label": "rosewood tartan skirt b",
             "map": "wardrobe/Sylvia_bodysuit_skirt/rosewood_tartan_skirt_b.png"
+          },
+          {
+            "label": "Espresso silk petticoat",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/modern_espresso_silk_petticoat_b.png",
+            "default": true
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -135,6 +185,11 @@
           {
             "label": "rosewood cream sneakers uv",
             "map": "wardrobe/Sylvia_bodysuit_skirt/rosewood_cream_sneakers_uv.png"
+          },
+          {
+            "label": "Espresso cream high-tops",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/modern_espresso_cream_hightops_uv.png",
+            "default": true
           }
         ]
       }
@@ -149,6 +204,11 @@
           {
             "label": "buttercream ribbed top",
             "map": "wardrobe/Sylvia_casual_short/buttercream_ribbed_top.png"
+          },
+          {
+            "label": "Oxblood ribbed off-shoulder",
+            "map": "wardrobe/Sylvia_casual_short/modern_oxblood_rib_offshoulder.png",
+            "default": true
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -159,6 +219,11 @@
           {
             "label": "terracotta belted shorts",
             "map": "wardrobe/Sylvia_casual_short/terracotta_belted_shorts.png"
+          },
+          {
+            "label": "Washed black denim shorts",
+            "map": "wardrobe/Sylvia_casual_short/modern_washed_noir_denim_shorts.png",
+            "default": true
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -169,6 +234,18 @@
           {
             "label": "cream terracotta hightops uv",
             "map": "wardrobe/Sylvia_casual_short/cream_terracotta_hightops_uv.png"
+          },
+          {
+            "label": "Noir ivory high-tops",
+            "map": "wardrobe/Sylvia_casual_short/modern_noir_ivory_hightops_uv.png",
+            "default": true
+          }
+        ],
+        "N00_010_01_Onepiece_00_CLOTH_02": [
+          {
+            "label": "Blush silk cami",
+            "map": "wardrobe/Sylvia_casual_short/modern_blush_silk_cami.png",
+            "default": true
           }
         ]
       }
@@ -183,6 +260,11 @@
           {
             "label": "powder blue knit top",
             "map": "wardrobe/Sylvia_casual_skirt/powder_blue_knit_top.png"
+          },
+          {
+            "label": "Noir ribbed off-shoulder",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_noir_rib_offshoulder.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -193,6 +275,11 @@
           {
             "label": "navy sky gingham skirt a",
             "map": "wardrobe/Sylvia_casual_skirt/navy_sky_gingham_skirt_a.png"
+          },
+          {
+            "label": "Charcoal wool suiting",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_charcoal_wool_skirt_a.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -203,6 +290,11 @@
           {
             "label": "navy sky gingham skirt b",
             "map": "wardrobe/Sylvia_casual_skirt/navy_sky_gingham_skirt_b.png"
+          },
+          {
+            "label": "Charcoal wool suiting",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_charcoal_wool_skirt_b.png",
+            "default": true
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -213,6 +305,25 @@
           {
             "label": "navy sky sneakers uv",
             "map": "wardrobe/Sylvia_casual_skirt/navy_sky_sneakers_uv.png"
+          },
+          {
+            "label": "Oxblood noir leather sneakers",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_oxblood_noir_sneakers_uv.png",
+            "default": true
+          }
+        ],
+        "N00_010_01_Onepiece_00_CLOTH_02": [
+          {
+            "label": "Ivory silk cami",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_ivory_silk_cami.png",
+            "default": true
+          }
+        ],
+        "N00_002_04_Tops_01_CLOTH": [
+          {
+            "label": "Calfskin leather corset",
+            "map": "wardrobe/Sylvia_casual_skirt/modern_calfskin_leather_corset.png",
+            "default": true
           }
         ]
       }
@@ -227,6 +338,11 @@
           {
             "label": "matcha cream ringer tee",
             "map": "wardrobe/Sylvia_casual/matcha_cream_ringer_tee.png"
+          },
+          {
+            "label": "Charcoal ribbed crop tee",
+            "map": "wardrobe/Sylvia_casual/modern_charcoal_rib_crop_tee.png",
+            "default": true
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
@@ -237,6 +353,11 @@
           {
             "label": "espresso track trousers",
             "map": "wardrobe/Sylvia_casual/espresso_track_trousers.png"
+          },
+          {
+            "label": "Washed black denim pants",
+            "map": "wardrobe/Sylvia_casual/modern_washed_noir_denim_pants.png",
+            "default": true
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -247,6 +368,11 @@
           {
             "label": "matcha cream sneakers uv",
             "map": "wardrobe/Sylvia_casual/matcha_cream_sneakers_uv.png"
+          },
+          {
+            "label": "Noir bone leather sneakers",
+            "map": "wardrobe/Sylvia_casual/modern_noir_bone_sneakers_uv.png",
+            "default": true
           }
         ]
       }
@@ -261,6 +387,11 @@
           {
             "label": "peach lounge cami",
             "map": "wardrobe/Sylvia_comfy/peach_lounge_cami.png"
+          },
+          {
+            "label": "Champagne silk cami",
+            "map": "wardrobe/Sylvia_comfy/modern_champagne_silk_cami.png",
+            "default": true
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -271,6 +402,11 @@
           {
             "label": "peach check lounge shorts",
             "map": "wardrobe/Sylvia_comfy/peach_check_lounge_shorts.png"
+          },
+          {
+            "label": "Noir silk lace shorts",
+            "map": "wardrobe/Sylvia_comfy/modern_noir_silk_lace_shorts.png",
+            "default": true
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -281,6 +417,11 @@
           {
             "label": "peach cream sneakers uv",
             "map": "wardrobe/Sylvia_comfy/peach_cream_sneakers_uv.png"
+          },
+          {
+            "label": "Charcoal cream high-tops",
+            "map": "wardrobe/Sylvia_comfy/modern_charcoal_cream_hightops_uv.png",
+            "default": true
           }
         ]
       }
@@ -295,6 +436,11 @@
           {
             "label": "midnight navy gold jacket",
             "map": "wardrobe/Sylvia_dress_jacket/midnight_navy_gold_jacket.png"
+          },
+          {
+            "label": "Tailored wool blazer",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_tailored_wool_blazer.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -305,6 +451,11 @@
           {
             "label": "midnight navy tartan skirt a",
             "map": "wardrobe/Sylvia_dress_jacket/midnight_navy_tartan_skirt_a.png"
+          },
+          {
+            "label": "Herringbone suiting skirt",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_herringbone_dress_skirt_a.png",
+            "default": true
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -315,6 +466,11 @@
           {
             "label": "midnight navy tartan skirt b",
             "map": "wardrobe/Sylvia_dress_jacket/midnight_navy_tartan_skirt_b.png"
+          },
+          {
+            "label": "Obsidian silk petticoat",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_obsidian_silk_petticoat_b.png",
+            "default": true
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -325,6 +481,25 @@
           {
             "label": "navy gold sneakers uv",
             "map": "wardrobe/Sylvia_dress_jacket/navy_gold_sneakers_uv.png"
+          },
+          {
+            "label": "Slate bone leather sneakers",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_slate_bone_sneakers_uv.png",
+            "default": true
+          }
+        ],
+        "N00_002_01_Tops_01_CLOTH": [
+          {
+            "label": "Champagne silk blouse",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_champagne_silk_blouse.png",
+            "default": true
+          }
+        ],
+        "N00_010_01_Onepiece_00_CLOTH_03": [
+          {
+            "label": "Oxblood silk ribbon",
+            "map": "wardrobe/Sylvia_dress_jacket/modern_oxblood_silk_ribbon.png",
+            "default": true
           }
         ]
       }
@@ -339,6 +514,11 @@
           {
             "label": "berry wine oversized hoodie",
             "map": "wardrobe/Sylvia_hoodie/berry_wine_oversized_hoodie.png"
+          },
+          {
+            "label": "Washed noir terry hoodie",
+            "map": "wardrobe/Sylvia_hoodie/modern_washed_noir_hoodie.png",
+            "default": true
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -349,6 +529,11 @@
           {
             "label": "heather grey street shorts",
             "map": "wardrobe/Sylvia_hoodie/heather_grey_street_shorts.png"
+          },
+          {
+            "label": "Washed charcoal denim shorts",
+            "map": "wardrobe/Sylvia_hoodie/modern_washed_charcoal_denim_shorts.png",
+            "default": true
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -359,6 +544,11 @@
           {
             "label": "berry cream sneakers uv",
             "map": "wardrobe/Sylvia_hoodie/berry_cream_sneakers_uv.png"
+          },
+          {
+            "label": "Street noir bone sneakers",
+            "map": "wardrobe/Sylvia_hoodie/modern_street_noir_bone_sneakers_uv.png",
+            "default": true
           }
         ]
       }

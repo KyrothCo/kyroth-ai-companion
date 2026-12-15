@@ -6,7 +6,7 @@ import type { Material, Mesh, Object3D } from "three";
 import type { VRM } from "@pixiv/three-vrm";
 
 export type WardrobeItem = { label?: string; materials: string[] };
-export type WardrobeTextureVariant = { label: string; map: string };
+export type WardrobeTextureVariant = { label: string; map: string; default?: boolean };
 export type WardrobeModelConfig = {
   hiddenMaterials?: string[];
   defaultHiddenMaterials?: string[];

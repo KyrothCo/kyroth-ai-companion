@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * UV texture pipeline: mask -> compose -> check.
  *
@@ -374,12 +374,17 @@ function gradientMap(gray, w, h) {
   return out;
 }
 
-function pearson(a, b) {
-  let ma = 0, mb = 0;
-  for (let i = 0; i < a.length; i++) { ma += a[i]; mb += b[i]; }
-  ma /= a.length; mb /= b.length;
+function pearson(a, b, mask = null) {
+  let ma = 0, mb = 0, n = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (mask && !mask[i]) continue;
+    ma += a[i]; mb += b[i]; n++;
+  }
+  if (!n) return 0;
+  ma /= n; mb /= n;
   let num = 0, da = 0, db = 0;
   for (let i = 0; i < a.length; i++) {
+    if (mask && !mask[i]) continue;
     const x = a[i] - ma, y = b[i] - mb;
     num += x * y; da += x * x; db += y * y;
   }
@@ -389,19 +394,44 @@ function pearson(a, b) {
 /** Layout similarity: how well edge structure matches the original baked map. */
 async function layoutSimilarity(texturePath, baselinePath) {
   const S = 256;
-  const prep = async (p) => {
-    const { data, info } = await sharp(p)
-      .rotate()
-      .resize(S, S, { fit: "fill" })
+  const srcAlphaRaw = await sharp(baselinePath).resize(S, S, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+  let srcHasTrans = false;
+  for (let i = 3; i < srcAlphaRaw.length; i += 4) {
+    if (srcAlphaRaw[i] < 128) { srcHasTrans = true; break; }
+  }
+  const prep = async (p, stripAlpha) => {
+    let pipe = sharp(p).rotate().resize(S, S, { fit: "fill" });
+    if (stripAlpha) pipe = pipe.removeAlpha();
+    const { data, info } = await pipe
       .greyscale()
       .blur(1.2)
       .raw()
       .toBuffer({ resolveWithObject: true });
     return gradientMap(data, info.width, info.height);
   };
-  const a = await prep(texturePath);
-  const b = await prep(baselinePath);
-  return pearson(a, b);
+  if (srcHasTrans) {
+    const a = await prep(texturePath, false);
+    const b = await prep(baselinePath, false);
+    return pearson(a, b);
+  }
+  // When the original baked map has an opaque background (no alpha), compare interior
+  // UV-island gradients rather than punishing the transparent background removal.
+  const texRaw = await sharp(texturePath).resize(S, S, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+  const inside = new Uint8Array(S * S);
+  for (let y = 2; y < S - 2; y++) {
+    for (let x = 2; x < S - 2; x++) {
+      let ok = true;
+      for (let dy = -2; dy <= 2 && ok; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          if (texRaw[((y + dy) * S + (x + dx)) * 4 + 3] < 200) { ok = false; break; }
+        }
+      }
+      if (ok) inside[y * S + x] = 1;
+    }
+  }
+  const a = await prep(texturePath, true);
+  const b = await prep(baselinePath, true);
+  return pearson(a, b, inside);
 }
 
 async function cmdCompose(args) {

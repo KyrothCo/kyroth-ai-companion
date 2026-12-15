@@ -359,9 +359,11 @@ const outfitSlotsEl = byId("outfit-slots");
 const outfitTexturePiecesEl = byId("outfit-texture-pieces");
 const customTextureFiles = new Map<string, File[]>();
 const activeTextureSelections = new Map<string, string>();
+const initializedTextureKeys = new Set<string>();
 const textureFileUrls = new WeakMap<File, string>();
 const customTextureLoadTokens = new Map<string, number>();
 const originalMaterialMaps = new WeakMap<object, THREE.Texture | null>();
+const originalShadeMultiplyTextures = new WeakMap<object, THREE.Texture | null>();
 
 let currentModelFile: string | null = null;
 let modelSwitchInProgress = false;
@@ -1507,7 +1509,7 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
     label: string;
     category: string;
     material: string;
-    textureVariants: { label: string; map: string }[];
+    textureVariants: { label: string; map: string; default?: boolean }[];
     toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
   }>();
   for (const slot of slots) {
@@ -1588,6 +1590,9 @@ function texturePreviewSource(material: any) {
 function setMaterialMap(materials: any[], texture: THREE.Texture) {
   for (const material of materials) {
     if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
+    if (material.isMToonMaterial && !originalShadeMultiplyTextures.has(material)) {
+      originalShadeMultiplyTextures.set(material, material.shadeMultiplyTexture ?? null);
+    }
     material.map = texture;
     if (material.uniforms?.map) material.uniforms.map.value = texture;
     if (material.isMToonMaterial) {
@@ -1646,7 +1651,7 @@ function populateOutfitTextureControls(
     label: string;
     category: string;
     material: string;
-    textureVariants: { label: string; map: string }[];
+    textureVariants: { label: string; map: string; default?: boolean }[];
     toggle?: { slotId: string; enabledValue?: string; disabledValue?: string };
   }[],
   model: string,
@@ -1715,10 +1720,20 @@ function populateOutfitTextureControls(
     });
     const key = `${model}::${item.material}`;
     const files = customTextureFiles.get(key) ?? [];
-    const active = activeTextureSelections.get(key);
     const variants = item.textureVariants;
+    if (!initializedTextureKeys.has(key)) {
+      initializedTextureKeys.add(key);
+      if (!activeTextureSelections.has(key)) {
+        const defaultIndex = variants.findIndex((variant) => variant.default);
+        if (defaultIndex >= 0) activeTextureSelections.set(key, `variant:${defaultIndex}`);
+      }
+    }
+    const active = activeTextureSelections.get(key);
     for (const material of materials) {
       if (!originalMaterialMaps.has(material)) originalMaterialMaps.set(material, material.map ?? null);
+      if (material.isMToonMaterial && !originalShadeMultiplyTextures.has(material)) {
+        originalShadeMultiplyTextures.set(material, material.shadeMultiplyTexture ?? null);
+      }
     }
 
     const selectTexture = (selection?: string) => {
@@ -1729,6 +1744,11 @@ function populateOutfitTextureControls(
           const map = originalMaterialMaps.get(material) ?? null;
           material.map = map;
           if (material.uniforms?.map) material.uniforms.map.value = map;
+          if (material.isMToonMaterial && originalShadeMultiplyTextures.has(material)) {
+            const shadeMap = originalShadeMultiplyTextures.get(material) ?? null;
+            material.shadeMultiplyTexture = shadeMap;
+            if (material.uniforms?.shadeMultiplyTexture) material.uniforms.shadeMultiplyTexture.value = shadeMap;
+          }
           material.needsUpdate = true;
         }
       } else {

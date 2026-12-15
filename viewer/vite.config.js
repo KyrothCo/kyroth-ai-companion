@@ -19,6 +19,8 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    hmr: process.env.DISABLE_HMR !== "true",
+    watch: process.env.DISABLE_HMR === "true" ? null : {},
     fs: {
       allow: [repoRoot],
       deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/_ref/**"],
