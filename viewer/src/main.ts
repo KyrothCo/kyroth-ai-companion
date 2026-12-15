@@ -347,6 +347,10 @@ const speechSpeakEl = byId("speech-speak");
 const speechStopEl = byId("speech-stop");
 const speechVoiceEl = byId("speech-voice");
 const expressionNameEl = byId("expression-name");
+const stageExpressionSelectEl = byId("stage-expression-select");
+const stageExpressionWeightEl = byId("stage-expression-weight");
+const stageExpressionWeightValueEl = byId("stage-expression-weight-value");
+const stageExpressionClearEl = byId("stage-expression-clear");
 const modelSelectEl = byId<HTMLSelectElement>("model-select");
 const outfitModelSelectEl = byId<HTMLSelectElement>("outfit-model-select");
 const outfitModelNoteEl = byId("outfit-model-note");
@@ -859,25 +863,71 @@ function stopSpeakingAll() {
 
 const EXPRESSION_ORDER = ["smile", "laugh", "wink", "startled", "pout", "sleepy", "shy"];
 
+let activeStageExpression = "";
+
 function populateExpressionOptions() {
-  if (!expressionNameEl || !studio) return;
+  if (!studio) return;
   const names = studio.listExpressions();
   const ordered = [
     ...EXPRESSION_ORDER.filter((name) => names.includes(name)),
     ...names.filter((name) => !EXPRESSION_ORDER.includes(name)).sort(),
   ];
-  expressionNameEl.innerHTML = "";
-  for (const name of ordered) {
-    const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
-    expressionNameEl.appendChild(option);
-  }
   const has = ordered.length > 0;
-  expressionNameEl.disabled = !has;
+  if (expressionNameEl) {
+    expressionNameEl.innerHTML = "";
+    for (const name of ordered) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      expressionNameEl.appendChild(option);
+    }
+    expressionNameEl.disabled = !has;
+  }
+  if (stageExpressionSelectEl) {
+    const prev = stageExpressionSelectEl.value;
+    stageExpressionSelectEl.innerHTML = `<option value="">— (Clip / Neutral)</option>`;
+    for (const name of ordered) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name.replace(/_/g, " ");
+      stageExpressionSelectEl.appendChild(option);
+    }
+    stageExpressionSelectEl.disabled = !has;
+    if (prev && ordered.includes(prev)) stageExpressionSelectEl.value = prev;
+  }
   if (expressionApplyEl) expressionApplyEl.disabled = !has;
   if (expressionReleaseEl) expressionReleaseEl.disabled = !has;
+  if (stageExpressionClearEl) stageExpressionClearEl.disabled = !has;
 }
+
+function applyStageExpression() {
+  if (!studio || !stageExpressionSelectEl) return;
+  const next = stageExpressionSelectEl.value;
+  if (activeStageExpression && activeStageExpression !== next) {
+    studio.releaseExpression(activeStageExpression);
+  }
+  activeStageExpression = next;
+  if (!next) return;
+  const weight = Number(stageExpressionWeightEl?.value ?? 1);
+  studio.setExpression(next, weight);
+}
+
+stageExpressionSelectEl?.addEventListener("change", () => applyStageExpression());
+stageExpressionWeightEl?.addEventListener("input", () => {
+  if (stageExpressionWeightValueEl) {
+    stageExpressionWeightValueEl.textContent = Number(stageExpressionWeightEl.value).toFixed(2);
+  }
+  if (activeStageExpression && studio) {
+    studio.setExpression(activeStageExpression, Number(stageExpressionWeightEl.value));
+  }
+});
+stageExpressionClearEl?.addEventListener("click", () => {
+  if (activeStageExpression && studio) {
+    studio.releaseExpression(activeStageExpression);
+  }
+  activeStageExpression = "";
+  if (stageExpressionSelectEl) stageExpressionSelectEl.value = "";
+});
 
 function applyExpressionFromUI() {
   const name = expressionNameEl?.value;

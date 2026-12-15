@@ -115,6 +115,27 @@
 
             <section class="panel-card">
               <div class="card-head">
+                <h2>Expression</h2>
+              </div>
+              <label class="field">
+                <span>Face</span>
+                <select id="stage-expression-select" class="select-wide" disabled>
+                  <option value="">—</option>
+                </select>
+              </label>
+              <div class="slider-stack">
+                <div class="slider-field">
+                  <span>Intensity</span><output id="stage-expression-weight-value">1.00</output>
+                  <input type="range" id="stage-expression-weight" min="0" max="1" step="0.01" value="1" />
+                </div>
+              </div>
+              <div class="row">
+                <button type="button" id="stage-expression-clear" class="btn-secondary" disabled>Clear Face</button>
+              </div>
+            </section>
+
+            <section class="panel-card">
+              <div class="card-head">
                 <h2>Looks</h2>
               </div>
               <label class="field">

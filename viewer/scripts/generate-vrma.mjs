@@ -15,6 +15,40 @@ const smoothstep = (t) => {
   const c = clamp(t, 0, 1);
   return c * c * (3 - 2 * c);
 };
+const easeInOutCubic = (t) => {
+  const c = clamp(t, 0, 1);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+};
+const easeInOutQuint = (t) => {
+  const c = clamp(t, 0, 1);
+  return c < 0.5 ? 16 * c * c * c * c * c : 1 - Math.pow(-2 * c + 2, 5) / 2;
+};
+/**
+ * Ease-in-out speed ramp: blends cubic and quintic S-curves so every keyframe
+ * eases smoothly out of expressive holds and decelerates softly into the next pose.
+ */
+const speedRamp = (t, ramp = 0.7) => lerp(easeInOutCubic(t), easeInOutQuint(t), clamp(ramp, 0, 1));
+const mixVal = (a, b, w) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], w)) : lerp(a, b, w));
+function evalKeyframes(u, keys, ramp = 0.7) {
+  const t = clamp(u, 0, 1);
+  let k0 = keys[0];
+  let k1 = keys[keys.length - 1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (t >= keys[i].t && t <= keys[i + 1].t) {
+      k0 = keys[i];
+      k1 = keys[i + 1];
+      break;
+    }
+  }
+  const span = Math.max(1e-6, k1.t - k0.t);
+  const w = speedRamp((t - k0.t) / span, k1.ramp ?? ramp);
+  const out = {};
+  for (const key of Object.keys(k0)) {
+    if (key === "t" || key === "ramp") continue;
+    out[key] = mixVal(k0[key], k1[key], w);
+  }
+  return out;
+}
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
@@ -509,6 +543,7 @@ function buildPoseFrame(spec) {
   return {
     hipsPos,
     rot,
+    expressions: spec.expressions || {},
     debug: {
       lToeY: lToePosActual[1],
       rToeY: rToePosActual[1],
@@ -531,15 +566,19 @@ function applyFingerPose(rot, side, preset) {
     hipGrip: { idx: [24, 28, 18], mid: [28, 32, 20], rng: [32, 36, 22], lit: [36, 40, 24], th: [14, 16, 10] },
     open: { idx: [4, 5, 4], mid: [5, 6, 5], rng: [6, 8, 6], lit: [8, 10, 8], th: [5, 8, 5] },
     softFist: { idx: [36, 46, 32], mid: [40, 50, 34], rng: [44, 54, 36], lit: [46, 56, 38], th: [18, 22, 16] },
+    peace: { idx: [4, 5, 4], mid: [4, 5, 4], rng: [62, 76, 52], lit: [66, 80, 56], th: [30, 36, 26], idxSpread: 14, midSpread: -12 },
+    catPaw: { idx: [42, 64, 48], mid: [44, 66, 50], rng: [46, 68, 52], lit: [48, 70, 54], th: [22, 26, 20] },
+    heart: { idx: [34, 46, 36], mid: [38, 50, 38], rng: [42, 54, 40], lit: [46, 58, 42], th: [-6, -8, -6] },
+    poke: { idx: [4, 6, 4], mid: [56, 70, 48], rng: [60, 74, 50], lit: [64, 78, 52], th: [26, 32, 22] },
   };
   const p = presets[preset] || presets.relaxed;
-  const setChain = (finger, degs) => {
-    rot[`${side}${finger}Proximal`] = qEulerDeg(0, 0, s * degs[0]);
+  const setChain = (finger, degs, spreadY = 0) => {
+    rot[`${side}${finger}Proximal`] = qEulerDeg(0, s * spreadY, s * degs[0]);
     rot[`${side}${finger}Intermediate`] = qEulerDeg(0, 0, s * degs[1]);
     rot[`${side}${finger}Distal`] = qEulerDeg(0, 0, s * degs[2]);
   };
-  setChain("Index", p.idx);
-  setChain("Middle", p.mid);
+  setChain("Index", p.idx, p.idxSpread || 0);
+  setChain("Middle", p.mid, p.midSpread || 0);
   setChain("Ring", p.rng);
   setChain("Little", p.lit);
   const ts = side === "left" ? 1 : -1;
@@ -906,50 +945,65 @@ const CLIPS = [
     },
   },
 
-  // 7. stretch_yawn.vrma — Graceful overhead stretch with soft chest arch
+  // 7. stretch_yawn.vrma — Big morning overhead stretch with sleepy yawn expression
   {
     name: "stretch_yawn",
     duration: 6.0,
     fps: 30,
     sample(u) {
-      const stretch = windowBell(u, 0.08, 0.92, 0.28);
-      const tilt = Math.sin(clamp((u - 0.2) / 0.6, 0, 1) * TAU) * stretch;
+      const k = evalKeyframes(u, [
+        { t: 0.00, stretch: 0.0, yawn: 0.0, tilt: 0.0 },
+        { t: 0.25, stretch: 1.0, yawn: 0.85, tilt: 1.0, ramp: 0.78 },
+        { t: 0.52, stretch: 1.0, yawn: 1.0, tilt: -0.8, ramp: 0.65 },
+        { t: 0.75, stretch: 0.75, yawn: 0.25, tilt: -0.3, ramp: 0.72 },
+        { t: 1.00, stretch: 0.0, yawn: 0.0, tilt: 0.0, ramp: 0.78 },
+      ]);
+      const stretch = k.stretch;
+      const tilt = k.tilt * stretch;
 
       return buildPoseFrame({
-        hipsXZ: [-tilt * 0.025, 0.015 * stretch],
-        hipDip: 0.018 + (1 - stretch) * 0.008,
-        hipsRot: [-2 * stretch, tilt * 4, -tilt * 3],
-        spineRot: [-5 * stretch, 0, tilt * 5],
-        chestRot: [-7 * stretch, 0, tilt * 5],
-        upperChestRot: [-6 * stretch, 0, tilt * 4],
-        neckRot: [-3 * stretch, 0, tilt * 3],
-        headRot: [-7 * stretch, tilt * 4, tilt * 4],
-        leftShoulderRot: [0, 0, 22 * stretch],
-        rightShoulderRot: [0, 0, -22 * stretch],
+        hipsXZ: [-tilt * 0.025, 0.018 * stretch],
+        hipDip: lerp(0.024, 0.006, stretch),
+        hipsRot: [-3 * stretch, tilt * 4, -tilt * 3],
+        spineRot: [-6 * stretch, 0, tilt * 5],
+        chestRot: [-9 * stretch, 0, tilt * 5],
+        upperChestRot: [-7 * stretch, 0, tilt * 4],
+        neckRot: [-4 * stretch, 0, tilt * 3],
+        headRot: [-11 * stretch, tilt * 5, tilt * 8],
+        leftShoulderRot: [-4 * stretch, 0, 24 * stretch],
+        rightShoulderRot: [-4 * stretch, 0, -24 * stretch],
 
         leftToe: [0.085, TOE_REST_Y, 0.055],
         rightToe: [-0.085, TOE_REST_Y, 0.055],
+        leftFootPitch: 8 * stretch,
+        rightFootPitch: 8 * stretch,
         leftFootYaw: 9,
         rightFootYaw: -9,
 
         leftHandTarget: ({ hipsPos, lSock }) => {
           const rest = [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [lSock[0] + 0.085 + tilt * 0.035, lSock[1] + 0.345, lSock[2] + 0.065];
+          const up = [lSock[0] + 0.045 + tilt * 0.03, lSock[1] + 0.395, lSock[2] + 0.055];
           return v3Lerp(rest, up, stretch);
         },
         rightHandTarget: ({ hipsPos, rSock }) => {
           const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [rSock[0] - 0.085 + tilt * 0.035, rSock[1] + 0.345, rSock[2] + 0.065];
+          const up = [rSock[0] - 0.045 + tilt * 0.03, rSock[1] + 0.395, rSock[2] + 0.055];
           return v3Lerp(rest, up, stretch);
         },
-        leftElbowPole: [lerp(0.6, 0.88, stretch), lerp(-0.4, 0.1, stretch), lerp(-0.7, -0.35, stretch)],
-        rightElbowPole: [lerp(-0.6, -0.88, stretch), lerp(-0.4, 0.1, stretch), lerp(-0.7, -0.35, stretch)],
-        leftFingerDir: v3Norm(v3Lerp([0.15, -0.9, 0.3], [-0.22, 0.96, 0.15], stretch)),
-        rightFingerDir: v3Norm(v3Lerp([-0.15, -0.9, 0.3], [0.22, 0.96, 0.15], stretch)),
-        leftPalmDir: v3Norm(v3Lerp([-0.9, -0.2, 0.2], [-0.85, -0.35, 0.25], stretch)),
-        rightPalmDir: v3Norm(v3Lerp([0.9, -0.2, 0.2], [0.85, -0.35, 0.25], stretch)),
+        leftElbowPole: [lerp(0.65, 0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
+        rightElbowPole: [lerp(-0.65, -0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
+        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.18, 0.96, 0.20], stretch)),
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.18, 0.96, 0.20], stretch)),
+        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.65, -0.25, 0.72], stretch)),
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.65, -0.25, 0.72], stretch)),
         leftHandPose: stretch > 0.35 ? "open" : "relaxed",
         rightHandPose: stretch > 0.35 ? "open" : "relaxed",
+        expressions: {
+          blink: 0.92 * k.yawn,
+          oh: 0.72 * k.yawn,
+          aa: 0.32 * k.yawn,
+          relaxed: 0.35 * stretch * (1 - k.yawn),
+        },
       });
     },
   },
@@ -1214,6 +1268,345 @@ const CLIPS = [
       });
     },
   },
+
+  // 13. uwu_double_peace.vrma — Energetic asymmetric e-girl double peace sign with bouncy hip pop
+  {
+    name: "uwu_double_peace",
+    duration: 5.2,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, lift: 0.0, hipX: 0.02, dip: 0.014, headTilt: 4, headYaw: -3, bounce: 0.0, heelR: 0, heelL: 0 },
+        { t: 0.18, lift: 1.0, hipX: 0.072, dip: 0.042, headTilt: 16, headYaw: -12, bounce: 1.0, heelR: 16, heelL: 0, ramp: 0.80 },
+        { t: 0.36, lift: 1.0, hipX: 0.058, dip: 0.022, headTilt: 13, headYaw: -8, bounce: 0.25, heelR: 12, heelL: 0, ramp: 0.72 },
+        { t: 0.56, lift: 1.0, hipX: -0.068, dip: 0.044, headTilt: -15, headYaw: 11, bounce: 1.0, heelR: 0, heelL: 16, ramp: 0.80 },
+        { t: 0.76, lift: 1.0, hipX: -0.052, dip: 0.024, headTilt: -12, headYaw: 8, bounce: 0.3, heelR: 0, heelL: 12, ramp: 0.72 },
+        { t: 1.00, lift: 0.0, hipX: 0.02, dip: 0.014, headTilt: 4, headYaw: -3, bounce: 0.0, heelR: 0, heelL: 0, ramp: 0.78 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.hipX, k.bounce * 0.015],
+        hipDip: k.dip,
+        hipsRot: [3, k.hipX * -120, k.hipX * 115],
+        spineRot: [-2, k.hipX * 55, -k.hipX * 45],
+        chestRot: [-3 + k.bounce * 2.5, k.hipX * 40, -k.hipX * 30],
+        upperChestRot: [-1.5, 0, 0],
+        neckRot: [2, k.headYaw * 0.4, k.headTilt * 0.35],
+        headRot: [4 - k.bounce * 3.5, k.headYaw, k.headTilt],
+        leftShoulderRot: [3, 4, k.lift * 6],
+        rightShoulderRot: [3, -4, -k.lift * 6],
+        leftToe: [0.092, TOE_REST_Y, 0.048],
+        rightToe: [-0.092, TOE_REST_Y, 0.055],
+        leftFootPitch: k.heelL,
+        rightFootPitch: k.heelR,
+        leftFootYaw: -8,
+        rightFootYaw: 8,
+        leftElbowPole: [0.75, -0.55, -0.30],
+        rightElbowPole: [-0.75, -0.55, -0.30],
+        leftHandTarget: ({ hipsPos, chinPos }) =>
+          v3Lerp(
+            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [chinPos[0] + 0.125, chinPos[1] + 0.055 + k.bounce * 0.016, chinPos[2] + 0.115],
+            k.lift
+          ),
+        rightHandTarget: ({ hipsPos, chinPos }) =>
+          v3Lerp(
+            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [chinPos[0] - 0.130, chinPos[1] + 0.015 - k.bounce * 0.010, chinPos[2] + 0.125],
+            k.lift
+          ),
+        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.26, 0.90, 0.34], k.lift)),
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.24, 0.88, 0.40], k.lift)),
+        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [0.12, -0.18, 0.97], k.lift)),
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [-0.14, -0.18, 0.97], k.lift)),
+        leftHandPose: k.lift > 0.35 ? "peace" : "relaxed",
+        rightHandPose: k.lift > 0.35 ? "peace" : "relaxed",
+        expressions: {
+          happy: 0.58 * k.lift,
+          blinkLeft: windowBell(u, 0.18, 0.42, 0.25),
+          blink: windowBell(u, 0.68, 0.78, 0.4),
+        },
+      });
+    },
+  },
+
+  // 14. uwu_heart_hands.vrma — Lively two-handed heart with chest pop & bouncy sway
+  {
+    name: "uwu_heart_hands",
+    duration: 5.6,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, form: 0.0, sway: 0.0, dip: 0.015, headTilt: 3, heelR: 0 },
+        { t: 0.22, form: 1.0, sway: 0.055, dip: 0.036, headTilt: 13, heelR: 14, ramp: 0.80 },
+        { t: 0.50, form: 1.0, sway: 0.0, dip: 0.020, headTilt: -6, heelR: 4, ramp: 0.72 },
+        { t: 0.76, form: 1.0, sway: -0.055, dip: 0.036, headTilt: -13, heelR: 12, ramp: 0.80 },
+        { t: 1.00, form: 0.0, sway: 0.0, dip: 0.015, headTilt: 3, heelR: 0, ramp: 0.78 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.sway, 0],
+        hipDip: k.dip,
+        hipsRot: [3, k.sway * -110, k.sway * 105],
+        spineRot: [-2, k.sway * 45, -k.sway * 40],
+        chestRot: [-3, k.sway * 35, -k.sway * 25],
+        neckRot: [2, 0, k.headTilt * 0.35],
+        headRot: [4, -k.sway * 110, k.headTilt],
+        leftShoulderRot: [3, 5, k.form * 4],
+        rightShoulderRot: [3, -5, -k.form * 4],
+        leftToe: [0.084, TOE_REST_Y, 0.048],
+        rightToe: [-0.084, TOE_REST_Y, 0.056],
+        rightFootPitch: k.heelR,
+        leftFootYaw: -6,
+        rightFootYaw: 6,
+        leftHandTarget: ({ hipsPos, sternumFront }) =>
+          v3Lerp(
+            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [sternumFront[0] + 0.092, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
+            k.form
+          ),
+        rightHandTarget: ({ hipsPos, sternumFront }) =>
+          v3Lerp(
+            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [sternumFront[0] - 0.092, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
+            k.form
+          ),
+        leftElbowPole: [0.80, -0.52, -0.28],
+        rightElbowPole: [-0.80, -0.52, -0.28],
+        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.70, 0.68, 0.22], k.form)),
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.70, 0.68, 0.22], k.form)),
+        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.22, -0.12, 0.97], k.form)),
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.22, -0.12, 0.97], k.form)),
+        leftHandPose: k.form > 0.35 ? "heart" : "relaxed",
+        rightHandPose: k.form > 0.35 ? "heart" : "relaxed",
+        expressions: {
+          happy: 0.62 * k.form,
+          blink: windowBell(u, 0.45, 0.56, 0.4),
+        },
+      });
+    },
+  },
+
+  // 15. uwu_cat_paw_nya.vrma — Energetic cat-paw curl hands near cheeks with bouncy sway & heel pops
+  {
+    name: "uwu_cat_paw_nya",
+    duration: 5.2,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, paw: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, lOff: 0, rOff: 0, heelL: 0, heelR: 0 },
+        { t: 0.20, paw: 1.0, sway: 0.062, dip: 0.042, headTilt: 16, lOff: 0.040, rOff: -0.022, heelL: 0, heelR: 15, ramp: 0.80 },
+        { t: 0.45, paw: 1.0, sway: -0.062, dip: 0.040, headTilt: -15, lOff: -0.022, rOff: 0.040, heelL: 15, heelR: 0, ramp: 0.75 },
+        { t: 0.70, paw: 1.0, sway: 0.056, dip: 0.038, headTilt: 14, lOff: 0.035, rOff: -0.018, heelL: 0, heelR: 14, ramp: 0.75 },
+        { t: 1.00, paw: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, lOff: 0, rOff: 0, heelL: 0, heelR: 0, ramp: 0.78 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.sway, 0],
+        hipDip: k.dip,
+        hipsRot: [3, k.sway * -125, k.sway * 115],
+        spineRot: [-2, k.sway * 45, -k.sway * 40],
+        chestRot: [-3, k.sway * 35, -k.sway * 30],
+        neckRot: [2, 0, k.headTilt * 0.35],
+        headRot: [4, -k.sway * 115, k.headTilt],
+        leftShoulderRot: [4, 4, k.paw * 6],
+        rightShoulderRot: [4, -4, -k.paw * 6],
+        leftToe: [0.088, TOE_REST_Y, 0.048],
+        rightToe: [-0.088, TOE_REST_Y, 0.048],
+        leftFootPitch: k.heelL,
+        rightFootPitch: k.heelR,
+        leftFootYaw: -7,
+        rightFootYaw: 7,
+        leftHandTarget: ({ hipsPos, chinPos }) =>
+          v3Lerp(
+            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [chinPos[0] + 0.115, chinPos[1] + 0.015 + k.lOff, chinPos[2] + 0.125],
+            k.paw
+          ),
+        rightHandTarget: ({ hipsPos, chinPos }) =>
+          v3Lerp(
+            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [chinPos[0] - 0.115, chinPos[1] + 0.015 + k.rOff, chinPos[2] + 0.125],
+            k.paw
+          ),
+        leftElbowPole: [0.75, -0.55, -0.30],
+        rightElbowPole: [-0.75, -0.55, -0.30],
+        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.18, 0.55, 0.81], k.paw)),
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.18, 0.55, 0.81], k.paw)),
+        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.15, -0.68, 0.72], k.paw)),
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.15, -0.68, 0.72], k.paw)),
+        leftHandPose: k.paw > 0.3 ? "catPaw" : "relaxed",
+        rightHandPose: k.paw > 0.3 ? "catPaw" : "relaxed",
+        expressions: {
+          happy: 0.55 * k.paw,
+          blinkRight: windowBell(u, 0.40, 0.62, 0.3),
+        },
+      });
+    },
+  },
+
+  // 16. uwu_shy_pout.vrma — Bashful inward-toed stance, fidgeting hands & tilted pout
+  {
+    name: "uwu_shy_pout",
+    duration: 7.0,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, shy: 0.2, sway: 0.0, headTilt: 5, headPitch: 5 },
+        { t: 0.28, shy: 1.0, sway: 0.028, headTilt: 13, headPitch: 9, ramp: 0.75 },
+        { t: 0.55, shy: 0.85, sway: -0.025, headTilt: -10, headPitch: 8, ramp: 0.70 },
+        { t: 0.80, shy: 1.0, sway: 0.020, headTilt: 11, headPitch: 10, ramp: 0.72 },
+        { t: 1.00, shy: 0.2, sway: 0.0, headTilt: 5, headPitch: 5, ramp: 0.75 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.sway, 0],
+        hipDip: 0.026,
+        hipsRot: [3, k.sway * -70, k.sway * 60],
+        spineRot: [2, 0, -k.sway * 25],
+        chestRot: [2, 0, -k.sway * 20],
+        neckRot: [3, 0, k.headTilt * 0.3],
+        headRot: [k.headPitch, -k.sway * 100, k.headTilt],
+        leftShoulderRot: [6, 8, 4 * k.shy],
+        rightShoulderRot: [6, -8, -4 * k.shy],
+        leftToe: [0.068, TOE_REST_Y, 0.058],
+        rightToe: [-0.068, TOE_REST_Y, 0.058],
+        leftFootYaw: -14,
+        rightFootYaw: 14,
+        leftHandTarget: ({ waistCenter }) => [
+          waistCenter[0] + 0.055,
+          waistCenter[1] - 0.04 + k.shy * 0.015,
+          waistCenter[2] + 0.135,
+        ],
+        rightHandTarget: ({ waistCenter }) => [
+          waistCenter[0] - 0.055,
+          waistCenter[1] - 0.05 + k.shy * 0.012,
+          waistCenter[2] + 0.145,
+        ],
+        leftElbowPole: [0.82, -0.45, -0.30],
+        rightElbowPole: [-0.82, -0.45, -0.30],
+        leftFingerDir: [-0.45, -0.85, 0.25],
+        rightFingerDir: [0.45, -0.85, 0.25],
+        leftPalmDir: [-0.45, -0.35, -0.82],
+        rightPalmDir: [0.45, -0.35, -0.82],
+        leftHandPose: "softFist",
+        rightHandPose: "graceful",
+        expressions: {
+          sad: 0.35 * k.shy,
+          ou: 0.28 * k.shy,
+          blink: windowBell(u, 0.35, 0.46, 0.4),
+        },
+      });
+    },
+  },
+
+  // 17. uwu_cheek_poke.vrma — Cute index-finger cheek poke with hip pop (ease-in-out speed ramp)
+  {
+    name: "uwu_cheek_poke",
+    duration: 6.0,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, poke: 0.0, sway: 0.02, headTilt: 3 },
+        { t: 0.25, poke: 1.0, sway: 0.055, headTilt: 14, ramp: 0.80 },
+        { t: 0.55, poke: 1.0, sway: 0.045, headTilt: 16, ramp: 0.65 },
+        { t: 0.78, poke: 0.85, sway: 0.035, headTilt: 11, ramp: 0.72 },
+        { t: 1.00, poke: 0.0, sway: 0.02, headTilt: 3, ramp: 0.80 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.sway, 0],
+        hipDip: 0.022,
+        hipsRot: [2, -8, 6 * (k.sway / 0.055)],
+        spineRot: [-1, 3, -2],
+        chestRot: [-2, 3, -2],
+        neckRot: [2, -3, k.headTilt * 0.3],
+        headRot: [3, -6, k.headTilt],
+        leftShoulderRot: [2, 3, 1],
+        rightShoulderRot: [4, -5, -4 * k.poke],
+        leftToe: [0.082, TOE_REST_Y, 0.045],
+        rightToe: [-0.088, TOE_REST_Y, 0.062],
+        rightFootPitch: 10,
+        leftFootYaw: 6,
+        rightFootYaw: -12,
+        leftHandTarget: ({ leftHipCrest }) => [
+          leftHipCrest[0] + 0.025,
+          leftHipCrest[1] + 0.015,
+          leftHipCrest[2] + 0.015,
+        ],
+        rightHandTarget: ({ hipsPos, chinPos }) =>
+          v3Lerp(
+            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [chinPos[0] - 0.105, chinPos[1] - 0.045, chinPos[2] + 0.075],
+            k.poke
+          ),
+        leftElbowPole: [0.88, -0.25, -0.40],
+        rightElbowPole: [-0.75, -0.55, -0.30],
+        leftFingerDir: [0.1, -0.84, 0.52],
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.52, 0.72, -0.45], k.poke)),
+        leftPalmDir: [-0.95, -0.2, 0.15],
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.65, -0.25, -0.72], k.poke)),
+        leftHandPose: "hipGrip",
+        rightHandPose: k.poke > 0.35 ? "poke" : "relaxed",
+        expressions: {
+          happy: 0.45 * k.poke,
+          ou: 0.22 * k.poke,
+          blinkRight: windowBell(u, 0.28, 0.55, 0.28),
+        },
+      });
+    },
+  },
+
+  // 18. uwu_streamer_wave.vrma — Bubbly two-handed streamer greeting with speed-ramped bounce
+  {
+    name: "uwu_streamer_wave",
+    duration: 5.5,
+    fps: 30,
+    sample(u) {
+      const k = evalKeyframes(u, [
+        { t: 0.00, raise: 0.0, wave: 0.0, sway: 0.0, dip: 0.014, headTilt: 0 },
+        { t: 0.20, raise: 1.0, wave: 1.0, sway: 0.040, dip: 0.030, headTilt: 10, ramp: 0.78 },
+        { t: 0.40, raise: 1.0, wave: -1.0, sway: -0.040, dip: 0.022, headTilt: -10, ramp: 0.72 },
+        { t: 0.60, raise: 1.0, wave: 1.0, sway: 0.040, dip: 0.030, headTilt: 10, ramp: 0.72 },
+        { t: 0.80, raise: 1.0, wave: -0.8, sway: -0.030, dip: 0.022, headTilt: -8, ramp: 0.72 },
+        { t: 1.00, raise: 0.0, wave: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, ramp: 0.78 },
+      ]);
+      return buildPoseFrame({
+        hipsXZ: [k.sway, 0],
+        hipDip: k.dip,
+        hipsRot: [2, k.sway * -95, k.sway * 85],
+        spineRot: [-1.5, 0, -k.sway * 30],
+        chestRot: [-2, 0, -k.sway * 20],
+        neckRot: [2, 0, k.headTilt * 0.3],
+        headRot: [2, k.wave * 6, k.headTilt],
+        leftShoulderRot: [2, 4, k.raise * 6],
+        rightShoulderRot: [2, -4, -k.raise * 6],
+        leftToe: [0.085, TOE_REST_Y, 0.045],
+        rightToe: [-0.085, TOE_REST_Y, 0.045],
+        leftFootYaw: -6,
+        rightFootYaw: 6,
+        leftHandTarget: ({ hipsPos, lSock }) =>
+          v3Lerp(
+            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [lSock[0] + 0.14 + k.wave * 0.045, lSock[1] + 0.18, lSock[2] + 0.14],
+            k.raise
+          ),
+        rightHandTarget: ({ hipsPos, rSock }) =>
+          v3Lerp(
+            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
+            [rSock[0] - 0.14 + k.wave * 0.045, rSock[1] + 0.18, rSock[2] + 0.14],
+            k.raise
+          ),
+        leftElbowPole: [0.78, -0.50, -0.28],
+        rightElbowPole: [-0.78, -0.50, -0.28],
+        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [0.25 + k.wave * 0.25, 0.92, 0.2], k.raise)),
+        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [-0.25 + k.wave * 0.25, 0.92, 0.2], k.raise)),
+        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [0.0, -0.2, 0.98], k.raise)),
+        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.0, -0.2, 0.98], k.raise)),
+        leftHandPose: k.raise > 0.3 ? "open" : "relaxed",
+        rightHandPose: k.raise > 0.3 ? "open" : "relaxed",
+        expressions: {
+          happy: 0.62 * k.raise,
+          blink: windowBell(u, 0.45, 0.55, 0.4),
+        },
+      });
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1330,14 +1723,49 @@ function writeVRMA(clip) {
     }
   }
 
+  // Collect and emit VRMC_vrm_animation facial expression tracks
+  const exprNames = new Set();
+  for (const f of frameData) {
+    if (f.expressions) {
+      for (const k of Object.keys(f.expressions)) exprNames.add(k);
+    }
+  }
+
+  const outNodes = TPL.nodes.map((n) => ({ ...n }));
+  const outScenes = JSON.parse(JSON.stringify(TPL.gltf.scenes));
+  const outExtensions = JSON.parse(JSON.stringify(TPL.gltf.extensions));
+
+  if (exprNames.size > 0) {
+    const presetMap = {};
+    for (const exprName of exprNames) {
+      const exprNodeIdx = outNodes.length;
+      outNodes.push({ name: `expr_${exprName}`, translation: [0, 0, 0] });
+      outScenes[0].nodes.push(exprNodeIdx);
+      presetMap[exprName] = { node: exprNodeIdx };
+
+      const arr = new Float32Array(frameCount * 3);
+      for (let i = 0; i < frameCount; i++) {
+        const w = clamp(frameData[i].expressions?.[exprName] ?? 0, 0, 1);
+        arr[i * 3] = w;
+        arr[i * 3 + 1] = 0;
+        arr[i * 3 + 2] = 0;
+      }
+      const outAcc = pushTyped(arr, "VEC3", 5126, false, 3);
+      const sIdx = samplers.length;
+      samplers.push({ input: timeAcc, interpolation: "LINEAR", output: outAcc });
+      animChannels.push({ sampler: sIdx, target: { node: exprNodeIdx, path: "translation" } });
+    }
+    outExtensions.VRMC_vrm_animation.expressions = { preset: presetMap };
+  }
+
   const binBuf = Buffer.concat(chunks);
   const gltfOut = {
     asset: { generator: "Sylvia Procedural VRMA Generator", version: "2.0" },
     extensionsUsed: ["VRMC_vrm_animation"],
-    extensions: TPL.gltf.extensions,
+    extensions: outExtensions,
     scene: 0,
-    scenes: TPL.gltf.scenes,
-    nodes: TPL.nodes,
+    scenes: outScenes,
+    nodes: outNodes,
     animations: [
       {
         name: clip.name,

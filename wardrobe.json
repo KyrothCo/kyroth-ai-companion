@@ -24,6 +24,22 @@
             "label": "Noir ribbed crop tee",
             "map": "wardrobe/Sylvia/modern_noir_rib_crop_tee.png",
             "default": true
+          },
+          {
+            "label": "Gothic black velvet top",
+            "map": "wardrobe/Sylvia/gothic_black_velvet_top.png"
+          },
+          {
+            "label": "Gothic burgundy satin top",
+            "map": "wardrobe/Sylvia/gothic_burgundy_satin_top.png"
+          },
+          {
+            "label": "Gothic black lace top",
+            "map": "wardrobe/Sylvia/gothic_black_lace_top.png"
+          },
+          {
+            "label": "Cream ribbed street crop",
+            "map": "wardrobe/Sylvia/street_cream_ribbed_crop.png"
           }
         ],
         "N00_002_01_Tops_01_CLOTH_01": [
@@ -62,6 +78,26 @@
             "label": "Noir leather lace skirt",
             "map": "wardrobe/Sylvia/modern_noir_leather_lace_skirt.png",
             "default": true
+          },
+          {
+            "label": "Gothic black leather skirt",
+            "map": "wardrobe/Sylvia/gothic_black_leather_skirt.png"
+          },
+          {
+            "label": "Gothic black velvet skirt",
+            "map": "wardrobe/Sylvia/gothic_black_velvet_skirt.png"
+          },
+          {
+            "label": "Gothic burgundy satin skirt",
+            "map": "wardrobe/Sylvia/gothic_burgundy_satin_skirt.png"
+          },
+          {
+            "label": "Gothic black lace skirt",
+            "map": "wardrobe/Sylvia/gothic_black_lace_skirt.png"
+          },
+          {
+            "label": "Charcoal denim street skirt",
+            "map": "wardrobe/Sylvia/street_charcoal_denim_skirt.png"
           }
         ],
         "N00_008_01_Shoes_01_CLOTH": [
@@ -77,6 +113,14 @@
             "label": "Noir oxblood leather boots",
             "map": "wardrobe/Sylvia/modern_noir_oxblood_boots_uv.png",
             "default": true
+          },
+          {
+            "label": "Gothic black leather boots",
+            "map": "wardrobe/Sylvia/gothic_black_leather_boots_uv.png"
+          },
+          {
+            "label": "Noir street sneaker boots",
+            "map": "wardrobe/Sylvia/street_noir_sneaker_boots.png"
           }
         ]
       }
@@ -96,6 +140,10 @@
             "label": "Rosewood silk bodysuit",
             "map": "wardrobe/Sylvia_bodysuit_pants/modern_rosewood_silk_bodysuit.png",
             "default": true
+          },
+          {
+            "label": "Cream ribbed street bodysuit",
+            "map": "wardrobe/Sylvia_bodysuit_pants/street_cream_ribbed_bodysuit.png"
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
@@ -111,6 +159,10 @@
             "label": "Charcoal tailored joggers",
             "map": "wardrobe/Sylvia_bodysuit_pants/modern_charcoal_tailored_joggers.png",
             "default": true
+          },
+          {
+            "label": "Olive cargo street pants",
+            "map": "wardrobe/Sylvia_bodysuit_pants/street_olive_cargo_pants.png"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -126,6 +178,10 @@
             "label": "Obsidian bone high-tops",
             "map": "wardrobe/Sylvia_bodysuit_pants/modern_obsidian_bone_hightops_uv.png",
             "default": true
+          },
+          {
+            "label": "Noir street kicks",
+            "map": "wardrobe/Sylvia_bodysuit_pants/street_noir_kicks.png"
           }
         ]
       }
@@ -145,6 +201,14 @@
             "label": "Champagne silk bodysuit",
             "map": "wardrobe/Sylvia_bodysuit_skirt/modern_champagne_silk_bodysuit.png",
             "default": true
+          },
+          {
+            "label": "Lingerie black lace bodysuit",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/lingerie_black_lace_bodysuit.png"
+          },
+          {
+            "label": "Noir ribbed street bodysuit",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/street_noir_ribbed_bodysuit.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -160,6 +224,14 @@
             "label": "Herringbone pleated skirt",
             "map": "wardrobe/Sylvia_bodysuit_skirt/modern_herringbone_pleat_skirt_a.png",
             "default": true
+          },
+          {
+            "label": "Gothic black velvet skirt",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/gothic_black_velvet_skirt_01.png"
+          },
+          {
+            "label": "Washed indigo denim skirt",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/street_washed_indigo_skirt_01.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -175,6 +247,10 @@
             "label": "Espresso silk petticoat",
             "map": "wardrobe/Sylvia_bodysuit_skirt/modern_espresso_silk_petticoat_b.png",
             "default": true
+          },
+          {
+            "label": "Gothic burgundy satin petticoat",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/gothic_burgundy_satin_skirt_02.png"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -209,6 +285,10 @@
             "label": "Oxblood ribbed off-shoulder",
             "map": "wardrobe/Sylvia_casual_short/modern_oxblood_rib_offshoulder.png",
             "default": true
+          },
+          {
+            "label": "Cream ribbed street tee",
+            "map": "wardrobe/Sylvia_casual_short/street_cream_ribbed_tee.png"
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -224,6 +304,10 @@
             "label": "Washed black denim shorts",
             "map": "wardrobe/Sylvia_casual_short/modern_washed_noir_denim_shorts.png",
             "default": true
+          },
+          {
+            "label": "Washed indigo denim shorts",
+            "map": "wardrobe/Sylvia_casual_short/street_washed_indigo_shorts.png"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -265,6 +349,10 @@
             "label": "Noir ribbed off-shoulder",
             "map": "wardrobe/Sylvia_casual_skirt/modern_noir_rib_offshoulder.png",
             "default": true
+          },
+          {
+            "label": "Noir street crop tee",
+            "map": "wardrobe/Sylvia_casual_skirt/street_noir_crop_tee.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -280,6 +368,10 @@
             "label": "Charcoal wool suiting",
             "map": "wardrobe/Sylvia_casual_skirt/modern_charcoal_wool_skirt_a.png",
             "default": true
+          },
+          {
+            "label": "Olive cargo street skirt",
+            "map": "wardrobe/Sylvia_casual_skirt/street_olive_cargo_skirt.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -343,6 +435,10 @@
             "label": "Charcoal ribbed crop tee",
             "map": "wardrobe/Sylvia_casual/modern_charcoal_rib_crop_tee.png",
             "default": true
+          },
+          {
+            "label": "Burgundy street crop tee",
+            "map": "wardrobe/Sylvia_casual/street_burgundy_crop_tee.png"
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
@@ -358,6 +454,10 @@
             "label": "Washed black denim pants",
             "map": "wardrobe/Sylvia_casual/modern_washed_noir_denim_pants.png",
             "default": true
+          },
+          {
+            "label": "Charcoal denim street pants",
+            "map": "wardrobe/Sylvia_casual/street_charcoal_denim_pants.png"
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -392,6 +492,10 @@
             "label": "Champagne silk cami",
             "map": "wardrobe/Sylvia_comfy/modern_champagne_silk_cami.png",
             "default": true
+          },
+          {
+            "label": "Cream street lounge top",
+            "map": "wardrobe/Sylvia_comfy/street_cream_lounge_top.png"
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -407,6 +511,10 @@
             "label": "Noir silk lace shorts",
             "map": "wardrobe/Sylvia_comfy/modern_noir_silk_lace_shorts.png",
             "default": true
+          },
+          {
+            "label": "Noir fleece street shorts",
+            "map": "wardrobe/Sylvia_comfy/street_noir_fleece_shorts.png"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -441,6 +549,14 @@
             "label": "Tailored wool blazer",
             "map": "wardrobe/Sylvia_dress_jacket/modern_tailored_wool_blazer.png",
             "default": true
+          },
+          {
+            "label": "Gothic black leather jacket",
+            "map": "wardrobe/Sylvia_dress_jacket/gothic_black_leather_jacket.png"
+          },
+          {
+            "label": "Olive street cropped jacket",
+            "map": "wardrobe/Sylvia_dress_jacket/street_olive_cropped_jacket.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
@@ -456,6 +572,10 @@
             "label": "Herringbone suiting skirt",
             "map": "wardrobe/Sylvia_dress_jacket/modern_herringbone_dress_skirt_a.png",
             "default": true
+          },
+          {
+            "label": "Evening burgundy satin skirt",
+            "map": "wardrobe/Sylvia_dress_jacket/evening_burgundy_satin_skirt_01.png"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -471,6 +591,10 @@
             "label": "Obsidian silk petticoat",
             "map": "wardrobe/Sylvia_dress_jacket/modern_obsidian_silk_petticoat_b.png",
             "default": true
+          },
+          {
+            "label": "Evening black lace petticoat",
+            "map": "wardrobe/Sylvia_dress_jacket/evening_black_lace_skirt_02.png"
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
@@ -493,6 +617,10 @@
             "label": "Champagne silk blouse",
             "map": "wardrobe/Sylvia_dress_jacket/modern_champagne_silk_blouse.png",
             "default": true
+          },
+          {
+            "label": "Noir ribbed street dress top",
+            "map": "wardrobe/Sylvia_dress_jacket/street_noir_ribbed_dress_top.png"
           }
         ],
         "N00_010_01_Onepiece_00_CLOTH_03": [
@@ -519,6 +647,10 @@
             "label": "Washed noir terry hoodie",
             "map": "wardrobe/Sylvia_hoodie/modern_washed_noir_hoodie.png",
             "default": true
+          },
+          {
+            "label": "Burgundy street oversized hoodie",
+            "map": "wardrobe/Sylvia_hoodie/street_burgundy_oversized_hoodie.png"
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -534,6 +666,10 @@
             "label": "Washed charcoal denim shorts",
             "map": "wardrobe/Sylvia_hoodie/modern_washed_charcoal_denim_shorts.png",
             "default": true
+          },
+          {
+            "label": "Charcoal denim street shorts",
+            "map": "wardrobe/Sylvia_hoodie/street_charcoal_denim_shorts.png"
           }
         ],
         "N00_004_01_Shoes_01_CLOTH": [
