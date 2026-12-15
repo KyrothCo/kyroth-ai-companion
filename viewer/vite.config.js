@@ -129,6 +129,13 @@ function attachAssetMiddleware(middlewares) {
       res.end();
       return;
     }
+    const stat = fs.statSync(filePath);
+    res.setHeader("Content-Length", stat.size);
+    if (raw.endsWith(".json")) {
+      res.setHeader("Cache-Control", "no-cache");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=60");
+    }
     if (raw.endsWith(".vrm") || raw.endsWith(".vrma")) {
       res.setHeader("Content-Type", "model/gltf-binary");
     } else if (raw.endsWith(".png")) {

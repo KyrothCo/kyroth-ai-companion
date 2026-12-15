@@ -88,6 +88,20 @@ export async function createStudio(options: StudioOptions) {
 
   const report = options.onProgress ?? (() => {});
   report("Opening model", 0.04);
+  const wardrobePromise = options.wardrobe
+    ? Promise.resolve(options.wardrobe)
+    : options.wardrobeUrl
+      ? fetchJson<Wardrobe>(options.wardrobeUrl)
+      : Promise.resolve(null);
+  const syltoonPromise = options.syltoon
+    ? Promise.resolve(options.syltoon)
+    : fetchJsonOptional<SylToonConfig>(options.syltoonUrl ?? "/syltoon.json");
+  const manifestPromise = options.manifest
+    ? Promise.resolve(options.manifest)
+    : fetchJsonOptional<TextureManifest>(joinUrl(textureBaseUrl, "manifest.json"));
+  const materialParamsPromise: Promise<{ model?: string; materials?: MaterialParams } | null> = options.materialParams
+    ? Promise.resolve({ materials: options.materialParams })
+    : fetchJsonOptional<{ model?: string; materials?: MaterialParams }>(joinUrl(textureBaseUrl, "material-params.json"));
   const gltf = await loader.loadAsync(vrmUrl, (event) => {
     if (!event.total) {
       report("Opening model", 0.15);
@@ -115,7 +129,7 @@ export async function createStudio(options: StudioOptions) {
 
   report("Wardrobe", 0.66);
   const modelName = decodeURIComponent(vrmUrl.split(/[?#]/, 1)[0].split("/").pop() ?? "");
-  const sourceWardrobe = options.wardrobe ?? (options.wardrobeUrl ? await fetchJson<Wardrobe>(options.wardrobeUrl) : null);
+  const sourceWardrobe = await wardrobePromise;
   if (!sourceWardrobe?.discoveryPattern) throw new Error("createStudio: wardrobe discovery configuration is missing");
   const modelWardrobe = sourceWardrobe.models?.[modelName] ?? {};
   const wardrobe = discoverWardrobe(vrm, sourceWardrobe.discoveryPattern, {
@@ -123,8 +137,7 @@ export async function createStudio(options: StudioOptions) {
     hiddenPattern: sourceWardrobe.hiddenPattern,
   });
 
-  const syltoonConfig =
-    options.syltoon ?? (await fetchJsonOptional<SylToonConfig>(options.syltoonUrl ?? "/syltoon.json"));
+  const syltoonConfig = await syltoonPromise;
 
   const wardrobeCtl = createWardrobeController(vrm, wardrobe);
   const textures = createTextureManager({
@@ -135,11 +148,11 @@ export async function createStudio(options: StudioOptions) {
 
   report("Textures", 0.74);
   if (!options.manifest) {
-    const man = await fetchJsonOptional<TextureManifest>(joinUrl(textureBaseUrl, "manifest.json"));
+    const man = await manifestPromise;
     if (man && (!man.model || man.model.split("/").pop() === modelName)) textures.setManifest(man);
   }
   if (!options.materialParams) {
-    const params = await fetchJsonOptional<{ model?: string; materials?: MaterialParams }>(joinUrl(textureBaseUrl, "material-params.json"));
+    const params = await materialParamsPromise;
     if (params && (!params.model || params.model.split("/").pop() === modelName)) textures.setMaterialParams(params);
   }
 

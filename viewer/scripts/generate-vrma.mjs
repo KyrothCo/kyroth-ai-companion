@@ -1269,9 +1269,9 @@ const CLIPS = [
     },
   },
 
-  // 13. uwu_double_peace.vrma — Energetic asymmetric e-girl double peace sign with bouncy hip pop
+  // 13. double_peace.vrma — Energetic asymmetric e-girl double peace sign with bouncy hip pop
   {
-    name: "uwu_double_peace",
+    name: "double_peace",
     duration: 5.2,
     fps: 30,
     sample(u) {
@@ -1329,9 +1329,9 @@ const CLIPS = [
     },
   },
 
-  // 14. uwu_heart_hands.vrma — Lively two-handed heart with chest pop & bouncy sway
+  // 14. heart_hands.vrma — Lively two-handed heart with chest pop & bouncy sway
   {
-    name: "uwu_heart_hands",
+    name: "heart_hands",
     duration: 5.6,
     fps: 30,
     sample(u) {
@@ -1385,9 +1385,9 @@ const CLIPS = [
     },
   },
 
-  // 15. uwu_cat_paw_nya.vrma — Energetic cat-paw curl hands near cheeks with bouncy sway & heel pops
+  // 15. cat_paw_nya.vrma — Energetic cat-paw curl hands near cheeks with bouncy sway & heel pops
   {
-    name: "uwu_cat_paw_nya",
+    name: "cat_paw_nya",
     duration: 5.2,
     fps: 30,
     sample(u) {
@@ -1442,9 +1442,9 @@ const CLIPS = [
     },
   },
 
-  // 16. uwu_shy_pout.vrma — Bashful inward-toed stance, fidgeting hands & tilted pout
+  // 16. shy_pout.vrma — Bashful inward-toed stance, fidgeting hands & tilted pout
   {
-    name: "uwu_shy_pout",
+    name: "shy_pout",
     duration: 7.0,
     fps: 30,
     sample(u) {
@@ -1496,9 +1496,9 @@ const CLIPS = [
     },
   },
 
-  // 17. uwu_cheek_poke.vrma — Cute index-finger cheek poke with hip pop (ease-in-out speed ramp)
+  // 17. cheek_poke.vrma — Cute index-finger cheek poke with hip pop (ease-in-out speed ramp)
   {
-    name: "uwu_cheek_poke",
+    name: "cheek_poke",
     duration: 6.0,
     fps: 30,
     sample(u) {
@@ -1552,9 +1552,9 @@ const CLIPS = [
     },
   },
 
-  // 18. uwu_streamer_wave.vrma — Bubbly two-handed streamer greeting with speed-ramped bounce
+  // 18. streamer_wave.vrma — Bubbly two-handed streamer greeting with speed-ramped bounce
   {
-    name: "uwu_streamer_wave",
+    name: "streamer_wave",
     duration: 5.5,
     fps: 30,
     sample(u) {

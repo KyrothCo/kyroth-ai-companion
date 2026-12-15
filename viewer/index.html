@@ -8,6 +8,19 @@
     <meta property="og:title" content="Sylvia — VRM Studio" />
     <meta property="og:description" content="A local WebGL studio for the Sylvia VRM — SylToon shading, wardrobe outfits, VRMA animation, cinematic lighting, and stylised output passes." />
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        if (params.get("view") !== "companion") return;
+        const model = params.get("model") || "Sylvia.vrm";
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "fetch";
+        link.crossOrigin = "anonymous";
+        link.href = `/model/${encodeURIComponent(model)}`;
+        document.head.appendChild(link);
+      })();
+    </script>
   </head>
   <body>
     <div id="app">
