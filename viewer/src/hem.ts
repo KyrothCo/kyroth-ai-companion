@@ -73,7 +73,7 @@ export function cutWalls(g:T.BufferGeometry, pixels:Uint8ClampedArray, w:number,
         inset.fromBufferAttribute(p,b).multiplyScalar(dx)
           .addScaledVector(tmp.fromBufferAttribute(p,c),dy)
           .addScaledVector(tmp.fromBufferAttribute(p,a),-dx-dy);
-        inset.setLength(.00125);
+        inset.setLength(Math.min(.000625,P.distanceTo(Q)*.21));
       }
       // A light fold at the outside lip and a darker lining.
       for(const [depth,light,fold] of [[-.025,.99,1],[-.018,.93,0],[.22,.74,0],[1.008,.38,0],[1.012,.45,1]]){
@@ -127,10 +127,16 @@ export function syncHems(root:T.Object3D){
     const ctx=canvas.getContext('2d')!;
     if(map.flipY){ctx.translate(0,h);ctx.scale(1,-1)}
     ctx.drawImage(source,0,0,w,h);
+    const boundary=mesh.userData.cutBoundary;
+    if(boundary?.image&&boundary!==map){
+      ctx.globalCompositeOperation='destination-in';
+      ctx.drawImage(boundary.image,0,0,w,h);
+    }
     const geometry=cutWalls(mesh.geometry,ctx.getImageData(0,0,w,h).data,w,h,Math.max(1,Math.round(255*(mat.alphaTest||.5))));
     canvas.width=canvas.height=1;
     if(prior){prior.wall.geometry.dispose();prior.wall.geometry=geometry;prior.map=map;continue}
     const wall=new T.SkinnedMesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+
     wall.name='Bound hem '+mat.name;
     wall.bind(mesh.skeleton,mesh.bindMatrix);
     wall.frustumCulled=false;

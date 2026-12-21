@@ -1,4 +1,6 @@
 import {syncHems} from "./hem.ts";
+import {backgroundControls} from "./background";
+import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} from "./looks.ts";
 import {finishModel,hdPath} from "./finishModel.ts";
 import { loadFabrics, weave } from "./fabricDetail.ts";
 import { styleControls } from "./appearance.ts";
@@ -10,6 +12,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
+import { FXAAPass } from "three/examples/jsm/postprocessing/FXAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createStudio, listAnimationFiles, normalizeMaterialBase } from "./studio.ts";
 import type { WardrobeController, WardrobeTextureVariant } from "./setOutfit.ts";
@@ -56,6 +59,7 @@ function writeSettings(patch) {
 
 function snapshotSettings() {
   return {
+    background: backgrounds.snapshot(),
     ascii: {
       enabled: asciiModeEl?.checked ?? false,
       cell: Number(asciiColumnsEl?.value ?? 6),
@@ -128,6 +132,7 @@ function restoreSettings() {
 }
 
 function applySettings(saved: Record<string, any> = {}, { immediate = false }: { immediate?: boolean } = {}) {
+  backgrounds.restore(saved.background);
   const ascii = saved.ascii ?? {};
 
   if (asciiModeEl) asciiModeEl.checked = Boolean(ascii.enabled ?? false);
@@ -408,7 +413,9 @@ const lightAzimuthValueEl = byId("light-azimuth-value");
 const lightElevationEl = byId("light-elevation");
 const lightElevationValueEl = byId("light-elevation-value");
 const lookPresetEl = byId("look-preset");
+const lookNameEl = byId("look-name");
 const lookSaveBtn = byId("look-save");
+const lookUpdateBtn = byId("look-update");
 const lookDeleteBtn = byId("look-delete");
 const lookExportBtn = byId("look-export");
 const lookImportBtn = byId("look-import");
@@ -432,6 +439,12 @@ function writeLooks(looks) {
   }
 }
 
+function syncLookActions() {
+  const selected = Boolean(lookPresetEl?.value);
+  if (lookUpdateBtn) lookUpdateBtn.disabled = !selected;
+  if (lookDeleteBtn) lookDeleteBtn.disabled = !selected;
+}
+
 function refreshLookOptions(selected = "") {
   if (!lookPresetEl) return;
   const looks = readLooks();
@@ -443,30 +456,53 @@ function refreshLookOptions(selected = "") {
     lookPresetEl.appendChild(option);
   }
   lookPresetEl.value = selected;
+  if (lookNameEl) lookNameEl.value = selected;
+  syncLookActions();
 }
 
 lookPresetEl?.addEventListener("change", () => {
-  const look = readLooks()[lookPresetEl.value];
+  const name = lookPresetEl.value;
+  if (lookNameEl) lookNameEl.value = name;
+  syncLookActions();
+  const look = readLooks()[name];
   if (look) applySettings(look);
 });
 lookSaveBtn?.addEventListener("click", () => {
-  const suggested = lookPresetEl?.value || `Look ${Object.keys(readLooks()).length + 1}`;
-  const name = window.prompt("Save look as", suggested)?.trim();
-  if (!name) return;
   const looks = readLooks();
-  looks[name] = snapshotSettings();
-  writeLooks(looks);
-  refreshLookOptions(name);
-  setStatus(`Saved look: ${name}`);
+  const typed = lookNameEl?.value.trim() ?? "";
+  const name = typed || lookPresetEl?.value || suggestedLookName(looks);
+  try {
+    const next = saveLook(looks, name, snapshotSettings());
+    writeLooks(next);
+    refreshLookOptions(name);
+    setStatus(`Saved look: ${name}`);
+  } catch (error) {
+    setStatus(String(error.message || error), true);
+  }
+});
+lookUpdateBtn?.addEventListener("click", () => {
+  const current = lookPresetEl?.value;
+  if (!current) return;
+  const nextName = lookNameEl?.value.trim() || current;
+  try {
+    const next = updateLook(readLooks(), current, nextName, snapshotSettings());
+    writeLooks(next);
+    refreshLookOptions(nextName);
+    setStatus(`Updated look: ${nextName}`);
+  } catch (error) {
+    setStatus(String(error.message || error), true);
+  }
 });
 lookDeleteBtn?.addEventListener("click", () => {
   const name = lookPresetEl?.value;
   if (!name) return;
-  const looks = readLooks();
-  delete looks[name];
-  writeLooks(looks);
-  refreshLookOptions("");
-  setStatus(`Deleted look: ${name}`);
+  try {
+    writeLooks(deleteSavedLook(readLooks(), name));
+    refreshLookOptions("");
+    setStatus(`Deleted look: ${name}`);
+  } catch (error) {
+    setStatus(String(error.message || error), true);
+  }
 });
 lookExportBtn?.addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(readLooks(), null, 2)], { type: "application/json" });
@@ -576,7 +612,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: false,
-  alpha: false,
+  alpha: true,
 });
 const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
@@ -1127,6 +1163,7 @@ function buildComposer(samples = msaaSamples) {
   bloom.enabled = bloom.strength > 0;
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  if (!stylisedOutput()) composer.addPass(new FXAAPass());
   gradePass = new ColorGradePass({
     saturation: Number(gradeSaturationEl?.value ?? 1),
     contrast: Number(gradeContrastEl?.value ?? 1),
@@ -1182,6 +1219,7 @@ function syncComposer(rebuild = false) {
 
 const grid = new THREE.GridHelper(4, 16, 0x333540, 0x25262c);
 scene.add(grid);
+const backgrounds=backgroundControls(scene,grid,canvas,showGridEl,()=>writeSettings({background:backgrounds.snapshot()}));
 
 /** @type {Awaited<ReturnType<typeof createStudio>> | null} */
 let studio = null;
@@ -2190,6 +2228,7 @@ function resize() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   camera.aspect = w / h;
+  backgrounds.resize();
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
   composer?.setSize(w, h);
@@ -2829,10 +2868,14 @@ function animate() {
   } else {
     const abRendered = abView?.render();
     if (!abRendered) {
-      if (composer) composer.render();
+      if (backgrounds.transparent()) {
+        renderer.setClearColor(0x000000,0);
+        renderer.render(scene,camera);
+      } else if (composer) composer.render();
       else renderer.render(scene, camera);
     }
   }
+  backgrounds.afterRender();
 }
 setupAscii().then(() => {
   restoreSettings();

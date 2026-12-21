@@ -34,7 +34,7 @@ function fabric(source:Skin) {
     geo.setAttribute("skinWeight",new T.Float32BufferAttribute(weights,4));
     geo.setIndex(tri);
     geo.computeVertexNormals();
-    lineGarment(geo,.004);
+    lineGarment(geo,.002);
     const part=new T.SkinnedMesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
     weave(part.material,"Tailoring");
     part.name="Tailoring";
@@ -102,7 +102,8 @@ function fittedSleeve(body:Skin,start:number,end:number,tint:number,sides:number
 // influences for straps that cross multiple triangles.
 function sampler(mesh:Skin,minY=0.87,maxY=1.45) {
   const {position:p,skinIndex:ids,skinWeight:w}=mesh.geometry.attributes;
-  const indices=Array.from(new Set(mesh.geometry.index!.array)).filter(i=>p.getY(i)>minY && p.getY(i)<maxY);
+  const outer=mesh.geometry.index!.array.subarray(0,mesh.geometry.userData.outerIndices);
+  const indices=Array.from(new Set(outer)).filter(i=>p.getY(i)>minY && p.getY(i)<maxY);
   return (point:Point):Weight=>{
     const [x,y,z]=point;
     const scores=new Map<number,number>();

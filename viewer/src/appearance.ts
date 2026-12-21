@@ -1,3 +1,4 @@
+import { faceColors, facePainter } from './faceColors.ts';
 import { setLayerMask } from "./skinGloss.ts";
 import silkUrl from "../../src/assets/images/fabric_silk_crepe.jpg";
 import laceUrl from "../../src/assets/images/fabric_pearl_lace.jpg";
@@ -6,8 +7,8 @@ import * as T from "three";
 
 const shades = {Ink:"#302b3d", Ivory:"#ede1ce", Plum:"#715574", Sage:"#94a890", Navy:"#414267", Mocha:"#806151"};
 const runway:Record<string,string>={Sylvia:"Ink",Sylvia_bodysuit_pants:"Ink",Sylvia_bodysuit_skirt:"Plum",Sylvia_casual_short:"Navy",Sylvia_casual_skirt:"Ivory",Sylvia_casual:"Ink",Sylvia_comfy:"Sage",Sylvia_dress_jacket:"Ink",Sylvia_hoodie:"Plum"};
-const colors = {Espresso:"#583931",Raven:"#292534",Honey:"#d89f62",Rose:"#de93aa",Lilac:"#a790de",Silver:"#adbbd6"};
-const settings = {placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Original",cut:"Original",frames:"Original"};
+const colors = {Black:"#131217",Midnight:"#202134",Espresso:"#583931",Raven:"#292534",Honey:"#d89f62",Rose:"#de93aa",Lilac:"#a790de",Silver:"#adbbd6"};
+const settings = {makeup:"Original",iris:"Original",brow:"Original",liner:"Original",lips:"Original",placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Original",cut:"Original",frames:"Original"};
 const storageKey="sylvia.appearance.v1";
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey)??"{}");
@@ -177,6 +178,7 @@ function setup(root:T.Object3D,model:string){
   const mat:any=Array.isArray(body.material)?body.material[0]:body.material;
   const original=mat.map,shade=mat.shadeMultiplyTexture;
   const paintHair=hairPainter(hairs);
+  const paintFace=facePainter(root);
   const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
   let activeMask:T.Texture,active:T.Texture,removeFrames:()=>void,prevBase="",prevFrames="";
   function update(base:string,source:string){
@@ -201,6 +203,7 @@ function setup(root:T.Object3D,model:string){
     }
     hair.geometry=settings.cut==="Bob"&&short?short:long;
     paintHair(settings.hair);
+    paintFace(settings);
     if(prevFrames!==settings.frames){
       removeFrames?.();removeFrames=null;
       frames.forEach(m=>m.visible=settings.frames==="Original");
@@ -255,6 +258,13 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
             preview.dataset.dye=dye;
             preview.replaceChildren(previewCanvas(key,text,dye));
           }
+        }else if(key in faceColors){
+          const tint=faceColors[key][text];
+          const art=key==="iris"?'<circle cx="40" cy="28" r="20"/><circle cx="40" cy="28" r="9" fill="#181420"/><circle cx="47" cy="19" r="4" fill="white"/>':
+            key==="brow"?'<path d="M8 34Q34 8 68 23L73 32Q39 19 8 34"/>':
+            key==="liner"?'<path d="M6 18L18 23Q43 11 71 37Q40 21 17 32Z"/>':
+            '<path d="M7 28Q24 12 40 20Q55 12 73 28Q42 56 7 28"/><path d="M10 28Q40 32 70 28" stroke="#371529" fill="none"/>';
+          preview.innerHTML=tint?'<svg viewBox="0 0 80 56" fill="'+tint+'">'+art+'</svg>':"↺";
         }else if(key==="hair"||key==="base"){
           const color=key==="hair"?colors[text]:shades[shade];
           preview.style.setProperty("--tint",color??(key==="hair"?"#eedfd0":"#767482"));
@@ -293,6 +303,11 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   field("tattoo","Tattoo",["Original",...layerOptions.tattoo]);
   field("placement","Tattoo placement",placements);
   field("stock","Stockings",["Original",...layerOptions.stock]);
+  field("makeup","Makeup",["Original",...Object.keys(faceColors.makeup)]);
+  field("iris","Eye color",["Original",...Object.keys(faceColors.iris)]);
+  field("brow","Eyebrows",["Original",...Object.keys(faceColors.brow)]);
+  field("liner","Eyeliner & lashes",["Original",...Object.keys(faceColors.liner)]);
+  field("lips","Lip color",["Original",...Object.keys(faceColors.lips)]);
   field("hair","Hair color",["Original",...Object.keys(colors)]);
   if(state.short)field("cut","Hair length",["Original","Bob"]);
   field("frames","Glasses",["Original","None","Gold round","Cat eye"]);
@@ -315,4 +330,5 @@ function placementIcon(name:string){
   const [x,y]=({Waist:[40,28],Collarbone:[44,13],Hip:[47,32],Thigh:[45,43],Forearm:[21,25],Back:[40,19]})[name];
   return '<svg viewBox="0 0 80 56"><path fill="#808899" d="M36 4h8v5l10 3 11 20-4 2-10-15-3 9 4 10-2 15h-8l-2-14-2 14h-8l-2-15 4-10-3-9-10 15-4-2 11-20 10-3Z"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="#f5dcc1" stroke="#151822"/></svg>';
 }
+
 

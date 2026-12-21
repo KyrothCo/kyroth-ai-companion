@@ -437,6 +437,7 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
     "#define SYL_MATCAP 1",
     /_HAIR(?:_|\b)/i.test(mtoonMaterial.name) ? "#define SYL_FIBER 1" : "",
     /_(Face|Body)_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_PORCELAIN 1" : "",
+    /_CLOTH/i.test(mtoonMaterial.name) ? "#define SYL_CLOTH 1" : "",
     face ? "#define SYL_FACE_SDF 1" : "",
     glitter ? "#define SYL_GLITTER 1" : "",
     options.matcap2Map ? "#define SYL_MATCAP2 1" : "",
@@ -459,10 +460,21 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
       shader.uniforms.sylHeadY = { value: mtoonMaterial.userData.sylToon.headY ?? 1.689 };
       shader.vertexShader = shader.vertexShader.replace(/void main\s*\(\s*\)\s*\{/, `
         varying vec3 sylHead;
+        #ifdef SYL_PORCELAIN
+          attribute float jawBlend;
+          varying float vJawBlend;
+        #endif
         uniform float sylHeadY;
         void main() {
+          #ifdef SYL_PORCELAIN
+            vJawBlend = jawBlend;
+          #endif
           sylHead = position - vec3(0.0, sylHeadY, 0.0);`);
       shader.fragmentShader = "varying vec3 sylHead;\n" + shader.fragmentShader;
+      if (defines.includes("SYL_PORCELAIN")) {
+        shader.uniforms.sylCheekTint = mtoonMaterial.userData.cheekTint ?? { value: 0 };
+        shader.fragmentShader = "uniform float sylCheekTint;\nvarying float vJawBlend;\n" + shader.fragmentShader;
+      }
     }
     if (defines) {
       shader.fragmentShader = `${defines}\n${shader.fragmentShader}`;

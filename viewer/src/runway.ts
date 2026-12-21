@@ -35,7 +35,7 @@ export function runway(root:T.Object3D,file:string){
   let source=body;
   function surface(){
   const {position,normal,skinWeight,skinIndex}=source.geometry.attributes;
-  const indices=source.geometry.index!.array;
+  const indices=source.geometry.index!.array.subarray(0,source.geometry.userData.outerIndices);
   const vertices:Vertex[]=Array.from({length:position.count},(_,i)=>{
     const w=new Map<number,number>();
     for(let j=0;j<4;j++)if(skinWeight.getComponent(i,j)>0)w.set(skinIndex.getComponent(i,j),skinWeight.getComponent(i,j));
@@ -67,7 +67,7 @@ export function runway(root:T.Object3D,file:string){
       g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));
       g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
       g.setIndex(ix);g.computeVertexNormals();
-      lineGarment(g,.005);
+      lineGarment(g,.0025);
       const mesh=new T.SkinnedMesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
       weave(mesh.material,name);
       mesh.name=runwayNames[model]+' / '+name;

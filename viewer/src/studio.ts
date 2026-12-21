@@ -14,7 +14,7 @@ import type { MaterialParams, TextureManifest } from "./applyTextures.ts";
 import { createHairOutlinePlugin } from "./hairOutline.ts";
 import type { HairOutlineOptions } from "./hairOutline.ts";
 import { buildSpeechTimeline, speechSegmentAtChar, speechVisemeAt, VISEME_NAMES } from "./speech.ts";
-import { CUSTOM_EXPRESSIONS, TALK_EXPRESSION, customExpressionKey } from "./expressions.ts";
+import { FACE_ANGLES, blinkMix, protectsLids, CHEEK_TINT, CUSTOM_EXPRESSIONS, TALK_EXPRESSION, customExpressionKey } from "./expressions.ts";
 import type { SylToonConfig } from "./syltoon/syltoonConfig.ts";
 import defaultSylToonConfig from "../../syltoon.json";
 import {
@@ -191,6 +191,7 @@ export async function createStudio(options: StudioOptions) {
   let blinkTimer = 0;
   let blinkWait = 1.4 + Math.random() * 2.2;
   let blinkWeight = 0;
+  const authoredBlinks = new WeakSet<THREE.AnimationClip>();
   const BLINK_CLOSE = 0.055;
   const BLINK_HOLD = 0.025;
   const BLINK_OPEN = 0.085;
@@ -208,12 +209,13 @@ export async function createStudio(options: StudioOptions) {
   function applyBlinkWeight(weight: number) {
     if (!hasBlink || weight === blinkWeight) return;
     blinkWeight = weight;
-    em.setValue("blink", weight);
+
   }
 
   function stepBlink(delta: number) {
     if (!hasBlink) return;
-    if (!autoBlink && blinkPhase === "wait") {
+    const animated = currentAction && authoredBlinks.has(currentAction.getClip());
+    if (blinkPhase === "wait" && (!autoBlink || animated || [...customHeld].some(([name,w])=>w>0 && protectsLids(name)))) {
       applyBlinkWeight(0);
       return;
     }
@@ -300,17 +302,25 @@ export async function createStudio(options: StudioOptions) {
     }
   }
 
+  const head = vrm.humanoid.getNormalizedBoneNode("head");
+  const baseHead = new THREE.Quaternion(), offset = new THREE.Quaternion();
+  const angles = new THREE.Euler();
+  const cheekTint = { value: 0 };
   const morphMeshes: { mesh: THREE.Mesh; dict: Record<string, number> }[] = [];
   vrm.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (mesh.isMesh && mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
       morphMeshes.push({ mesh, dict: mesh.morphTargetDictionary });
+      for (const mat of [mesh.material].flat()) {
+        if (/_Face_00_SKIN/.test(mat.name)) mat.userData.cheekTint = cheekTint;
+      }
     }
   });
   const customHeld = new Map<string, number>();
   const customWeights = new Map<string, number>();
   const customTimers = new Map<string, ReturnType<typeof setTimeout>>();
   let talkWeight = 0;
+  let eyeRoom = 1, mouthRoom = 1, poseScale = 1;
 
   function registerCustomExpression(name: string, recipe: Record<string, number>) {
     const expression = new VRMExpression(name);
@@ -318,14 +328,20 @@ export async function createStudio(options: StudioOptions) {
       for (const [morph, weight] of Object.entries(recipe)) {
         const index = dict[morph];
         if (index == null) continue;
-        expression.addBind(new VRMExpressionMorphTargetBind({ primitives: [mesh], index, weight }));
+        const bind = new VRMExpressionMorphTargetBind({ primitives: [mesh], index, weight });
+        const eye = morph.startsWith("Fcl_EYE_");
+        const mouth = /^Fcl_(MTH|HA)_/.test(morph);
+        expression.addBind({
+          applyWeight: value => bind.applyWeight(value * poseScale * (eye ? eyeRoom : mouth ? mouthRoom : 1)),
+          clearAppliedWeight: () => bind.clearAppliedWeight(),
+        });
       }
     }
     em.registerExpression(expression);
   }
 
   for (const [name, recipe] of Object.entries(CUSTOM_EXPRESSIONS)) {
-    registerCustomExpression(name, recipe);
+    registerCustomExpression(name === "relaxed" ? "_relaxed" : name, recipe);
   }
   registerCustomExpression("_talkBase", TALK_EXPRESSION);
 
@@ -364,7 +380,7 @@ export async function createStudio(options: StudioOptions) {
       const prev = customWeights.get(name) ?? 0;
       let next = prev + (target - prev) * k;
       if (Math.abs(next - target) < 0.002) next = target;
-      if (next !== prev) em.setValue(name, next);
+      if (next !== prev) em.setValue(name === "relaxed" ? "_relaxed" : name, next);
       if (next === 0) customWeights.delete(name);
       else customWeights.set(name, next);
     }
@@ -407,6 +423,7 @@ export async function createStudio(options: StudioOptions) {
     const vrmAnimation = animGltf.userData.vrmAnimations?.[0];
     if (!vrmAnimation) throw new Error(`No VRMA in ${fileOrUrl}`);
     const clip = createVRMAnimationClip(vrmAnimation, vrm);
+    if (clip.tracks.some(track => /blink(Left|Right)?\.weight$/i.test(track.name))) authoredBlinks.add(clip);
     const action = mixer.clipAction(clip);
     action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     action.clampWhenFinished = !loop;
@@ -738,12 +755,50 @@ export async function createStudio(options: StudioOptions) {
       }
       if (!paused) {
         mixer.update(delta);
-        stepBlink(delta);
       }
+      if (!paused || blinkPhase === "blink") stepBlink(delta);
       stepTurn(delta);
       stepSpeech(delta);
       stepCustomExpressions(delta);
-      vrm.update(delta);
+      // Reserve eyelid and mouth movement for blinking and speech during crossfades.
+
+      mouthRoom = Math.max(0, 1 - mouthNames.reduce((sum, key) => sum + (mouthWeights[key] ?? 0), 0));
+      let total = talkWeight;
+      let tint = 0, held = 0;
+      angles.set(0,0,0);
+      for (const [name, weight] of customWeights) {
+        total += weight;
+        const [pitch,turn,tilt] = FACE_ANGLES[name];
+        angles.x += pitch * weight;
+        angles.y += turn * weight;
+        angles.z += tilt * weight;
+        if (protectsLids(name)) held += weight;
+        tint += (CHEEK_TINT[name] ?? 0) * weight;
+      }
+      cheekTint.value = tint / Math.max(1, total);
+      poseScale = 1 / Math.max(1, total);
+      const both = em.getValue("blink") ?? 0;
+      const left = em.getValue("blinkLeft") ?? 0;
+      const right = em.getValue("blinkRight") ?? 0;
+      const mix = blinkMix(blinkWeight,both,left,right,held * poseScale);
+      eyeRoom = mix.room;
+      const rad = THREE.MathUtils.DEG2RAD * poseScale;
+      if (head) {
+        baseHead.copy(head.quaternion);
+        head.quaternion.multiply(offset.setFromEuler(angles.set(angles.x*rad,angles.y*rad,angles.z*rad)));
+      }
+      em.setValue("blink",mix.both);
+      em.setValue("blinkLeft",mix.left);
+      em.setValue("blinkRight",mix.right);
+      try {
+        vrm.update(delta);
+      } finally {
+        // Keep the mixer pose intact for paused frames and clip transitions.
+        if (head) head.quaternion.copy(baseHead);
+        em.setValue("blink",both);
+        em.setValue("blinkLeft",left);
+        em.setValue("blinkRight",right);
+      }
     },
     dispose() {
       stopActiveTurn("stopped");

@@ -391,6 +391,10 @@ body,
   white-space: nowrap;
 }
 
+.look-actions {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .field-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1244,3 +1248,13 @@ button:disabled {
 .fabric-tone { background:linear-gradient(125deg,#0002,#fff2 36%,#0002 61%,transparent),var(--tint); }
 .hair-tone { background:linear-gradient(165deg,#0003,#fff4 36%,transparent 56%,#0004),repeating-linear-gradient(105deg,#fff1 0 1px,transparent 1px 4px),var(--tint); }
 .style-preview canvas { width:100%; height:100%; border-radius:5px; background:#4c4e5c; }
+
+#backdrops {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#backdrops button {color:inherit;background:#282b33;border:1px solid transparent;border-radius:9px;padding:4px 4px 6px;cursor:pointer;font:inherit;font-size:12px}
+#backdrops span {display:block;height:32px;border-radius:5px;margin-bottom:4px}
+.bg-clear {background:repeating-conic-gradient(#444752 0 25%,#31343e 0 50%) 0 0/18px 18px}
+#backdrops button[aria-pressed=true],.backdrop-tools .bg-active {outline:2px solid #9eafff;outline-offset:-2px}
+.backdrop-tools {display:flex;align-items:stretch;gap:7px;margin-top:10px}
+.backdrop-tools .btn-secondary {flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;cursor:pointer}
+#bg-tint {width:24px;height:24px;border:0;padding:0;background:none;cursor:pointer}
+#bg-note:empty {display:none}

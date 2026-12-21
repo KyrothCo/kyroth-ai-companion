@@ -100,6 +100,17 @@
               </div>
             </section>
 
+            <section class="panel-card" aria-label="Background">
+              <div class="card-head"><h2>Background</h2></div>
+              <div id="backdrops"></div>
+              <div class="backdrop-tools">
+                <label class="btn-secondary">Color <input type="color" id="bg-tint" value="#465271" /></label>
+                <button class="btn-secondary" id="bg-open" type="button">Image…</button>
+                <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden />
+                <button class="btn-secondary" id="bg-png" type="button">Save PNG</button>
+              </div>
+              <p class="field-note" id="bg-note" role="status"></p>
+            </section>
             <section class="panel-card">
               <div class="card-head">
                 <h2>Animation</h2>
@@ -157,9 +168,14 @@
                   <option value="">—</option>
                 </select>
               </label>
-              <div class="btn-grid-4">
+              <label class="field">
+                <span>Name</span>
+                <input id="look-name" type="text" maxlength="48" placeholder="Look name" />
+              </label>
+              <div class="btn-grid-4 look-actions">
                 <button type="button" id="look-save" class="btn-secondary">Save</button>
-                <button type="button" id="look-delete" class="btn-secondary">Delete</button>
+                <button type="button" id="look-update" class="btn-secondary" disabled>Update</button>
+                <button type="button" id="look-delete" class="btn-secondary" disabled>Delete</button>
                 <button type="button" id="look-export" class="btn-secondary">Export</button>
                 <button type="button" id="look-import" class="btn-secondary">Import</button>
                 <input type="file" id="look-file" accept="application/json" hidden />

@@ -56,3 +56,41 @@ test('a texture cut across a continuous panel has a full-depth skinned wall',()=
   assert.ok(span.z>=.006&&span.x<.005&&span.y>.99);
   assert.equal(wall.attributes.position.count,wall.attributes.skinIndex.count);
 });
+test('lining tapers at tight opposing folds and cannot be applied twice',()=>{
+  const g=new T.PlaneGeometry(.001,1);
+  const {normal:n,position:p}=g.attributes;
+  for(let i=0;i<p.count;i++)n.setXYZ(i,p.getX(i)<0?1:-1,0,0);
+  lineGarment(g,.003);
+  assert.ok(g.attributes.position.getX(0)<g.attributes.position.getX(1));
+  assert.ok(g.attributes.position.getX(0)>p.getX(0));
+  lineGarment(g,.003);
+  assert.equal(g.attributes.position.count,8);
+  assert.equal(g.userData.outerIndices,6);
+});
+
+test('UV seam midpoints coincide even when the shading normals differ',()=>{
+  const g=swatch().toNonIndexed();
+  g.setIndex([0,1,2,3,4,5]);
+  const n=g.attributes.normal;
+  n.setXYZ(1,.5,0,.866);
+  n.setXYZ(2,-.5,0,.866);
+  const r=refine(g,.55,true);
+  const p=r.attributes.position;
+  const mid=(index)=>new T.Vector3().fromBufferAttribute(p,r.index.getX(index));
+  // PlaneGeometry shares the second edge of its first face with the
+  // closing edge of the second face.
+  assert.ok(mid(5).distanceTo(mid(14))<1e-7);
+  assert.notEqual(r.index.getX(5),r.index.getX(14));
+});
+
+test('lining keeps the orientation of long narrow triangles',()=>{
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.1,0,0,.05,.0004,0],3));
+  g.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,-.6,.8],3));
+  g.setIndex([0,1,2]);
+  lineGarment(g,.003);
+  for(const d of [0,3]){
+    const t=new T.Triangle().setFromAttributeAndIndices(g.attributes.position,d,d+1,d+2);
+    assert.ok(t.getNormal(new T.Vector3()).z>.79);
+  }
+});
