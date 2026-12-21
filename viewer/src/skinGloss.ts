@@ -10,7 +10,13 @@ const MARK = "col += rimMix * rim;";
 const GLOSS = `
   float stocking = 0.0;
   #ifdef USE_MAP
-    stocking = texture2D(uStockingMask, mapUv).r;
+    vec3 layers = texture2D(uStockingMask, mapUv).rgb;
+    stocking = layers.r;
+    if (uLiveLayers > 0.5) {
+      col = mix(col, diffuseColor.rgb, 0.61 * layers.g);
+      float sheen = pow(saturate(dot(normalize(normal), normalize(viewDir + vec3(0.28,0.18,0.0)))), 12.0);
+      col += vec3(0.014, 0.013, 0.018) * sheen * layers.b;
+    }
   #endif
   float bare = 1.0 - stocking;
   col += rimMix * rim * mix(1.0, bare, step(0.5, uSkinGloss));
@@ -21,7 +27,11 @@ const GLOSS = `
     float fres = pow(1.0 - ndv, 3.0);
     vec3 specL = normalize(vec3(0.22, 0.72, 1.0));
     float spec = pow(saturate(dot(n, normalize(specL + v))), 56.0);
+    #ifdef SYL_PORCELAIN
+    col += (vec3(0.035,0.021,0.023)*fres + vec3(0.048,0.041,0.036)*spec)*bare;
+    #else
     col += (vec3(1.0, 0.62, 0.58) * fres * 0.34 + vec3(1.0, 0.94, 0.9) * spec * 0.62) * bare;
+    #endif
   }
 `;
 
@@ -61,9 +71,26 @@ function loadMask(textureBaseUrl) {
   return maskPromise;
 }
 
-function apply(mat, mask) {
-  if (mat.userData.skinGloss) return;
+const liveMasks=new WeakMap<THREE.Material,THREE.Texture>();
+export function setLayerMask(mat,texture:THREE.Texture|null){
+  if(texture)liveMasks.set(mat,texture);else liveMasks.delete(mat);
+  const uniform=mat.uniforms?.uStockingMask;
+  if(mat.uniforms?.uLiveLayers)mat.uniforms.uLiveLayers.value=texture?1:0;
+  if(uniform&&mat.userData.skinGloss)uniform.value=texture??mat.userData.skinGloss.originalMask;
+}
+
+function apply(mat, mask, enabled=true) {
+  const current=mat.userData.skinGloss;
+  if (current) {
+    current.enabled=enabled;
+    current.originalMask=mask;
+    if(mat.uniforms?.uSkinGloss)mat.uniforms.uSkinGloss.value=Number(enabled);
+    if(mat.uniforms?.uStockingMask)mat.uniforms.uStockingMask.value=liveMasks.get(mat)??mask;
+    return;
+  }
   const saved = {
+    enabled,
+    originalMask: mask,
     onBeforeCompile: mat.onBeforeCompile,
     customProgramCacheKey: mat.customProgramCacheKey,
   };
@@ -71,11 +98,12 @@ function apply(mat, mask) {
   mat.customProgramCacheKey = () => `${saved.customProgramCacheKey.call(mat)}|skinGloss`;
   mat.onBeforeCompile = (shader, renderer) => {
     saved.onBeforeCompile.call(mat, shader, renderer);
-    shader.uniforms.uSkinGloss = { value: 1 };
-    shader.uniforms.uStockingMask = { value: mask };
+    shader.uniforms.uSkinGloss = { value: Number(saved.enabled) };
+    shader.uniforms.uLiveLayers = { value: liveMasks.has(mat)?1:0 };
+    shader.uniforms.uStockingMask = { value: liveMasks.get(mat) ?? saved.originalMask };
     shader.fragmentShader = shader.fragmentShader.replace(
       "uniform float parametricRimLiftFactor;",
-      "uniform float parametricRimLiftFactor;\nuniform float uSkinGloss;\nuniform sampler2D uStockingMask;"
+      "uniform float parametricRimLiftFactor;\nuniform float uSkinGloss;\nuniform float uLiveLayers;\nuniform sampler2D uStockingMask;"
     );
     shader.fragmentShader = shader.fragmentShader.replace(MARK, GLOSS);
   };
@@ -99,8 +127,9 @@ export async function setSkinGloss(root, enabled, textureBaseUrl = "/textures/")
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const mat of mats) {
       if (!isSkin(mat)) continue;
-      if (enabled) apply(mat, isBody(mat) ? mask : blackMask);
-      else clear(mat);
+      // Garment lighting is independent of the skin gloss switch.
+      if (isBody(mat)) apply(mat, mask ?? blackMask, enabled);
+      else apply(mat, blackMask, enabled);
     }
   });
 }

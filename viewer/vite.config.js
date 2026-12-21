@@ -20,7 +20,7 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
     hmr: process.env.DISABLE_HMR !== "true",
-    watch: process.env.DISABLE_HMR === "true" ? null : {},
+    watch: process.env.DISABLE_HMR === "true" ? null : { ignored: ["**/out/**"] },
     fs: {
       allow: [repoRoot],
       deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/_ref/**"],
@@ -138,6 +138,8 @@ function attachAssetMiddleware(middlewares) {
     }
     if (raw.endsWith(".vrm") || raw.endsWith(".vrma")) {
       res.setHeader("Content-Type", "model/gltf-binary");
+    } else if (raw.endsWith(".webp")) {
+      res.setHeader("Content-Type", "image/webp");
     } else if (raw.endsWith(".png")) {
       res.setHeader("Content-Type", "image/png");
     } else if (raw.endsWith(".jpg") || raw.endsWith(".jpeg")) {

@@ -761,7 +761,60 @@ export const SYL_COL = `vec3 sylN = normalize(normal);
   col *= sylLitBrightness;
   if (sylLightBoundEnabled > 0.5) {
     col = sylBoundLight(col, sylBase, sylLightBoundMin, sylLightBoundMax, sylLightBoundKnee);
-  }`;
+  }
+
+  #if defined(SYL_PORCELAIN) || defined(SYL_FIBER)
+    // Preserve the painted albedo and keep light response below white clipping.
+    vec3 key = clamp(sylResponse, vec3(0.32), vec3(1.18));
+    vec3 softN = normalize(mix(nonPerturbedNormal, sylN, 0.26));
+    float facing = saturate(dot(softN, sylV));
+    float edge = pow(1.0 - facing, 3.0);
+    float nl = dot(softN, sylL);
+    float lightMask = smoothstep(-0.28, 0.50, nl) * sylShadow;
+    #ifdef SYL_PORCELAIN
+      vec3 warm = mix(vec3(0.81,0.61,0.65), vec3(1.0,0.985,0.98), lightMask);
+      vec3 velvet = sylBase * key * warm * (0.89 + 0.11 * facing);
+      velvet += sylBase * vec3(0.08,0.026,0.015) * edge;
+      // Gently lift midtones while retaining painted blush and lip detail.
+      float complexion = smoothstep(0.23,0.65,sylBaseLuma);
+      float fringe = smoothstep(0.065,0.116,sylHead.y);
+      vec3 milk = vec3(1.0,0.91,0.85) * key;
+      velvet = mix(velvet, milk, complexion * (0.14+0.22*lightMask));
+      velvet *= mix(vec3(1.0),vec3(0.76,0.64,0.66),fringe);
+      // Compress the red baked into the neck shadow without washing out the lips.
+      float throat = smoothstep(-0.135,-0.06,sylHead.y)*(1.0-smoothstep(-0.01,0.012,sylHead.y));
+      float blush = smoothstep(0.18,0.54,sylBase.r-sylBase.g);
+      velvet = mix(velvet, vec3(0.58,0.375,0.32)*key, 0.64*throat*blush);
+      col = mix(col, velvet, 0.87);
+    #else
+      // Hair cards run along V. Project the half vector along the strand
+      // to get a broad silk reflection and a thinner broken secondary lobe.
+      vec3 along = normalize(cross(softN, sylTangentView(softN, uv)));
+      float fiber = sin(uv.x*314.16 + 2.0*sin(uv.y*12.0));
+      float fade = 1.0 - smoothstep(0.003,0.015,fwidth(uv.x));
+      float tilt = dot(along, sylH) + 0.034*fiber*fade;
+      float halo = exp(-10.0*tilt*tilt);
+      float glint = exp(-145.0*tilt*tilt)*(0.78+0.22*fiber*fade);
+      // A curved reflection across adjacent locks, interrupted by fine strands.
+      float pale = smoothstep(0.25,0.8,sylBaseLuma);
+      float side = smoothstep(0.04,0.126,abs(sylHead.x));
+      float band = sylHead.y - 0.122 + 0.032*side - 0.017*sylH.y
+                 + 0.006*softN.x + 0.0025*fiber*fade;
+      float width = 0.010 + 0.003*fiber*fade + fwidth(band);
+      float ribbon = exp(-pow(abs(band)/width,2.0));
+      float sheen = exp(-850.0*band*band);
+      float visibility = mix(0.23,1.0,lightMask)*smoothstep(0.0,0.55,facing);
+      float reflected = (0.048*halo+0.085*glint+0.10*sheen+
+        (0.16+0.44*pale)*ribbon*(0.79+0.21*fiber*fade))*visibility;
+      float volume = smoothstep(-0.12,0.76,nl) * (0.42+0.58*facing);
+      vec3 tone = mix(vec3(0.30,0.245,0.27),vec3(0.91,0.84,0.72),volume);
+      float linework = 1.0 - fade*(0.04+0.046*fiber+0.085*pow(abs(fiber),10.0));
+      vec3 dye = sylBase * key * tone * linework;
+      col = mix(col,dye,0.91);
+      col += (vec3(0.46,0.435,0.39)+0.54*sylBase)*reflected*key;
+      col += vec3(0.061,0.068,0.085)*edge*key;
+    #endif
+  #endif`;
 
 export const SYL_RIM = "vec3 rim = vec3(0.0);";
 

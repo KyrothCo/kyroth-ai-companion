@@ -99,11 +99,6 @@ export function mountDebugHandle({ studio }: { studio: Studio }) {
         vignette: (document.getElementById("ascii-vignette") as HTMLInputElement | null)?.checked,
       };
     },
-    look(name?: string) {
-      const el = document.getElementById("grade-look") as HTMLSelectElement | null;
-      if (name) this.setControl("grade-look", name);
-      return el?.value ?? null;
-    },
     camera(name?: string) {
       const el = document.getElementById("camera-preset") as HTMLSelectElement | null;
       if (name) this.setControl("camera-preset", name);
@@ -174,11 +169,6 @@ export function mountDebugHandle({ studio }: { studio: Studio }) {
     stopSpeaking() {
       (document.getElementById("speech-stop") as HTMLElement | null)?.click();
       return { speaking: studio.speaking, mouth: studio.mouthWeights };
-    },
-    wuwa(on?: boolean) {
-      const el = document.getElementById("wuwa-mode") as HTMLInputElement | null;
-      if (el && on != null) this.setControl("wuwa-mode", Boolean(on));
-      return { enabled: el?.checked };
     },
     light(patch: Record<string, any> = {}) {
       if (patch.rig != null) this.setControl("light-rig", patch.rig);

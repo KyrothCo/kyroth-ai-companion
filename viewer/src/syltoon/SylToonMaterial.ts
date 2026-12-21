@@ -1,5 +1,5 @@
 import { Color, Vector2, Vector3, Vector4 } from "three";
-import type { Material, Object3D, Texture } from "three";
+import type { SkinnedMesh, Material, Object3D, Texture } from "three";
 import { resolveSylToonValues } from "./syltoonConfig.ts";
 import type { SylToonConfig } from "./syltoonConfig.ts";
 import { SYL_COL, SYL_EMISSION, SYL_FUNCS, SYL_MATCAP, SYL_RIM, SYL_UNIFORMS } from "./syltoon.glsl.ts";
@@ -435,6 +435,8 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   const { uniforms, face, glitter, specMap } = buildUniforms(mtoonMaterial, options);
   const defines = [
     "#define SYL_MATCAP 1",
+    /_HAIR(?:_|\b)/i.test(mtoonMaterial.name) ? "#define SYL_FIBER 1" : "",
+    /_(Face|Body)_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_PORCELAIN 1" : "",
     face ? "#define SYL_FACE_SDF 1" : "",
     glitter ? "#define SYL_GLITTER 1" : "",
     options.matcap2Map ? "#define SYL_MATCAP2 1" : "",
@@ -452,6 +454,16 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   mtoonMaterial.onBeforeCompile = (shader, renderer) => {
     saved.onBeforeCompile.call(mtoonMaterial, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    if (defines.includes("SYL_FIBER") || defines.includes("SYL_PORCELAIN")) {
+      // Bind-space coordinates keep the highlight attached as the head turns.
+      shader.uniforms.sylHeadY = { value: mtoonMaterial.userData.sylToon.headY ?? 1.689 };
+      shader.vertexShader = shader.vertexShader.replace(/void main\s*\(\s*\)\s*\{/, `
+        varying vec3 sylHead;
+        uniform float sylHeadY;
+        void main() {
+          sylHead = position - vec3(0.0, sylHeadY, 0.0);`);
+      shader.fragmentShader = "varying vec3 sylHead;\n" + shader.fragmentShader;
+    }
     if (defines) {
       shader.fragmentShader = `${defines}\n${shader.fragmentShader}`;
       shader.vertexShader = `${defines}\n${shader.vertexShader}`;
@@ -547,6 +559,11 @@ export function applySylToon(root: Object3D, options?: SylToonOptions) {
         ...resolveSylToonValues(config, { preset, materialName: mat?.name }),
       };
       createSylToonMaterial(mat, { ...resolved, values });
+      const rig = (obj as SkinnedMesh).skeleton;
+      const head = rig?.bones.findIndex(b => b.name === "J_Bip_C_Head");
+      if (head >= 0 && mat.userData.sylToon) {
+        mat.userData.sylToon.headY = rig.boneInverses[head].clone().invert().elements[13];
+      }
     }
   });
   if (shared.outline) applySylToonOutline(root, shared.outline);

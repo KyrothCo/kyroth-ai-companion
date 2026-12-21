@@ -1,4 +1,10 @@
+import {syncHems} from "./hem.ts";
+import {finishModel,hdPath} from "./finishModel.ts";
+import { loadFabrics, weave } from "./fabricDetail.ts";
+import { styleControls } from "./appearance.ts";
+import { runway, runwayNames } from "./runway.ts";
 import * as THREE from "three";
+import { syncTailoring } from "./tailoring.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -14,12 +20,9 @@ import { SharpenPass } from "./post/SharpenPass.ts";
 import { HalftonePass } from "./post/HalftonePass.ts";
 import { PalettePass } from "./post/PalettePass.ts";
 import { GlyphPass, GLYPH_LOOKS, GLYPH_PALETTES, GLYPH_CHARSETS } from "./glyph/GlyphPass.ts";
-import { applyWuwa } from "./wuwa/WuwaMaterial.ts";
-// WuWa port credit: ZaneAtega/Three-js-Anime-Shader (see WuwaMaterial.js header).
 import { loadHostConfig } from "./host.ts";
 import { setSkinGloss } from "./skinGloss.ts";
-import { applySylToon, applySylToonPreset, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
-import { listSylToonPresets } from "./syltoon/syltoonConfig.ts";
+import { applySylToon, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
 import { mountShaderPanel } from "./syltoon/mountShaderPanel.ts";
 import { setOutlineHull } from "./syltoon/outlineHull.ts";
 import { createAbView } from "./syltoon/abView.ts";
@@ -87,9 +90,8 @@ function snapshotSettings() {
     rimEl: Math.round(lightAngles.rim.el),
     secondLight: secondLightEl?.checked ?? true,
     backLight: backLightEl?.checked ?? false,
-    look: gradeLookEl?.value ?? "anime",
-    saturation: Number(gradeSaturationEl?.value ?? 1.15),
-    contrast: Number(gradeContrastEl?.value ?? 1.05),
+    saturation: Number(gradeSaturationEl?.value ?? 1),
+    contrast: Number(gradeContrastEl?.value ?? 1),
     sharpen: Number(sharpenEl?.value ?? 0.25),
     glyph: {
       enabled: glyphModeEl?.checked ?? false,
@@ -104,12 +106,6 @@ function snapshotSettings() {
       c1: glyphC1El?.value ?? "#3a1c8f",
       c2: glyphC2El?.value ?? "#ff5fd2",
       c3: glyphC3El?.value ?? "#fff3b0",
-    },
-    wuwa: {
-      enabled: wuwaEl?.checked ?? false,
-      rim: wuwaRimEl?.value ?? "screen",
-      saturation: Number(wuwaSaturationEl?.value ?? 1),
-      exposure: Number(wuwaExposureEl?.value ?? 0.5),
     },
     camera: cameraPresetEl?.value ?? "full",
     eyeBlink: eyeBlinkEl?.checked ?? true,
@@ -204,26 +200,6 @@ function applySettings(saved: Record<string, any> = {}, { immediate = false }: {
     glyphLookEl.dispatchEvent(new Event("change"));
   }
 
-  const wuwa = saved.wuwa ?? {};
-  if (wuwaRimEl && wuwa.rim != null) {
-    wuwaRimEl.value = String(wuwa.rim);
-    wuwaRimEl.dispatchEvent(new Event("change"));
-  }
-  if (wuwaSaturationEl && wuwa.saturation != null) {
-    wuwaSaturationEl.value = String(wuwa.saturation);
-    wuwaSaturationValueEl.textContent = Number(wuwaSaturationEl.value).toFixed(2);
-    wuwaSaturationEl.dispatchEvent(new Event("input"));
-  }
-  if (wuwaExposureEl && wuwa.exposure != null) {
-    wuwaExposureEl.value = String(wuwa.exposure);
-    wuwaExposureValueEl.textContent = Number(wuwaExposureEl.value).toFixed(2);
-    wuwaExposureEl.dispatchEvent(new Event("input"));
-  }
-  if (wuwaEl && wuwa.enabled != null) {
-    wuwaEl.checked = wuwa.enabled;
-    wuwaEl.dispatchEvent(new Event("change"));
-  }
-
   if (halftoneModeEl && saved.halftone != null) halftoneModeEl.checked = saved.halftone;
   if (paletteModeEl && saved.palette != null) paletteModeEl.checked = saved.palette;
   if (halftoneCellEl && saved.halftoneCell != null) {
@@ -278,10 +254,6 @@ function applySettings(saved: Record<string, any> = {}, { immediate = false }: {
     animSpeedEl.value = String(saved.animSpeed);
     animSpeedValueEl.textContent = Number(animSpeedEl.value).toFixed(2);
     animSpeedEl.dispatchEvent(new Event("input"));
-  }
-  if (gradeLookEl && saved.look) {
-    gradeLookEl.value = String(saved.look);
-    gradeLookEl.dispatchEvent(new Event("change"));
   }
   if (gradeSaturationEl && saved.saturation != null) {
     gradeSaturationEl.value = String(saved.saturation);
@@ -362,6 +334,7 @@ const outfitPresetSelectEl = byId<HTMLSelectElement>("outfit-preset-select");
 const outfitSlotsEl = byId("outfit-slots");
 const outfitTexturePiecesEl = byId("outfit-texture-pieces");
 const customTextureFiles = new Map<string, File[]>();
+const runwayState = new WeakMap<THREE.Object3D,()=>void>();
 const activeTextureSelections = new Map<string, string>();
 const initializedTextureKeys = new Set<string>();
 const textureFileUrls = new WeakMap<File, string>();
@@ -416,7 +389,6 @@ const gradeSaturationValueEl = byId("grade-saturation-value");
 const gradeContrastValueEl = byId("grade-contrast-value");
 const sharpenEl = byId("sharpen");
 const sharpenValueEl = byId("sharpen-value");
-const gradeLookEl = byId("grade-look");
 const autoExposureEl = byId("auto-exposure");
 const asciiDitherEl = byId("ascii-dither");
 const asciiCrtEl = byId("ascii-crt");
@@ -559,18 +531,10 @@ const shaderConfigToggle = byId("shader-config-toggle");
 const shaderConfigClose = byId("shader-config-close");
 const shaderControlsEl = byId("shader-controls");
 const shaderResetEl = byId("shader-reset");
-const shaderPresetEl = byId("shader-preset");
 const shaderExportEl = byId("shader-export");
 const shaderTargetEl = byId("shader-target");
 const outlineEl = byId("outline-hull");
 const syltoonEl = byId("syltoon");
-const wuwaEl = byId("wuwa-mode");
-const wuwaParamsEl = byId("wuwa-params");
-const wuwaRimEl = byId("wuwa-rim");
-const wuwaSaturationEl = byId("wuwa-saturation");
-const wuwaSaturationValueEl = byId("wuwa-saturation-value");
-const wuwaExposureEl = byId("wuwa-exposure");
-const wuwaExposureValueEl = byId("wuwa-exposure-value");
 const abEl = byId("ab-split");
 const contactEl = byId("contact-shading");
 const aaEl = byId("aa-select");
@@ -589,7 +553,6 @@ let sharpenPass = null;
 let halftonePass = null;
 let palettePass = null;
 let glyphPass = null;
-let wuwaHandle = null;
 const asciiState: { config: any; enabled: boolean; controls?: any } = { config: null, enabled: false };
 let abView = null;
 let shaderPanelListeners = null;
@@ -1165,8 +1128,8 @@ function buildComposer(samples = msaaSamples) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   gradePass = new ColorGradePass({
-    saturation: Number(gradeSaturationEl?.value ?? 1.12),
-    contrast: Number(gradeContrastEl?.value ?? 1.04),
+    saturation: Number(gradeSaturationEl?.value ?? 1),
+    contrast: Number(gradeContrastEl?.value ?? 1),
   });
   composer.addPass(gradePass);
   if (asciiState.config) {
@@ -1263,29 +1226,10 @@ lightAzimuthEl?.addEventListener("input", applyLightAim);
 lightElevationEl?.addEventListener("input", applyLightAim);
 
 syltoonEl?.addEventListener("change", () => {
-  if (syltoonEl.checked && wuwaHandle) {
-    if (wuwaEl) wuwaEl.checked = false;
-    setWuwa(false);
-  }
   applyShader();
-  if (syltoonEl.checked && shaderPanelMounted && studio) mountSylToonPanel(studio.vrm.scene);
+  if (shaderPanelMounted && studio) mountSylToonPanel(studio.vrm.scene);
 });
 
-wuwaEl?.addEventListener("change", () => {
-  setWuwa(wuwaEl.checked);
-  if (wuwaEl.checked) setStatus("WuWa shader on (SylToon off).");
-});
-wuwaRimEl?.addEventListener("change", () => {
-  wuwaHandle?.setRimMode(wuwaRimEl.value);
-});
-wuwaSaturationEl?.addEventListener("input", () => {
-  wuwaSaturationValueEl.textContent = Number(wuwaSaturationEl.value).toFixed(2);
-  wuwaHandle?.setSaturation(Number(wuwaSaturationEl.value));
-});
-wuwaExposureEl?.addEventListener("input", () => {
-  wuwaExposureValueEl.textContent = Number(wuwaExposureEl.value).toFixed(2);
-  wuwaHandle?.setExposure(Number(wuwaExposureEl.value));
-});
 
 shaderConfigToggle?.addEventListener("click", () => {
   if (!shaderPanelEl || !studio) return;
@@ -1320,24 +1264,6 @@ function applyQuality(level) {
 }
 
 qualityEl?.addEventListener("change", () => applyQuality(qualityEl.value));
-
-const GRADE_LOOKS = {
-  anime: { saturation: 1.15, contrast: 1.05, vibrance: 1.25 },
-  neutral: { saturation: 1.0, contrast: 1.0, vibrance: 1.0 },
-  film: { saturation: 1.05, contrast: 1.04, vibrance: 1.0 },
-  flat: { saturation: 0.95, contrast: 1.0, vibrance: 1.0 },
-};
-
-gradeLookEl?.addEventListener("change", () => {
-  const look = GRADE_LOOKS[gradeLookEl.value] ?? GRADE_LOOKS.anime;
-  gradeSaturationEl.value = String(look.saturation);
-  gradeContrastEl.value = String(look.contrast);
-  gradeSaturationValueEl.textContent = look.saturation.toFixed(2);
-  gradeContrastValueEl.textContent = look.contrast.toFixed(2);
-  gradePass?.setSaturation(look.saturation);
-  gradePass?.setContrast(look.contrast);
-  gradePass?.setVibrance(look.vibrance);
-});
 
 let autoExposureTimer = null;
 let lumaCanvas: HTMLCanvasElement | null = null;
@@ -1766,7 +1692,7 @@ function textureAssetUrl(path: string) {
   return `${String(textureBaseUrl).replace(/\/?$/, "/")}${encodeURI(path)}`;
 }
 
-function loadTexAsync(loader: THREE.TextureLoader, url: string, linear = false) {
+function loadTexAsync(loader: THREE.TextureLoader, url: string, linear = false, reference?: THREE.Texture | null) {
   return new Promise<THREE.Texture>((resolve, reject) => {
     loader.load(
       url,
@@ -1774,6 +1700,15 @@ function loadTexAsync(loader: THREE.TextureLoader, url: string, linear = false) 
         texture.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         texture.flipY = false;
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        if (reference) {
+          texture.channel = reference.channel;
+          texture.wrapS = reference.wrapS;
+          texture.wrapT = reference.wrapT;
+          texture.offset.copy(reference.offset);
+          texture.repeat.copy(reference.repeat);
+          texture.center.copy(reference.center);
+          texture.rotation = reference.rotation;
+        }
         texture.needsUpdate = true;
         resolve(texture);
       },
@@ -1803,17 +1738,18 @@ function loadVariantForMaterial(model: string, materialName: string, variant: Wa
 
   const jobs: Promise<void>[] = [];
   jobs.push(
-    loadTexAsync(loader, textureAssetUrl(variant.map), false).then((tex) => {
+    loadTexAsync(loader, textureAssetUrl(hdPath(variant.map)), false, originalMaterialMaps.get(materials[0])).then((tex) => {
       if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
         tex.dispose();
         return;
       }
       setMaterialChannel(materials, "map", tex);
+      if (variant.shadeMultiply === variant.map) setMaterialChannel(materials, "shadeMultiply", tex);
     })
   );
   if (variant.normalMap) {
     jobs.push(
-      loadTexAsync(loader, textureAssetUrl(variant.normalMap), true).then((tex) => {
+      loadTexAsync(loader, textureAssetUrl(variant.normalMap), true, originalNormalMaps.get(materials[0])).then((tex) => {
         if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
           tex.dispose();
           return;
@@ -1829,7 +1765,7 @@ function loadVariantForMaterial(model: string, materialName: string, variant: Wa
       if (m.uniforms?.normalMap) m.uniforms.normalMap.value = nm;
     }
   }
-  if (variant.shadeMultiply) {
+  if (variant.shadeMultiply && variant.shadeMultiply !== variant.map) {
     jobs.push(
       loadTexAsync(loader, textureAssetUrl(variant.shadeMultiply), false).then((tex) => {
         if (studio !== targetStudio || customTextureLoadTokens.get(key) !== token) {
@@ -1839,7 +1775,7 @@ function loadVariantForMaterial(model: string, materialName: string, variant: Wa
         setMaterialChannel(materials, "shadeMultiply", tex);
       })
     );
-  } else {
+  } else if (!variant.shadeMultiply) {
     setMaterialChannel(materials, "shadeMultiply", null);
   }
   if (variant.matcap) {
@@ -1943,6 +1879,7 @@ function populateOutfitTextureControls(
   }[],
   model: string,
   controller: WardrobeController,
+  onModelLoad = true,
 ) {
   if (!outfitTexturePiecesEl || !studio) return;
   outfitTexturePiecesEl.replaceChildren();
@@ -1954,6 +1891,117 @@ function populateOutfitTextureControls(
     return;
   }
 
+  const materialGroups = new Map<string, any[]>();
+  const setItems = items.filter(item => item.textureVariants.length);
+  function updateTailoring() {
+    const current = new Map<string,string>();
+    const state = controller.getSelection();
+    for (const item of setItems) {
+      if (item.toggle && state[item.toggle.slotId] !== item.toggle.enabledValue) continue;
+      const selected = activeTextureSelections.get(model + "::" + item.material);
+      if (!selected?.startsWith("variant:")) continue;
+      const mode = item.textureVariants[Number(selected.slice(8))]?.collection;
+      if (mode) current.set(item.material,mode);
+    }
+    syncTailoring(studio.vrm.scene, model, current);
+  }
+  const root = studio.vrm.scene;
+  const wearing = runwayState.has(root);
+  const replacements = setItems.filter(item => item.textureVariants.some(v => v.replaces));
+  function syncReplacements() {
+    const selection = controller.getSelection();
+    const hidden = new Set<string>();
+    for (const item of replacements) {
+      const key = model + "::" + item.material;
+      if (!item.toggle) continue;
+      const enabled = activeTextureSelections.has(key);
+      selection[item.toggle.slotId] = enabled ? "visible" : "hidden";
+      if (enabled) hidden.add(item.textureVariants.find(v => v.replaces)!.replaces!);
+    }
+    for (const item of items) {
+      if (item.toggle && replacements.some(peer => peer.textureVariants.some(v => v.replaces === item.material))) {
+        selection[item.toggle.slotId] = hidden.has(item.material) ? "hidden" : "visible";
+      }
+    }
+    if (replacements.length) controller.apply(selection);
+  }
+  if (onModelLoad && replacements.some(item => activeTextureSelections.has(model + "::" + item.material))) syncReplacements();
+  if (setItems.length) {
+    const actions = document.createElement("div");
+    actions.className = "outfit-collections";
+    const variants = setItems.flatMap(i => i.textureVariants);
+    const catalog = variants.filter(v => !v.atelier && !v.collection);
+    const collections = new Set(variants.flatMap(v => v.collection ? [v.collection] : []));
+    const modes = ["Originals"];
+    if (catalog.length && catalog.every(v => v.label.includes(" · "))) modes.push(catalog[0].label.split(" · ")[0]);
+    if (setItems.some(i => i.textureVariants.some(v => v.atelier))) modes.push("Atelier");
+    modes.push(...collections);
+    for (const mode of modes) {
+      const indexFor = (item: typeof items[number]) => {
+        if (mode === "Originals") return -1;
+        if (collections.has(mode)) return item.textureVariants.findIndex(v => v.collection === mode);
+        const tailored = item.textureVariants.findIndex(v => v.atelier);
+        if (mode === "Atelier" && tailored >= 0) return tailored;
+        return item.textureVariants.findIndex(v => !v.atelier && !v.collection);
+      };
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-secondary";
+      button.textContent = mode;
+      button.setAttribute("aria-pressed", String(!wearing && items.every(item => {
+        const index = indexFor(item);
+        return activeTextureSelections.get(model + "::" + item.material) === (index < 0 ? undefined : "variant:" + index);
+      })));
+      button.onclick = () => {
+        runwayState.get(root)?.();
+        for (const item of items) {
+          const key = model + "::" + item.material;
+          const index = indexFor(item);
+          if (index >= 0) activeTextureSelections.set(key, "variant:" + index);
+          else {
+            activeTextureSelections.delete(key);
+            customTextureLoadTokens.set(key, (customTextureLoadTokens.get(key) ?? 0) + 1);
+            restoreMaterialChannels(materialGroups.get(key) ?? []);
+          }
+        }
+        syncReplacements();
+        renderGallery();
+      };
+      actions.appendChild(button);
+    }
+    const design = runwayNames[model.replace(/\.vrm$/i,"")];
+    if (design) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-secondary";
+      button.textContent = "Runway";
+      button.title = design;
+      button.setAttribute("aria-pressed",String(wearing));
+      button.onclick = () => {
+        if(wearing) runwayState.get(root)?.();
+        else {
+          const restore = {...controller.getSelection()};
+          const selection = {...restore};
+          for(const item of items)if(item.toggle && /Tops|Bottoms|Onepiece/i.test(item.material))
+            selection[item.toggle.slotId] = "hidden";
+          const remove=runway(root,model);
+          syncTailoring(root,model,new Map());
+          controller.apply(selection);
+          runwayState.set(root,()=>{remove();controller.apply(restore);runwayState.delete(root)});
+        }
+        renderGallery();
+      };
+      actions.appendChild(button);
+    }
+    outfitTexturePiecesEl.appendChild(actions);
+    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl);
+    if(wearing){
+      const title=document.createElement("strong");
+      title.textContent=design;
+      outfitTexturePiecesEl.appendChild(title);
+      return;
+    }
+  }
   const groups = new Map<string, HTMLElement>();
   for (const item of items) {
     let group = groups.get(item.category);
@@ -1993,6 +2041,7 @@ function populateOutfitTextureControls(
           ? item.toggle!.enabledValue ?? null
           : item.toggle!.disabledValue ?? null;
         controller.apply(selection);
+        updateTailoring();
         if (outfitPresetSelectEl) outfitPresetSelectEl.value = controller.findMatchingPreset() ?? "";
       });
       row.append(visible, toggle);
@@ -2006,6 +2055,7 @@ function populateOutfitTextureControls(
       for (const material of list) if (normalizeMaterialBase(material?.name) === item.material) materials.push(material);
     });
     const key = `${model}::${item.material}`;
+    materialGroups.set(key, materials);
     const files = customTextureFiles.get(key) ?? [];
     const variants = item.textureVariants;
     if (!initializedTextureKeys.has(key)) {
@@ -2021,6 +2071,13 @@ function populateOutfitTextureControls(
     }
 
     const selectTexture = (selection?: string) => {
+      const target = variants.find(v => v.replaces)?.replaces ?? item.material;
+      const peers = replacements.filter(peer => peer.textureVariants.some(v => v.replaces === target));
+      for (const peer of peers) {
+        if (peer !== item && (selection || item.material === target)) {
+          activeTextureSelections.delete(model + "::" + peer.material);
+        }
+      }
       if (!selection) {
         activeTextureSelections.delete(key);
         customTextureLoadTokens.set(key, (customTextureLoadTokens.get(key) ?? 0) + 1);
@@ -2028,14 +2085,14 @@ function populateOutfitTextureControls(
       } else {
         activeTextureSelections.set(key, selection);
       }
+      if (peers.length) syncReplacements();
       renderGallery();
     };
 
     const addTile = (file: File) => {
       files.push(file);
       customTextureFiles.set(key, files);
-      activeTextureSelections.set(key, `file:${files.length - 1}`);
-      renderGallery();
+      selectTexture(`file:${files.length - 1}`);
     };
 
     const tileButton = (source: string, label: string, selected: boolean, action: () => void) => {
@@ -2099,8 +2156,9 @@ function populateOutfitTextureControls(
     group.appendChild(card);
   }
 
+  updateTailoring();
   function renderGallery() {
-    populateOutfitTextureControls(items, model, controller);
+    populateOutfitTextureControls(items, model, controller, false);
   }
 }
 
@@ -2176,7 +2234,6 @@ function shaderOptions() {
   const specular = studio?.syltoonConfig?.specular;
   return {
     config: studio?.syltoonConfig,
-    preset: shaderPresetEl?.value || "default",
     glitter: glitterEl?.checked === true,
     specMap: specular?.fromAlbedo ? "albedo" : undefined,
     specMapStrength: specular?.strength,
@@ -2185,26 +2242,8 @@ function shaderOptions() {
   };
 }
 
-function setWuwa(on) {
-  if (wuwaParamsEl) wuwaParamsEl.hidden = !on;
-  if (!studio) return;
-  if (on) {
-    removeSylToon(studio.vrm.scene);
-    if (syltoonEl) syltoonEl.checked = false;
-    wuwaHandle?.dispose();
-    wuwaHandle = applyWuwa(studio.vrm.scene, {
-      rimMode: wuwaRimEl?.value ?? "screen",
-      saturation: Number(wuwaSaturationEl?.value ?? 1),
-      exposure: Number(wuwaExposureEl?.value ?? 0.5),
-    });
-  } else {
-    wuwaHandle?.dispose();
-    wuwaHandle = null;
-  }
-}
-
 function applyShader() {
-  if (!studio || wuwaHandle) return;
+  if (!studio) return;
   removeSylToon(studio.vrm.scene);
   if (syltoonEl && !syltoonEl.checked) return;
   applySylToon(studio.vrm.scene, shaderOptions());
@@ -2213,6 +2252,15 @@ function applyShader() {
 function mountSylToonPanel(root) {
   if (!shaderPanelEl || !shaderControlsEl) return;
   shaderPanelListeners?.abort();
+  const disabled = !syltoonEl.checked;
+  for (const el of [shaderTargetEl, shaderResetEl, shaderExportEl]) {
+    if (el) el.disabled = disabled;
+  }
+  if (disabled) {
+    shaderTargetEl?.replaceChildren();
+    shaderControlsEl.textContent = "Turn on SylToon in the Shader tab to edit material settings.";
+    return;
+  }
   shaderPanelListeners = new AbortController();
   const { signal } = shaderPanelListeners;
   const controls = listSylToonControls(root);
@@ -2228,7 +2276,6 @@ function mountSylToonPanel(root) {
     onReset: () => {
       setSylToonValues(root, initial, { target });
       panel?.syncAll(readSylToonValues(root, keys, { target }));
-      if (shaderPresetEl) shaderPresetEl.value = studio?.syltoonConfig?.startPreset ?? "default";
     },
   });
 
@@ -2249,22 +2296,6 @@ function mountSylToonPanel(root) {
       panel?.syncAll(readSylToonValues(root, keys, { target }));
     }, { signal });
   }
-
-  const config = studio?.syltoonConfig;
-  if (!shaderPresetEl || !config) return;
-  const presets = listSylToonPresets(config);
-  shaderPresetEl.textContent = "";
-  for (const name of presets) {
-    const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
-    shaderPresetEl.appendChild(option);
-  }
-  shaderPresetEl.value = config.startPreset ?? "default";
-  shaderPresetEl.addEventListener("change", () => {
-    applySylToonPreset(root, config, shaderPresetEl.value);
-    panel?.syncAll(readSylToonValues(root, keys));
-  }, { signal });
 
   if (shaderExportEl) {
     shaderExportEl.addEventListener("click", async () => {
@@ -2307,16 +2338,23 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
     animationBaseUrl: host.animationBaseUrl,
     onProgress: setLoader,
   });
+  if(!overrideUrl)await finishModel(nextStudio.vrm.scene,selectedModel,textureAssetUrl);
   const previousStudio = studio;
   if (previousStudio) {
     abView?.setEnabled(false);
-    wuwaHandle?.dispose();
-    wuwaHandle = null;
     outlineHull?.dispose?.();
     outlineHull = null;
     previousStudio.dispose();
   }
   studio = nextStudio;
+  // Scale each bust chain once at its root. Garments share the body rig.
+  if (!overrideUrl && Object.hasOwn(runwayNames, selectedModel.replace(/\.vrm$/i, ""))) {
+    for (const side of ["L", "R"]) {
+      const bone = studio.vrm.scene.getObjectByName("J_Sec_" + side + "_Bust1");
+      bone?.scale.multiplyScalar(0.8);
+    }
+    studio.vrm.scene.updateMatrixWorld(true);
+  }
   currentModelFile = overrideUrl ? currentModelFile : selectedModel;
   populateOutfitControls(modelFiles, selectedModel, Boolean(overrideUrl));
   studio.setSpeed(animSpeedEl?.value ?? 1);
@@ -2342,8 +2380,21 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
     console.warn("Wardrobe materials not found on model:", audit.missing);
   }
 
-  if (wuwaEl?.checked) setWuwa(true);
-  else applyShader();
+  await Promise.all([loadFabrics(),setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl)]);
+  const woven = new Set<THREE.Material>();
+  studio.vrm.scene.traverse(obj=>{
+    const mesh=obj as THREE.Mesh;
+    if(!mesh.isMesh)return;
+    for(const mat of [mesh.material].flat()){
+      if(woven.has(mat)||/outline/i.test(mat.name))continue;
+      const body=/_Body_00_SKIN/.test(mat.name);
+      if(body)weave(mat,mat.name,true);
+
+      woven.add(mat);
+    }
+  });
+  applyShader();
+  if (shaderPanelMounted) mountSylToonPanel(studio.vrm.scene);
   const outlineConfig = studio.syltoonConfig?.outline ?? {};
   outlineEl.checked = false;
   outlineHull = setOutlineHull(studio.vrm.scene, { ...outlineConfig, enabled: outlineEl.checked });
@@ -2352,8 +2403,14 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   studio.vrm.scene.traverse((obj) => {
     for (const mat of [].concat(obj.material ?? [])) {
-      for (const value of Object.values(mat as Record<string, any>)) {
+      // MToon exposes most textures through accessors rather than enumerable fields.
+      for (const value of new Set<any>([mat.map,mat.normalMap,mat.shadeMultiplyTexture,
+        mat.emissiveMap,mat.matcapTexture,...Object.values(mat)])) {
         if (!value?.isTexture) continue;
+        if (!value.image || value.image.width <= 8 || value.isDataTexture) continue;
+        value.generateMipmaps = true;
+        value.minFilter = THREE.LinearMipmapLinearFilter;
+        value.magFilter = THREE.LinearFilter;
         value.anisotropy = maxAnisotropy;
         value.needsUpdate = true;
       }
@@ -2361,7 +2418,6 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   });
 
   skinGlossEl.disabled = false;
-  await setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl);
 
   await setupAnimationUI(host.animationFiles);
 
@@ -2391,7 +2447,24 @@ async function playAnimation(fileName) {
   setStatus(`Loading ${fileName}…`);
   try {
     studio.setPaused(false);
-    await studio.playAnimation(fileName, { loop: loopEl.checked });
+    const current = studio;
+    const action = await current.playAnimation(fileName, { loop: loopEl.checked });
+    // Keep relaxed hands outside wide skirts and trousers in the viewer's idle pose.
+    if (action && fileName.toLowerCase() === "idle.vrma") {
+      for (const side of ["left", "right"] as const) {
+        const arm = current.vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`);
+        const elbow = current.vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`);
+        if (!arm || !elbow) continue;
+        const track = action.getClip().tracks.find(t => t.name === arm.name + ".quaternion");
+        if (!track || track.getValueSize() !== 4) continue;
+        const angle = THREE.MathUtils.degToRad(8) * Math.sign(elbow.position.x);
+        const offset = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), angle);
+        const rotation = new THREE.Quaternion();
+        for (let i = 0; i < track.values.length; i += 4) {
+          rotation.fromArray(track.values, i).premultiply(offset).toArray(track.values, i);
+        }
+      }
+    }
     playPauseBtn.textContent = "Pause";
     if (animTimeEl) animTimeEl.value = "0";
     updateAnimationTime(0);
@@ -2740,14 +2813,13 @@ function animate() {
   controls.enabled = !companionMode;
   if (!companionMode && !stepCameraTransition(now)) controls.update();
   studio?.update(delta);
+  if(studio)syncHems(studio.vrm.scene);
   if (studio?.action && !scrubbing && animTimeEl) {
     const { fraction } = studio.progress();
     animTimeEl.value = String(fraction);
     updateAnimationTime(fraction);
   }
   outlineHull?.sync(renderer);
-  const rimCamera = companionMode && updateCompanionCamera() ? companionCamera : camera;
-  if (wuwaHandle) wuwaHandle.updateRimDepth(renderer, scene, rimCamera, [grid]);
   if (speechUiActive && studio && !studio.speaking) {
     const elapsed = performance.now() - speechUiStartedAt;
     if (!window.speechSynthesis?.speaking || elapsed > speechUiDuration * 1000 + 4000) finishSpeakingUI();

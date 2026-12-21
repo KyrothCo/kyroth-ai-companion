@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { nap, pleatedSilk, suiting } from "./lib/textiles.mjs";
+import { patterns, cutEdge, collectionCut, retainNeckline } from "./lib/garment-cuts.mjs";
+import { fashionLook } from "./lib/fashion.mjs";
+import { refreshMaterial } from "./uv-texture.mjs";
 /**
  * Generate high-detail fabric textures (Base Color RGBA PNG + tangent-space Normal Map RGB PNG),
  * repair failing legacy wardrobe maps, and register coordinated Collections A-E in wardrobe.json
@@ -19,16 +23,16 @@ const WARDROBE_JSON = path.join(ROOT, "wardrobe.json");
 
 const SWATCH_PATHS = {
   leather: path.join(ROOT, "src/assets/images/fabric_calfskin_leather_1797345603053.jpg"),
-  terry: path.join(ROOT, "src/assets/images/fabric_french_terry_1797345603258.jpg"),
-  rib: path.join(ROOT, "src/assets/images/fabric_ribbed_knit_1797345604214.jpg"),
-  satin: path.join(ROOT, "src/assets/images/fabric_silk_satin_1797345604102.jpg"),
+  terry: path.join(ROOT, "src/assets/images/fabric_cashmere.jpg"),
+  rib: path.join(ROOT, "src/assets/images/fabric_cashmere.jpg"),
+  satin: path.join(ROOT, "src/assets/images/fabric_silk_crepe.jpg"),
   denim: path.join(ROOT, "src/assets/images/fabric_washed_denim_1797345604539.jpg"),
-  wool: path.join(ROOT, "src/assets/images/fabric_wool_suiting_1797345605398.jpg"),
+  wool: path.join(ROOT, "src/assets/images/fabric_fine_wool.jpg"),
   velvet: path.join(ROOT, "src/assets/images/fabric_crushed_velvet.jpg"),
-  lace: path.join(ROOT, "src/assets/images/fabric_chantilly_lace.jpg"),
+  lace: path.join(ROOT, "src/assets/images/fabric_pearl_lace.jpg"),
   embroidery: path.join(ROOT, "src/assets/images/fabric_gothic_embroidery.jpg"),
   latex: path.join(ROOT, "src/assets/images/fabric_latex_gloss.jpg"),
-  cotton: path.join(ROOT, "src/assets/images/fabric_cotton_jersey.jpg"),
+  cotton: path.join(ROOT, "src/assets/images/fabric_cashmere.jpg"),
 };
 
 const SYLTOON_PROFILES = {
@@ -134,7 +138,7 @@ const swatches = {};
 
 async function loadFabricSwatches() {
   for (const [key, filePath] of Object.entries(SWATCH_PATHS)) {
-    const size = 512;
+    const size = 1024;
     const raw = await sharp(filePath).resize(size, size).greyscale().raw().toBuffer();
     const blurred = await sharp(filePath).resize(size, size).greyscale().blur(24).raw().toBuffer();
     const detail = new Float32Array(size * size);
@@ -316,7 +320,9 @@ async function loadMaskAndSource(modelBase, matName) {
   const meta = await sharp(maskPath).metadata();
   const W = meta.width, H = meta.height;
   const maskRaw = await sharp(maskPath).ensureAlpha().raw().toBuffer();
-  const sourceRaw = await sharp(sourcePath).resize(W, H, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+  const source = await sharp(sourcePath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (source.info.width !== W || source.info.height !== H) throw Error("UV/source size mismatch for " + matName);
+  const sourceRaw = source.data;
   let solidSourcePx = 0;
   for (let i = 3; i < sourceRaw.length; i += 4) if (sourceRaw[i] > 128) solidSourcePx++;
   return { W, H, maskRaw, sourceRaw, sourceHasContent: solidSourcePx > W * H * 0.004 };
@@ -1117,4 +1123,284 @@ async function run() {
   console.log("\nUpdated wardrobe.json successfully!");
 }
 
-await run();
+async function catalogPass() {
+  const looks = {
+    Sylvia: ["Bordeaux", "burgundy", "velvet", "charcoal", "satin"],
+    Sylvia_bodysuit_pants: ["Gunmetal", "charcoal", "satin", "obsidian", "leather"],
+    Sylvia_bodysuit_skirt: ["Rosewood", "rosewood", "satin", "plum", "velvet"],
+    Sylvia_casual: ["Espresso", "champagne", "rib", "charcoal", "denim"],
+    Sylvia_casual_short: ["Crimson", "crimson", "rib", "obsidian", "denim"],
+    Sylvia_casual_skirt: ["Damson", "plum", "velvet", "burgundy", "satin"],
+    Sylvia_comfy: ["Blush", "blush", "cotton", "rosewood", "satin"],
+    Sylvia_dress_jacket: ["Emerald", "emerald", "satin", "emerald", "satin"],
+    Sylvia_hoodie: ["After hours", "bordeaux", "terry", "charcoal", "denim"],
+  };
+  await loadFabricSwatches();
+  const wardrobe = JSON.parse(fs.readFileSync(WARDROBE_JSON, "utf8"));
+  for (const [model, [label, top, weave, bottom, cloth]] of Object.entries(looks)) {
+    const config = wardrobe.models[model + ".vrm"];
+    const vrm = loadVrm("model/" + model + ".vrm");
+    config.textureVariants = {};
+    for (const layer of vrm.gltf.materials) {
+      const name = layer.name.split(" ")[0];
+      if (!name.includes("CLOTH") || name.endsWith("Onepiece_00_CLOTH_01")) continue;
+      if (model === "Sylvia_casual" && name.includes("Onepiece")) continue;
+      if (config.hiddenMaterials?.includes(name) || config.defaultHiddenMaterials?.includes(name)) continue;
+      const shoe = name.includes("Shoes");
+      const lining = name.endsWith("Bottoms_01_CLOTH_02");
+      const jacket = model === "Sylvia_dress_jacket" && name.includes("005_01_Tops");
+      const accent = name.includes("002_04_Tops") || name.endsWith("CLOTH_03");
+      const lower = name.includes("Bottoms");
+      const fabric = shoe || accent ? "leather" : lining ? "lace" : jacket ? "velvet" : lower ? cloth : weave;
+      const tint = PAL[shoe || accent ? "obsidian" : jacket || lining ? "charcoal" : lower ? bottom : top];
+      const profile = {
+        ...(SYLTOON_PROFILES[fabric] ?? SYLTOON_PROFILES.knit),
+        sylRimStrength: fabric === "velvet" ? 0.45 : 0.28,
+        sylRimBaseColorInfluence: 0.92,
+        sylSpecStrength: ({ satin: 0.19, leather: 0.14, velvet: 0.05 })[fabric] ?? 0.025,
+        sylSpecBaseColorInfluence: 0.85,
+        sylShadeNormalStrength: 0.68,
+      };
+      await refreshMaterial("model/" + model + ".vrm", name, vrm);
+      const { W, H, maskRaw, sourceRaw } = await loadMaskAndSource(model, name);
+      const { lo, hi } = sourceLumaStats(sourceRaw, maskRaw, W, H);
+      const preserveShading = name.includes("008_01_Shoes") || name.endsWith("CLOTH_03");
+      const { buf, heightArr } = paintShader(W, H, maskRaw, sourceRaw, null, ({ px, py, lum }) => {
+        const t = clamp((lum - lo) / (hi - lo));
+        const sw = sampleSwatchBilinear(fabric, px / Math.max(W,H), py / Math.max(W,H), 1);
+        if (preserveShading) {
+          const dye = shoe ? PAL[top] : tint;
+          const col = dye.map(c => lum * (155 + c * 0.6) * (0.92 + 0.08 * sw.d));
+          return { col, h: 0.43 + 0.04 * sw.h + 0.1 * t };
+        }
+        const base = mixRgb(tint, shoe ? PAL[top] : PAL.champagne, (shoe ? 0.8 : 0.22) * t ** 4);
+        const shade = (0.54 + 0.76 * t) * (1 + (sw.d - 1) * (shoe ? 0.08 : 0.48));
+        return { col: mulRgb(base, shade), h: 0.43 + 0.04 * sw.h + 0.1 * t };
+      });
+      const maps = await saveAlbedoAndNormal(buf, heightArr, W, H, maskRaw, sourceRaw, true,
+        `wardrobe/${model}/catalog_${name}.png`, 1.3);
+      config.textureVariants[name] = [{ label: label + " · " + fabric, ...maps, shadeMultiply: maps.map, sylToon: profile }];
+    }
+  }
+  fs.writeFileSync(WARDROBE_JSON, JSON.stringify(wardrobe, null, 2) + "\n");
+}
+
+function padCut(field, W, maskRaw, buf, heightArr) {
+  // Extend only the triangle boundary. A cut inside a triangle must stay open.
+  for (let i = 0; i < field.hitArr.length; i++) {
+    if (field.hitArr[i] || maskRaw[i * 4 + 3] < 128) continue;
+    for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) {
+      if (!field.hitArr[j] || Math.abs(i % W - j % W) > 1) continue;
+      buf.copy(buf, i * 4, j * 4, j * 4 + 4);
+      heightArr[i] = heightArr[j];
+      break;
+    }
+  }
+}
+
+const neutrals = {
+  ink: [25,26,30], graphite: [54,56,62], chalk: [227,225,218], silver: [196,201,207],
+  stone: [154,149,140], taupe: [111,104,94], smoke: [112,116,123], pearl: [198,194,184],
+};
+
+// Top, bottom, accent and waist height in the model's rest pose.
+const seoulLooks = {
+  Sylvia: ["chalk", "graphite", "ink", 1.32],
+  Sylvia_bodysuit_pants: ["ink", "stone", "chalk", 1.30],
+  Sylvia_bodysuit_skirt: ["pearl", "ink", "silver", 1.28],
+  Sylvia_casual_short: ["graphite", "chalk", "ink", 1.23],
+  Sylvia_casual_skirt: ["ink", "stone", "chalk", 1.22],
+  Sylvia_casual: ["chalk", "graphite", "ink", 1.315],
+  Sylvia_comfy: ["pearl", "taupe", "chalk", 1.23],
+  Sylvia_dress_jacket: ["chalk", "graphite", "ink", 1.31],
+  Sylvia_hoodie: ["smoke", "ink", "chalk", 1.24],
+};
+
+async function collectionPass(collection) {
+  const fashion = collection !== "Seoul";
+  await loadFabricSwatches();
+  const wardrobe = JSON.parse(fs.readFileSync(WARDROBE_JSON, "utf8"));
+  for (const [model, [top, bottom, accent, waist]] of Object.entries(seoulLooks)) {
+    const only = fashion ? process.env.FASHION_MODEL : process.env.SEOUL_MODEL;
+    if (only && only !== model) continue;
+    const file = model + ".vrm";
+    const config = wardrobe.models[file];
+    const vrm = loadVrm("model/" + file);
+    const variants = config.textureVariants;
+    for (const mat of vrm.gltf.materials) {
+      const name = mat.name.split(" ")[0];
+      if (!name.includes("CLOTH") || name.endsWith("Onepiece_00_CLOTH_01")) continue;
+      const cut = collectionCut(collection,model,name);
+      const keepNeck = retainNeckline(model, name);
+      if (config.hiddenMaterials?.includes(name) || (config.defaultHiddenMaterials?.includes(name) && !cut)) continue;
+      if (model === "Sylvia" && !cut && !name.includes("008_01_Shoes")) continue;
+      if (model === "Sylvia_casual" && name.includes("Onepiece")) continue;
+      const replaces = model !== "Sylvia" || !cut ? undefined : name.includes("Tops")
+        ? "N00_002_01_Tops_01_CLOTH_01" : "N00_003_01_Bottoms_01_CLOTH";
+      const shoe = name.includes("Shoes");
+      const lower = name.includes("Bottoms");
+      const skirt = name.includes("001_03_Bottoms");
+      const pants = name.includes("011_03_Bottoms");
+      const lining = skirt && name.endsWith("_02");
+      const jacket = model === "Sylvia_dress_jacket" && name.includes("005_01_Tops");
+      const hoodie = name.includes("005_01_Tops") && !jacket;
+      const belt = name.includes("002_04_Tops");
+      const ribbon = name.endsWith("CLOTH_03");
+      const inner = name.endsWith("Onepiece_00_CLOTH_02") && model !== "Sylvia_comfy";
+      const suit = name.endsWith("Onepiece_00_CLOTH");
+      const dye = shoe || jacket || belt || ribbon ? "ink" : lining || inner ? accent : lower ? bottom : top;
+      const stage = fashion && fashionLook(collection,model,{shoe,lower,skirt,pants,lining,jacket,hoodie,belt,ribbon,inner,suit,waist});
+      const fabric = stage ? stage.fabric : shoe || belt ? "leather" : lining ? "lace" : suit || ribbon ? "satin"
+        : jacket || skirt || pants ? "wool" : hoodie ? "terry" : lower ? (model === "Sylvia_comfy" ? "satin" : "wool") : "rib";
+      const label = shoe ? "Leather" : jacket ? "Short blazer" : hoodie ? "Zip hoodie" : belt ? "Waist cincher"
+        : lining ? "Lace tier" : skirt ? "Wrap mini" : pants ? "Suit trousers" : lower ? "Hot pants"
+        : ribbon ? "Silk bow" : suit ? "Satin body" : inner || model === "Sylvia_comfy" ? "Cami"
+        : model === "Sylvia_dress_jacket" ? "Blouse" : "Bias knit";
+      await refreshMaterial("model/" + file, name, vrm);
+      const { W, H, maskRaw, sourceRaw } = await loadMaskAndSource(model, name);
+      const field = buildMeshCoordField(W, H, getPrimitive(vrm.gltf, vrm.bin, name));
+
+      const {buf, heightArr} = paintShader(W,H,maskRaw,sourceRaw,field,({ x,y,z,u,v,px,py,lum,hit }) => {
+        const edge = cut ? cut(x,y,z,u,v) : 1;
+        const sw = sampleSwatchBilinear(fabric, px / Math.max(W,H), py / Math.max(W,H), 1);
+        if (stage) return stage.paint(x,y,z,edge,lum,sw,!cut || (hit && edge >= 0) ? 255 : 0);
+        const base = neutrals[dye];
+        const front = z > 0;
+        const side = Math.abs(x);
+        const angle = Math.atan2(x,z);
+        let light = cut ? 1 : 0.65 + 0.5 * lum;
+        let h = 0.475 + 0.05 * sw.h;
+        let tone = base;
+
+        if (shoe || ribbon || suit || inner) {
+          // Retain the baked laces, sole and bodice seams in achromatic values.
+          const l = 255 * lum;
+          const gain = shoe ? 0.79 : ribbon ? 0.58 : dye === "ink" ? 0.55 : 0.95;
+          const col = base.map(c => (gain*l + c*(shoe ? 0.18 : 0.28)) * (1 + (shoe ? 0.06 : 0.48)*(sw.d-1)));
+          return { col, h: h + 0.08*lum, alpha: !cut || (hit && edge >= 0) ? 255 : 0 };
+        }
+        if (lower || belt) {
+          const alpha = !cut || (hit && edge >= 0) ? 255 : 0;
+          if (lining) {
+            const hemPx = model === "Sylvia_casual_skirt" ? edge*H : edge*1000;
+            return { ...pleatedSilk(base,px,py,hemPx,lum,sw.d), alpha };
+          }
+          if (lower && !skirt) {
+            return { ...suiting(base,px,py,lum,edge,waist-y,pants,model === "Sylvia_comfy",sw), alpha };
+          }
+          const grain = nap(px,py);
+          h = 0.5 + grain*0.018;
+          light = 0.91 + 0.065*Math.cos(32*angle) + 0.05*grain;
+          if (belt) light = 0.75 + 0.5*lum + 0.04*grain;
+          else if (model === "Sylvia_casual_skirt") {
+            const check = Math.min(Math.abs(Math.sin(26*Math.PI*u)), Math.abs(Math.sin(6*Math.PI*v)));
+            tone = mixRgb(base,neutrals.graphite,0.72*(1-smoothstep(0.05,0.20,check)));
+          } else {
+            const pin = Math.abs(Math.sin(Math.PI*u*40));
+            tone = mixRgb(base, neutrals.pearl, 0.095*(1-smoothstep(0.04,0.19,pin)));
+            light *= 0.78 + 0.22*smoothstep(0.050,0.055,waist-y);
+          }
+          return { col: mulRgb(tone,light*(0.55+0.45*sw.d)), h, alpha };
+        } else {
+          const hem = edge;
+          if (fabric === "rib") {
+            const rib = Math.cos(2*Math.PI*px/12);
+            light *= 0.96 + 0.04*rib;
+            h += 0.016*rib;
+          }
+          if (hem < 0.012) { tone = neutrals[accent]; h = 0.59; }
+          if (hem > 0.015 && hem < 0.018) tone = mixRgb(base, neutrals[accent], 0.55);
+          if (jacket && front && Math.abs(x) < 0.1 && y > 1.3) tone = neutrals.graphite;
+          if (model === "Sylvia_dress_jacket" && !jacket) {
+            const lapel = side - 0.029 - 0.19 * Math.max(0, y - 1.28);
+            tone = front && lapel < 0 ? neutrals.chalk : neutrals.ink;
+            if (front && lapel >= 0 && lapel < 0.018) tone = neutrals.graphite;
+          }
+          if (front && (jacket || hoodie || model === "Sylvia_casual_skirt")) {
+            const placket = jacket ? Math.abs(side-0.081) : side;
+            if (!jacket && placket < 0.012) tone = neutrals.ink;
+            if (hoodie ? placket < 0.0028 : Math.hypot(placket,(y%0.053)-0.026) < 0.0065) {
+              tone = neutrals.silver; h = 0.63;
+            }
+          }
+          if (hoodie && front && y < 1.228 && side < 0.11 - 0.36*(y-1.18) && side > 0.013)
+            light *= 0.78;
+        }
+        return { col: mulRgb(tone,light*(0.46+0.54*sw.d)), h, alpha: !cut || (hit && edge >= 0) ? 255 : 0 };
+      });
+      if (cut) padCut(field, W, maskRaw, buf, heightArr);
+      const maps = await saveAlbedoAndNormal(buf,heightArr,W,H,maskRaw,sourceRaw,!cut || keepNeck,
+        "wardrobe/" + model + "/" + collection.toLowerCase() + "_" + name + ".png", 0.68);
+      variants[name] = (variants[name] ?? []).filter(v => v.collection !== collection && v.collection !== "C-Pop");
+      variants[name].push({label:collection+" · " + (stage ? stage.label : label), collection, replaces, ...maps, shadeMultiply:maps.map,
+        sylToon:{ sylSpecStrength: fashion ? (shoe || belt ? 0.13 : 0.044) : shoe || suit ? 0.14 : 0.035, sylSpecBaseColorInfluence:0.9,
+          sylRimStrength:0.24, sylRimBaseColorInfluence:0.94, sylShadeNormalStrength:0.64 }});
+      variants[name].sort((a,b)=>designs.indexOf(a.collection)-designs.indexOf(b.collection));
+    }
+  }
+  fs.writeFileSync(WARDROBE_JSON, JSON.stringify(wardrobe,null,2)+"\n");
+}
+
+async function tailor() {
+  await loadFabricSwatches();
+  const wardrobe = JSON.parse(fs.readFileSync(WARDROBE_JSON, "utf8"));
+  for (const [model, designs] of Object.entries(patterns)) {
+    const { gltf, bin } = loadVrm("model/" + model + ".vrm");
+    const variants = wardrobe.models[model + ".vrm"].textureVariants;
+    const resolve = prefix => gltf.materials.find(m => m.name.startsWith("N00_" + prefix)).name.split(" ")[0];
+    for (const [prefix, label, hem, fabric, color, trim, replace] of designs) {
+      const name = resolve(prefix);
+      if (!process.argv.includes("--catalog") || replace)
+        await refreshMaterial("model/" + model + ".vrm", name, { gltf, bin });
+      const { W, H, maskRaw, sourceRaw } = await loadMaskAndSource(model, name);
+      const field = buildMeshCoordField(W, H, getPrimitive(gltf, bin, name));
+      const skirt = prefix.startsWith("001_03") || model === "Sylvia_comfy";
+      const shirt = prefix.includes("Tops");
+      const coat = model === "Sylvia_dress_jacket";
+      const pants = prefix.startsWith("011");
+
+      const { buf, heightArr } = paintShader(W, H, maskRaw, sourceRaw, field, ({ x, y, z, px, py, hit, lum }) => {
+        const angle = Math.atan2(x, z);
+        const side = Math.abs(x);
+        const edge = cutEdge(model, prefix, hem, x, y, z, px, py, W, H);
+        const sw = sampleSwatchBilinear(fabric, px / Math.max(W,H), py / Math.max(W,H), 1);
+        if (skirt && model !== "Sylvia") {
+          const hemPx = model === "Sylvia_casual_skirt" ? edge*H : edge*1000;
+          return { ...pleatedSilk(PAL[color],px,py,hemPx,lum,sw.d), alpha: hit && edge >= 0 ? 255 : 0 };
+        }
+        const belt = !shirt && y > (model === "Sylvia" ? 1.26 : pants ? 1.245 : 1.175);
+        const seam = Math.abs(z + 0.015);
+        const stripe = !shirt && !skirt && (seam < 0.011 || Math.abs(seam - 0.022) < 0.003);
+        const piping = edge < 0.008 || Math.abs(edge - 0.018) < 0.0025;
+        const lapel = shirt && z > 0 && side < 0.083 && y > 1.458 + side * 0.83;
+        const placket = shirt && z > 0 && side < 0.006 && y <= 1.458;
+        const braid = skirt && Math.abs(edge - 0.044 - 0.01 * Math.sin(angle * 32)) < 0.003;
+        const pocket = pants && side > 0.08 && seam < 0.084 && y > 0.64 && y < 0.83;
+        const flap = pocket && y > 0.78 + seam * 0.18;
+        const stud = flap && Math.hypot(seam, y - 0.802) < 0.007;
+        const thread = !shirt && (piping || (stripe && !pocket) || braid || stud);
+        const ground = belt || flap ? PAL.obsidian : pocket ? PAL.gunmetal : PAL[color];
+        const fold = skirt ? 0.87 + 0.13 * Math.cos(angle * 32) : 0.96 + 0.04 * Math.sin(65 * y + 8 * x);
+        const col = mulRgb(thread ? PAL[trim] : ground, shirt ? (lapel ? 0.92 : placket ? 0.88 : 1) * (0.87 + 0.13*sw.d) : fold * (0.55 + 0.45 * sw.d));
+        return { col, h: thread ? 0.64 : 0.475 + sw.h * 0.05, alpha: hit && edge >= 0 ? 255 : 0 };
+      });
+      padCut(field, W, maskRaw, buf, heightArr);
+      const maps = await saveAlbedoAndNormal(buf, heightArr, W, H, maskRaw, sourceRaw, retainNeckline(model, name),
+        `wardrobe/${model}/atelier_${name}.png`, 0.85);
+      variants[name] = (variants[name] ?? []).filter(v => !v.atelier);
+      variants[name].push({ label, atelier: true, replaces: replace ? resolve(replace) : undefined,
+        ...maps, shadeMultiply: maps.map, sylToon: { sylSpecStrength: 0.055, sylRimStrength: 0.25, sylSpecBaseColorInfluence: 0.9 } });
+    }
+  }
+  fs.writeFileSync(WARDROBE_JSON, JSON.stringify(wardrobe, null, 2) + "\n");
+}
+
+const designs = ["Noir","Gothic","Soft"]
+if (process.argv.includes("--fashion")) {
+  const requested = designs.filter(design=>process.argv.includes(design));
+  for (const design of requested.length ? requested : designs) await collectionPass(design);
+}
+else if (process.argv.includes("--seoul")) await collectionPass("Seoul");
+else if (process.argv.includes("--atelier")) await tailor();
+else if (process.argv.includes("--catalog")) { await catalogPass(); await tailor(); await collectionPass("Seoul"); for (const design of designs) await collectionPass(design); }
+else await run();

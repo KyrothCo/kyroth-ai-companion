@@ -16,6 +16,18 @@ import type { HairOutlineOptions } from "./hairOutline.ts";
 import { buildSpeechTimeline, speechSegmentAtChar, speechVisemeAt, VISEME_NAMES } from "./speech.ts";
 import { CUSTOM_EXPRESSIONS, TALK_EXPRESSION, customExpressionKey } from "./expressions.ts";
 import type { SylToonConfig } from "./syltoon/syltoonConfig.ts";
+import defaultSylToonConfig from "../../syltoon.json";
+import {
+  buildTurnTimeline,
+  normalizeTurn,
+  turnDurationMs,
+  turnVisemeAt,
+  type CompanionTurn,
+  type NormalizedTurn,
+  type TurnEndReason,
+  type TurnPlaybackOptions
+} from "./turn.ts";
+export type { CompanionTurn, TurnPlaybackOptions, TurnEndReason } from "./turn.ts";
 
 export { createWardrobeController, setOutfit, normalizeMaterialBase } from "./setOutfit.ts";
 export { createTextureManager } from "./applyTextures.ts";
@@ -93,9 +105,13 @@ export async function createStudio(options: StudioOptions) {
     : options.wardrobeUrl
       ? fetchJson<Wardrobe>(options.wardrobeUrl)
       : Promise.resolve(null);
-  const syltoonPromise = options.syltoon
+  const syltoonPromise: Promise<SylToonConfig | null> = options.syltoon
     ? Promise.resolve(options.syltoon)
-    : fetchJsonOptional<SylToonConfig>(options.syltoonUrl ?? "/syltoon.json");
+    : options.syltoonUrl
+      ? fetchJsonOptional<SylToonConfig>(options.syltoonUrl).then(
+          (config) => config ?? (defaultSylToonConfig as unknown as SylToonConfig)
+        )
+      : Promise.resolve(defaultSylToonConfig as unknown as SylToonConfig);
   const manifestPromise = options.manifest
     ? Promise.resolve(options.manifest)
     : fetchJsonOptional<TextureManifest>(joinUrl(textureBaseUrl, "manifest.json"));
@@ -233,10 +249,39 @@ export async function createStudio(options: StudioOptions) {
   let speechTimeline: ReturnType<typeof buildSpeechTimeline> | null = null;
   let speechElapsed = 0;
 
+  type ActiveTurn = {
+    turn: NormalizedTurn;
+    elapsedMs: number;
+    timeline: ReturnType<typeof buildSpeechTimeline> | null;
+    durationMs: number;
+    audioEl: HTMLAudioElement | null;
+    audioFailed: boolean;
+    audioEnded: boolean;
+    exprKeys: Map<string, number>;
+    onEnded: (() => void) | null;
+    onError: (() => void) | null;
+    resolve: (reason: TurnEndReason) => void;
+  };
+  let activeTurn: ActiveTurn | null = null;
+
+  function turnHasSpeech(turn: ActiveTurn | null): boolean {
+    return Boolean(turn && (turn.turn.audio || turn.timeline));
+  }
+
   function stepSpeech(delta: number) {
     const dt = Math.min(Math.max(delta, 0), 0.1);
     let active: string | null = null;
-    if (speechTimeline) {
+    let activeWeight = 1;
+    if (activeTurn) {
+      const elapsedMs = activeTurn.elapsedMs;
+      if (activeTurn.turn.audio?.visemes?.length) {
+        const cue = turnVisemeAt(activeTurn.turn.audio.visemes, elapsedMs);
+        active = cue?.name ?? null;
+        activeWeight = cue?.weight ?? 1;
+      } else if (activeTurn.timeline) {
+        active = speechVisemeAt(activeTurn.timeline, elapsedMs / 1000);
+      }
+    } else if (speechTimeline) {
       speechElapsed += dt;
       if (speechElapsed >= speechTimeline.duration) speechTimeline = null;
       else active = speechVisemeAt(speechTimeline, speechElapsed);
@@ -244,7 +289,7 @@ export async function createStudio(options: StudioOptions) {
     if (!mouthNames.length) return;
     const k = 1 - Math.exp(-dt * 16);
     for (const name of mouthNames) {
-      const target = name === active ? 1 : 0;
+      const target = name === active ? activeWeight : 0;
       const prev = mouthWeights[name];
       let next = prev + (target - prev) * k;
       if (Math.abs(next - target) < 0.002) next = target;
@@ -323,7 +368,7 @@ export async function createStudio(options: StudioOptions) {
       if (next === 0) customWeights.delete(name);
       else customWeights.set(name, next);
     }
-    const talkTarget = speechTimeline && customHeld.size === 0 ? 1 : 0;
+    const talkTarget = (speechTimeline || turnHasSpeech(activeTurn)) && customHeld.size === 0 ? 1 : 0;
     const prevTalk = talkWeight;
     talkWeight += (talkTarget - talkWeight) * k;
     if (Math.abs(talkWeight - talkTarget) < 0.002) talkWeight = talkTarget;
@@ -332,7 +377,199 @@ export async function createStudio(options: StudioOptions) {
 
   function resolveAnimUrl(fileOrUrl: string) {
     if (/^(https?:|blob:|\/)/.test(fileOrUrl)) return fileOrUrl;
-    return joinUrl(animationBaseUrl, encodeURIComponent(fileOrUrl));
+    const name = /\.vrma(?=$|[?#])/i.test(fileOrUrl) ? fileOrUrl : `${fileOrUrl}.vrma`;
+    return joinUrl(animationBaseUrl, encodeURIComponent(name));
+  }
+
+  const playAnimationFn = async (
+    fileOrUrl?: string | null,
+    opts: AnimationOptions = {}
+  ): Promise<THREE.AnimationAction | null> => {
+    const fade = Math.max(0, Number(opts.fade ?? 0.25));
+    const previous = currentAction;
+    if (previous) {
+      if (fade > 0) {
+        previous.fadeOut(fade);
+        retiring = previous;
+        retireAt = performance.now() + fade * 1000 + 50;
+      } else {
+        previous.stop();
+      }
+      currentAction = null;
+    }
+    if (!fileOrUrl) {
+      retiring?.stop();
+      retiring = null;
+      return null;
+    }
+    const loop = opts.loop !== false;
+    const animGltf = await loader.loadAsync(resolveAnimUrl(fileOrUrl));
+    const vrmAnimation = animGltf.userData.vrmAnimations?.[0];
+    if (!vrmAnimation) throw new Error(`No VRMA in ${fileOrUrl}`);
+    const clip = createVRMAnimationClip(vrmAnimation, vrm);
+    const action = mixer.clipAction(clip);
+    action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    action.clampWhenFinished = !loop;
+    action.reset();
+    if (fade > 0) action.fadeIn(fade);
+    action.play();
+    action.paused = paused;
+    currentAction = action;
+    return action;
+  };
+
+  function stepTurnExpressions(turn: ActiveTurn) {
+    const active = new Map<string, number>();
+    const elapsed = turn.elapsedMs;
+    for (const cue of turn.turn.expression) {
+      const end = cue.holdMs > 0 ? cue.startMs + cue.holdMs : Infinity;
+      if (elapsed < cue.startMs || elapsed >= end) continue;
+      const key = customExpressionKey(cue.name);
+      if (!key) continue;
+      active.set(key, Math.max(active.get(key) ?? 0, cue.weight));
+    }
+    for (const key of turn.exprKeys.keys()) {
+      if (!active.has(key)) releaseCustomExpression(key);
+    }
+    for (const [key, weight] of active) {
+      if (turn.exprKeys.get(key) !== weight) setCustomExpression(key, weight);
+    }
+    turn.exprKeys = active;
+  }
+
+  function finishTurn(turn: ActiveTurn, reason: TurnEndReason) {
+    if (activeTurn !== turn) return;
+    activeTurn = null;
+    const audio = turn.audioEl;
+    if (audio) {
+      if (turn.onEnded) audio.removeEventListener("ended", turn.onEnded);
+      if (turn.onError) audio.removeEventListener("error", turn.onError);
+      try {
+        audio.pause();
+      } catch {
+        // ignore audio teardown errors
+      }
+    }
+    for (const key of turn.exprKeys.keys()) releaseCustomExpression(key);
+    turn.exprKeys.clear();
+    turn.resolve(reason);
+  }
+
+  function stopActiveTurn(reason: TurnEndReason) {
+    if (activeTurn) finishTurn(activeTurn, reason);
+  }
+
+  function startTurn(input: CompanionTurn, opts: TurnPlaybackOptions = {}): Promise<TurnEndReason> {
+    const turn = normalizeTurn(input);
+    stopActiveTurn("replaced");
+    speechTimeline = null;
+    speechElapsed = 0;
+    let resolveTurn: (reason: TurnEndReason) => void = () => {};
+    const done = new Promise<TurnEndReason>((resolve) => {
+      resolveTurn = resolve;
+    });
+    const timeline = buildTurnTimeline(turn, turn.audio?.durationMs || undefined);
+    const state: ActiveTurn = {
+      turn,
+      elapsedMs: 0,
+      timeline,
+      durationMs: turnDurationMs(turn, timeline),
+      audioEl: null,
+      audioFailed: false,
+      audioEnded: false,
+      exprKeys: new Map(),
+      onEnded: null,
+      onError: null,
+      resolve: resolveTurn
+    };
+    activeTurn = state;
+    if (turn.body?.clip) {
+      void playAnimationFn(turn.body.clip, {
+        loop: turn.body.loop,
+        fade: turn.body.fadeMs / 1000
+      }).catch(() => {});
+    }
+    if (turn.audio?.url) {
+      let el = opts.audio ?? null;
+      if (!el && typeof Audio !== "undefined") {
+        try {
+          el = new Audio(turn.audio.url);
+        } catch {
+          el = null;
+        }
+      }
+      if (el) {
+        el.preload = "auto";
+        const volume = Number(opts.volume ?? 1);
+        el.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
+        state.audioEl = el;
+        state.onEnded = () => {
+          if (activeTurn === state) state.audioEnded = true;
+        };
+        state.onError = () => {
+          if (activeTurn === state) state.audioFailed = true;
+        };
+        el.addEventListener("ended", state.onEnded);
+        el.addEventListener("error", state.onError);
+        if (!paused) {
+          try {
+            const played = el.play();
+            if (played && typeof played.catch === "function") {
+              played.catch(() => {
+                if (activeTurn === state) {
+                  state.audioFailed = true;
+                  try {
+                    el.pause();
+                  } catch {
+                    // ignore
+                  }
+                }
+              });
+            }
+          } catch {
+            state.audioFailed = true;
+          }
+        }
+      } else {
+        state.audioFailed = true;
+      }
+    }
+    stepTurnExpressions(state);
+    return done;
+  }
+
+  function stepTurn(delta: number) {
+    if (!activeTurn || paused) return;
+    const state = activeTurn;
+    const dtMs = Math.min(Math.max(delta, 0), 0.1) * 1000;
+    const audio = state.audioEl;
+    if (audio && !state.audioFailed && !state.audioEnded) {
+      if (audio.ended) state.audioEnded = true;
+      else if (
+        Number.isFinite(audio.duration) &&
+        audio.duration > 0 &&
+        audio.currentTime >= audio.duration - 0.02
+      ) {
+        state.audioEnded = true;
+      }
+    }
+    const audioPlaying = Boolean(state.turn.audio && audio && !state.audioFailed && !state.audioEnded);
+    if (audioPlaying && audio) {
+      state.elapsedMs = Math.max(0, audio.currentTime * 1000);
+    } else {
+      state.elapsedMs += dtMs;
+    }
+    const audioDurationMs =
+      audio && !state.audioFailed && Number.isFinite(audio.duration)
+        ? audio.duration * 1000
+        : state.turn.audio?.durationMs ?? 0;
+    const duration = Math.max(state.durationMs, audioDurationMs);
+    stepTurnExpressions(state);
+    if (activeTurn !== state) return;
+    if (audioPlaying) return;
+    if (duration <= 0 || state.elapsedMs >= duration - 0.5) {
+      finishTurn(state, "ended");
+    }
   }
 
   return {
@@ -352,6 +589,27 @@ export async function createStudio(options: StudioOptions) {
     setPaused(next: boolean) {
       paused = !!next;
       if (currentAction) currentAction.paused = paused;
+      const audio = activeTurn?.audioEl;
+      if (audio && activeTurn && !activeTurn.audioFailed) {
+        if (paused) {
+          try {
+            audio.pause();
+          } catch {
+            // ignore
+          }
+        } else if (!activeTurn.audioEnded) {
+          try {
+            const played = audio.play();
+            if (played && typeof played.catch === "function") {
+              played.catch(() => {
+                if (activeTurn) activeTurn.audioFailed = true;
+              });
+            }
+          } catch {
+            activeTurn.audioFailed = true;
+          }
+        }
+      }
     },
     get autoBlink() {
       return autoBlink;
@@ -372,12 +630,21 @@ export async function createStudio(options: StudioOptions) {
       blinkTimer = 0;
     },
     get speaking() {
-      return Boolean(speechTimeline);
+      return Boolean(speechTimeline || turnHasSpeech(activeTurn));
+    },
+    get turn() {
+      if (!activeTurn) return null;
+      return {
+        turnId: activeTurn.turn.turnId,
+        seq: activeTurn.turn.seq,
+        elapsedMs: activeTurn.elapsedMs
+      };
     },
     get mouthWeights() {
       return { ...mouthWeights };
     },
     speak(text: string, opts: { rate?: number } = {}) {
+      stopActiveTurn("replaced");
       if (!mouthNames.length) return 0;
       const timeline = buildSpeechTimeline(String(text ?? ""), opts);
       if (!timeline.duration) return 0;
@@ -387,6 +654,13 @@ export async function createStudio(options: StudioOptions) {
     },
     stopSpeaking() {
       speechTimeline = null;
+      stopActiveTurn("stopped");
+    },
+    playTurn(turn: CompanionTurn, opts: TurnPlaybackOptions = {}) {
+      return startTurn(turn, opts);
+    },
+    stopTurn() {
+      stopActiveTurn("stopped");
     },
     syncSpeech(charIndex: number) {
       if (!speechTimeline) return false;
@@ -425,39 +699,7 @@ export async function createStudio(options: StudioOptions) {
       if (typeof outfit === "string") return wardrobeCtl.applyPreset(outfit);
       return wardrobeCtl.apply(outfit);
     },
-    async playAnimation(fileOrUrl?: string | null, opts: AnimationOptions = {}) {
-      const fade = Math.max(0, Number(opts.fade ?? 0.25));
-      const previous = currentAction;
-      if (previous) {
-        if (fade > 0) {
-          previous.fadeOut(fade);
-          retiring = previous;
-          retireAt = performance.now() + fade * 1000 + 50;
-        } else {
-          previous.stop();
-        }
-        currentAction = null;
-      }
-      if (!fileOrUrl) {
-        retiring?.stop();
-        retiring = null;
-        return null;
-      }
-      const loop = opts.loop !== false;
-      const animGltf = await loader.loadAsync(resolveAnimUrl(fileOrUrl));
-      const vrmAnimation = animGltf.userData.vrmAnimations?.[0];
-      if (!vrmAnimation) throw new Error(`No VRMA in ${fileOrUrl}`);
-      const clip = createVRMAnimationClip(vrmAnimation, vrm);
-      const action = mixer.clipAction(clip);
-      action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
-      action.clampWhenFinished = !loop;
-      action.reset();
-      if (fade > 0) action.fadeIn(fade);
-      action.play();
-      action.paused = paused;
-      currentAction = action;
-      return action;
-    },
+    playAnimation: playAnimationFn,
     stopAnimation() {
       currentAction?.stop();
       retiring?.stop();
@@ -498,11 +740,13 @@ export async function createStudio(options: StudioOptions) {
         mixer.update(delta);
         stepBlink(delta);
       }
+      stepTurn(delta);
       stepSpeech(delta);
       stepCustomExpressions(delta);
       vrm.update(delta);
     },
     dispose() {
+      stopActiveTurn("stopped");
       speechTimeline = null;
       for (const timer of customTimers.values()) clearTimeout(timer);
       customTimers.clear();

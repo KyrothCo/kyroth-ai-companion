@@ -22,6 +22,9 @@
  *   node scripts/uv-texture.mjs check   --texture <png> --mask out/uv-mask/.../<material>.mask.png \
  *                                       [--baseline out/uv-mask/.../<material>.source.png]
  */
+import { sampleCut } from "./lib/uv-surface.mjs";
+import { collectionCut } from "./lib/garment-cuts.mjs";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -101,13 +104,17 @@ function materialName(gltfMaterial) {
 }
 
 function findPrimitive(gltf, name) {
+  let found;
   for (const mesh of gltf.meshes ?? []) {
     for (const prim of mesh.primitives ?? []) {
       const mat = gltf.materials?.[prim.material];
-      if (mat && materialName(mat) === name) return { mesh, prim, mat };
+      if (mat && materialName(mat) === name) {
+        if (found) throw Error(name + ": multiple primitives require a combined UV atlas");
+        found = { mesh, prim, mat };
+      }
     }
   }
-  return null;
+  return found;
 }
 
 function textureSizeForMaterial(gltf, bin, mat) {
@@ -232,7 +239,7 @@ async function rasterize(uv, pos, indices, islands, W, H) {
 
 async function cmdMask(args) {
   const modelRel = args.model ?? "model/Sylvia.vrm";
-  const { gltf, bin } = loadVrm(modelRel);
+  const { gltf, bin } = args.vrm ?? loadVrm(modelRel);
   const modelName = path.basename(modelRel, path.extname(modelRel));
   const outDir = path.join(MASK_ROOT, modelName);
   fs.mkdirSync(outDir, { recursive: true });
@@ -260,7 +267,8 @@ async function cmdMask(args) {
     const uv = readAccessor(gltf, bin, prim.attributes.TEXCOORD_0);
     const pos = readAccessor(gltf, bin, prim.attributes.POSITION);
     const indices = readAccessor(gltf, bin, prim.indices);
-    const size = textureSizeForMaterial(gltf, bin, mat) ?? { width: 1024, height: 1024 };
+    const size = textureSizeForMaterial(gltf, bin, mat);
+    if (!size) throw Error(name + ": missing native PNG dimensions");
 
     const islands = buildIslands(uv, indices);
     const { SW, SH, alpha, ids } = await rasterize(uv, pos, indices, islands, size.width, size.height);
@@ -276,6 +284,22 @@ async function cmdMask(args) {
       .raw()
       .toBuffer();
 
+    // Bilinear filtering reads the neighboring texel even at a triangle edge.
+    // Keep the raw coverage for island reports and mark the one-texel footprint
+    // separately in the mask used for paint and bleed checks.
+    const footprint = Buffer.from(upAlpha);
+    const w = size.width, h = size.height;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (upAlpha[i] === 255) continue;
+      for (let row = Math.max(0, y - 1); row <= Math.min(h - 1, y + 1); row++) {
+        const j = row * w + x;
+        if (upAlpha[j] >= 64 || (x && upAlpha[j - 1] >= 64) || (x + 1 < w && upAlpha[j + 1] >= 64)) {
+          footprint[i] = 255;
+          break;
+        }
+      }
+    }
     const mask = Buffer.alloc(size.width * size.height * 4);
     const preview = Buffer.alloc(size.width * size.height * 4);
     let covered = 0;
@@ -285,7 +309,7 @@ async function cmdMask(args) {
       mask[i * 4] = 255;
       mask[i * 4 + 1] = 255;
       mask[i * 4 + 2] = 255;
-      mask[i * 4 + 3] = a;
+      mask[i * 4 + 3] = footprint[i];
       const [r, g, b] = palette(Math.max(0, upIds[i] - 1));
       preview[i * 4] = r;
       preview[i * 4 + 1] = g;
@@ -313,6 +337,7 @@ async function cmdMask(args) {
     const report = {
       model: modelRel,
       material: name,
+      filterBorderPx: 1,
       width: size.width,
       height: size.height,
       islands: islandInfo,
@@ -328,7 +353,7 @@ async function cmdMask(args) {
 
 async function cmdExtract(args) {
   const modelRel = args.model ?? "model/Sylvia.vrm";
-  const { gltf, bin } = loadVrm(modelRel);
+  const { gltf, bin } = args.vrm ?? loadVrm(modelRel);
   const modelName = path.basename(modelRel, path.extname(modelRel));
   const outDir = path.join(MASK_ROOT, modelName);
   fs.mkdirSync(outDir, { recursive: true });
@@ -513,52 +538,79 @@ async function cmdCompose(args) {
   console.log(`${color.green}composed${color.reset} ${args.out} ${W}x${H} RGBA from ${mode}`);
 }
 
+export async function refreshMaterial(model, material, vrm = loadVrm(model)) {
+  const options = { model, material, vrm };
+  const { gltf, bin } = vrm;
+  const found = findPrimitive(gltf, material);
+  if (!found) throw Error(model + ": unknown material " + material);
+  const { prim, mat } = found;
+  const info = mat.pbrMetallicRoughness.baseColorTexture;
+  const tr = info.extensions?.KHR_texture_transform ?? {};
+  const attr = gltf.accessors[prim.attributes.TEXCOORD_0];
+  if ((tr.texCoord ?? info.texCoord ?? 0) !== 0 || tr.rotation || tr.scale?.some(x => x !== 1)
+    || tr.offset?.some(x => x !== 0) || attr?.componentType !== 5126 || attr.sparse
+    || (prim.mode ?? 4) !== 4 || mat.alphaMode !== "MASK" || (mat.alphaCutoff ?? 0.5) !== 0.5)
+    throw Error(material + ": unsupported UV or alpha settings");
+  const uv = readAccessor(gltf, bin, prim.attributes.TEXCOORD_0);
+  const pos = readAccessor(gltf, bin, prim.attributes.POSITION);
+  const indices = readAccessor(gltf, bin, prim.indices);
+  if (!indices.length || indices.length % 3 || indices.some(i => !Number.isInteger(i) || i < 0 ||
+    i * 3 >= pos.length || ![uv[i*2], uv[i*2+1]].every(x => x >= 0 && x <= 1)))
+    throw Error(material + ": invalid triangle indices or UVs");
+  await cmdMask(options);
+  await cmdExtract(options);
+  return { mat, uv, pos, indices };
+}
+
 async function cmdAudit(args) {
-  const { spawnSync } = await import("node:child_process");
-  const wardrobePath = path.resolve(ROOT, String(args.wardrobe ?? "wardrobe.json"));
-  if (!fs.existsSync(wardrobePath)) fail(`wardrobe.json not found: ${wardrobePath}`);
-  const wardrobe = JSON.parse(fs.readFileSync(wardrobePath, "utf8"));
-  const textureRoot = path.resolve(ROOT, "textures");
-  const script = path.join(ROOT, "viewer/scripts/uv-texture.mjs");
-  const run = (a) => spawnSync(process.execPath, [script, ...a], { cwd: path.join(ROOT, "viewer"), encoding: "utf8" });
-
-  let checks = 0, failures = 0;
-  const lines = [];
-
-  for (const [modelFile, modelDef] of Object.entries(wardrobe.models ?? {})) {
-    const modelRel = `model/${modelFile}`;
-    const modelBase = path.basename(modelFile, ".vrm");
-    for (const [material, variants] of Object.entries(modelDef.textureVariants ?? {})) {
-      for (const variant of variants ?? []) {
-        if (!variant.map?.endsWith(".png")) continue;
-        checks++;
-        const texPath = path.join(textureRoot, variant.map);
-        const maskPath = path.join(MASK_ROOT, modelBase, `${material}.mask.png`);
-        const sourcePath = path.join(MASK_ROOT, modelBase, `${material}.source.png`);
-        if (!fs.existsSync(maskPath)) run(["mask", "--model", modelRel, "--material", material]);
-        if (!fs.existsSync(sourcePath)) run(["extract", "--model", modelRel, "--material", material]);
-
-        const rel = (p) => path.relative(path.join(ROOT, "viewer"), p);
-        const res = fs.existsSync(texPath)
-          ? run(["check", "--texture", rel(texPath), "--mask", rel(maskPath), "--baseline", rel(sourcePath), "--material", material, "--json-only"])
-          : { status: 1, stdout: JSON.stringify({ problems: ["missing file"] }) };
-        const ok = res.status === 0;
-        if (!ok) failures++;
-        let detail = "";
+  const wardrobe = JSON.parse(fs.readFileSync(path.resolve(ROOT, args.wardrobe ?? "wardrobe.json")));
+  const textureRoot = path.join(ROOT, "textures");
+  const reports = [];
+  for (const [file, config] of Object.entries(wardrobe.models ?? {})) {
+    const model = path.basename(file, ".vrm");
+    const modelRel = "model/" + file;
+    const vrm = loadVrm(modelRel);
+    const { gltf, bin } = vrm;
+    for (const [material, variants] of Object.entries(config.textureVariants ?? {})) {
+      if (!variants.length) throw Error(material + ": empty variant list");
+      const { mat, uv, pos, indices } = await refreshMaterial(modelRel, material, vrm);
+      const base = path.join(MASK_ROOT, model, material);
+      const baseline = base + ".source.png";
+      const { width, height } = textureSizeForMaterial(gltf, bin, mat);
+      const source = await sharp(baseline).ensureAlpha().raw().toBuffer();
+      const surface = { model, material, uv, pos, indices, width, height, source };
+      for (const variant of variants) {
+        const report = { model, material, label: variant.label, problems: [] };
         try {
-          const parsed = JSON.parse((res.stdout || "").slice(res.stdout.indexOf("{")));
-          detail = (parsed.problems ?? []).join(" | ");
-        } catch {
-          detail = "check crashed";
+          const texture = path.join(textureRoot, variant.map);
+          if (!fs.existsSync(texture)) throw Error("missing color map " + variant.map);
+          const check = await cmdCheck({ texture, mask: base + ".mask.png", baseline, material,
+            surface, atelier: variant.atelier === true, collection: variant.collection });
+          Object.assign(report, check);
+          for (const key of ["normalMap", "shadeMultiply", "matcap", "emissiveMap"]) {
+            if (!variant[key] || variant[key] === variant.map && key === "shadeMultiply") continue;
+            const channel = sharp(path.join(textureRoot, variant[key]));
+            const meta = await channel.metadata();
+            if (key !== "matcap" && (meta.width !== width || meta.height !== height))
+              report.problems.push(key + ": resolution mismatch");
+            if (key === "normalMap" && (meta.format !== "png" || meta.channels !== 3 || variant[key] === variant.map))
+              report.problems.push("invalid normal map");
+            await channel.raw().toBuffer();
+          }
+        } catch (error) {
+          report.problems.push(error.message);
         }
-        lines.push(`${ok ? `${color.green}PASS${color.reset}` : `${color.red}FAIL${color.reset}`} ${modelBase} / ${material} / ${path.basename(variant.map)}${detail ? `\n     ${detail}` : ""}`);
+        reports.push(report);
+        console.log(report.problems.length ? "FAIL" : "PASS", model, variant.label, ...report.problems);
       }
     }
   }
-
-  lines.forEach((l) => console.log(l));
-  console.log(`\n${checks} texture(s) checked, ${failures} failing`);
-  if (failures) process.exit(1);
+  const failures = reports.filter(r => r.problems.length).length;
+  fs.mkdirSync(MASK_ROOT, { recursive: true });
+  const reportName = args.wardrobe ? path.parse(args.wardrobe).name + ".audit.json" : "audit.json";
+  fs.writeFileSync(path.join(MASK_ROOT, reportName), JSON.stringify(reports, null, 2));
+  console.log(reports.length + " texture(s) checked, " + failures + " failing");
+  if (failures || !reports.length) process.exitCode = 1;
 }
 
 async function cmdCheck(args) {
@@ -589,6 +641,7 @@ async function cmdCheck(args) {
   } else {
     alphaRaw = await sharp(texture).ensureAlpha().raw().toBuffer();
     let transparent = 0;
+    if (!alphaRaw.some((v, i) => i % 4 === 3 && v >= 128)) problems.push("no visible texels at MASK cutoff");
     for (let i = 3; i < alphaRaw.length; i += 4) if (alphaRaw[i] < 8) transparent++;
     if (transparent === 0) {
       problems.push("alpha channel is fully opaque - background was not removed");
@@ -600,7 +653,6 @@ async function cmdCheck(args) {
 
   if (maskPath) {
     const maskMeta = await sharp(maskPath).metadata();
-    const exactSize = Boolean(args["exact-size"]);
     if (meta.width !== maskMeta.width || meta.height !== maskMeta.height) {
       const texAspect = meta.width / meta.height;
       const uvAspect = maskMeta.width / maskMeta.height;
@@ -609,10 +661,8 @@ async function cmdCheck(args) {
         problems.push(
           `aspect ${meta.width}x${meta.height} vs UV ${maskMeta.width}x${maskMeta.height} - art stretches ${(stretch * 100).toFixed(0)}% (parts land mirrored/inward)`
         );
-      } else if (exactSize) {
-        problems.push(`size ${meta.width}x${meta.height} != UV ${maskMeta.width}x${maskMeta.height}`);
       } else {
-        notes.push(`resolution ${meta.width}x${meta.height} vs UV ${maskMeta.width}x${maskMeta.height} (aspect ok)`);
+        problems.push(`size ${meta.width}x${meta.height} != UV ${maskMeta.width}x${maskMeta.height}`);
       }
     }
     if (alphaRaw && meta.width === maskMeta.width && meta.height === maskMeta.height) {
@@ -623,6 +673,7 @@ async function cmdCheck(args) {
         if (fs.existsSync(bp)) {
           const bm = await sharp(bp).metadata();
           if (bm.width === meta.width && bm.height === meta.height) baselineAlpha = await sharp(bp).ensureAlpha().raw().toBuffer();
+          else problems.push("baseline resolution mismatch");
         }
       }
       let maskPx = 0, insideOpaque = 0, outsideOpaque = 0, expectedPx = 0, missingPx = 0;
@@ -639,13 +690,15 @@ async function cmdCheck(args) {
         } else if (t) outsideOpaque++;
       }
       const coverage = maskPx ? insideOpaque / maskPx : 0;
-      const leak = outsideOpaque / (maskRaw.length / 4);
+      const leak = outsideOpaque / Math.max(1, outsideOpaque + insideOpaque);
+      if (!insideOpaque) problems.push("no visible garment inside UV islands");
       notes.push(`island coverage: ${(coverage * 100).toFixed(1)}%`);
       notes.push(`paint outside islands: ${(leak * 100).toFixed(2)}%`);
       if (baselineAlpha && expectedPx) {
         const holes = missingPx / expectedPx;
         notes.push(`holes where the original was solid: ${(holes * 100).toFixed(2)}%`);
-        if (holes > 0.03) problems.push(`${(holes * 100).toFixed(1)}% of solid garment area became transparent`);
+        const cut = args.surface && (args.atelier || collectionCut(args.collection, args.surface.model, args.material));
+        if (!cut && holes > 0.03) problems.push(`${(holes * 100).toFixed(1)}% of solid garment area became transparent`);
       } else if (coverage < 0.9) {
         notes.push(`WARN island coverage ${(coverage * 100).toFixed(1)}% - verify no unintended holes`);
       }
@@ -684,6 +737,13 @@ async function cmdCheck(args) {
     problems,
     notes,
   };
+  if (args.surface && !problems.length) {
+    const sample = sampleCut({ ...args.surface, atelier: args.atelier, collection: args.collection, map: alphaRaw });
+    result.surface = sample;
+    if (!sample.visible || sample.missing || sample.extra)
+      problems.push("surface mismatch " + JSON.stringify(sample));
+  }
+  if (args.surface) return result;
   console.log(JSON.stringify(result, null, 2));
   if (problems.length) {
     if (!args["json-only"]) console.error(`${color.red}FAIL${color.reset} ${problems.length} problem(s)`);
@@ -692,14 +752,16 @@ async function cmdCheck(args) {
   if (!args["json-only"]) console.log(`${color.green}PASS${color.reset} ${path.relative(ROOT, texture)}`);
 }
 
-const [command, ...rest] = process.argv.slice(2);
-const args = parseArgs(rest);
-if (command === "mask") await cmdMask(args);
-else if (command === "extract") await cmdExtract(args);
-else if (command === "compose") await cmdCompose(args);
-else if (command === "check") await cmdCheck(args);
-else if (command === "audit") await cmdAudit(args);
-else {
-  console.log(`usage: node scripts/uv-texture.mjs <mask|extract|compose|check|audit> [options]`);
-  process.exit(1);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [command, ...rest] = process.argv.slice(2);
+  const args = parseArgs(rest);
+  if (command === "mask") await cmdMask(args);
+  else if (command === "extract") await cmdExtract(args);
+  else if (command === "compose") await cmdCompose(args);
+  else if (command === "check") await cmdCheck(args);
+  else if (command === "audit") await cmdAudit(args);
+  else {
+    console.log(`usage: node scripts/uv-texture.mjs <mask|extract|compose|check|audit> [options]`);
+    process.exit(1);
+  }
 }

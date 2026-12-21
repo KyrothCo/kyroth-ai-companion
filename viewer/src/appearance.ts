@@ -1,0 +1,318 @@
+import { setLayerMask } from "./skinGloss.ts";
+import silkUrl from "../../src/assets/images/fabric_silk_crepe.jpg";
+import laceUrl from "../../src/assets/images/fabric_pearl_lace.jpg";
+import { applyLayers, placements, layerOptions, preview as previewCanvas, skinSource } from "./baseLayers.ts";
+import * as T from "three";
+
+const shades = {Ink:"#302b3d", Ivory:"#ede1ce", Plum:"#715574", Sage:"#94a890", Navy:"#414267", Mocha:"#806151"};
+const runway:Record<string,string>={Sylvia:"Ink",Sylvia_bodysuit_pants:"Ink",Sylvia_bodysuit_skirt:"Plum",Sylvia_casual_short:"Navy",Sylvia_casual_skirt:"Ivory",Sylvia_casual:"Ink",Sylvia_comfy:"Sage",Sylvia_dress_jacket:"Ink",Sylvia_hoodie:"Plum"};
+const colors = {Espresso:"#583931",Raven:"#292534",Honey:"#d89f62",Rose:"#de93aa",Lilac:"#a790de",Silver:"#adbbd6"};
+const settings = {placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Original",cut:"Original",frames:"Original"};
+const storageKey="sylvia.appearance.v1";
+try {
+  const saved=JSON.parse(localStorage.getItem(storageKey)??"{}");
+  for(const k of Object.keys(settings))if(typeof saved?.[k]==="string")settings[k]=saved[k];
+} catch {}
+const saved=new WeakMap<T.Object3D,ReturnType<typeof setup>>();
+
+function glasses(body:T.SkinnedMesh,style:string){
+  const index=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_C_Head");
+  const head=body.skeleton.bones[index];
+  const mount=new T.Group();
+  const arm=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_L_UpperArm");
+  const dy=body.skeleton.boneInverses[arm].clone().invert().elements[13]-1.603;
+  mount.position.set(0,1.758+dy,0.094);
+  mount.updateMatrix();
+  mount.applyMatrix4(body.skeleton.boneInverses[index]);
+  head.add(mount);
+  const round=style==="Gold round";
+  const metal=new T.MeshStandardMaterial({color:round?0xe6bd7e:0x211d2a,roughness:0.36,metalness:0.28});
+  const lens=new T.MeshBasicMaterial({color:round?0xe6d2bd:0x595272,transparent:true,opacity:round?0.10:0.34,side:T.DoubleSide,depthWrite:false});
+  function wire(points:T.Vector3[],closed=false){
+    const path=new T.CatmullRomCurve3(points,closed);
+    mount.add(new T.Mesh(new T.TubeGeometry(path,closed?64:18,round?0.00115:0.0022,8,closed),metal));
+  }
+  for(const side of [-1,1]){
+    const points=Array.from({length:48},(_,i)=>{
+      const t=i*Math.PI/24, x=Math.cos(t), y=Math.sin(t);
+      const dx=round?0.032*x:0.035*Math.sign(x)*Math.pow(Math.abs(x),0.7);
+      return new T.Vector3(side*(0.041+dx),round?0.031*y:0.021*y+0.008*x+0.006*x*x,-0.23*dx);
+    });
+    wire(points,true);
+    const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(side*0.041,0,0),...points]);
+    geom.setIndex(points.flatMap((_,i)=>[0,i+1,(i+1)%48+1]));
+    mount.add(new T.Mesh(geom,lens));
+    wire([points[0],new T.Vector3(side*0.087,0.004, -0.038),new T.Vector3(side*0.088,-0.005,-0.135)]);
+  }
+  wire([new T.Vector3(-0.009,0.002,0.007),new T.Vector3(0,0.007,0.01),new T.Vector3(0.009,0.002,0.007)]);
+  return ()=>{mount.removeFromParent();mount.children.forEach((c:T.Mesh)=>c.geometry.dispose());metal.dispose();lens.dispose()};
+}
+
+// Keep complete strand islands and both MToon draw groups.
+function bob(source:T.BufferGeometry){
+  const g=source.clone(),pos=g.attributes.position,idx=g.index!.array;
+  const parent=Array.from({length:pos.count},(_,i)=>i);
+  function root(i:number){while(parent[i]!==i)i=parent[i];return i}
+  for(let i=0;i<idx.length;i+=3){
+    parent[root(idx[i+1])]=root(idx[i]);parent[root(idx[i+2])]=root(idx[i]);
+  }
+  const ends=new Map<number,number>();
+  let highest=-Infinity;
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i), k=root(i);
+    highest=Math.max(highest,y);ends.set(k,Math.min(ends.get(k)??Infinity,y));
+  }
+  const keep=Array.from(idx).filter(i=>ends.get(root(i))!>highest-0.425);
+  g.setIndex(keep);g.groups.forEach(group=>{group.start=0;group.count=keep.length});
+  return g;
+}
+
+function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[]){
+  const image=map.image as HTMLImageElement;
+  const canvas=document.createElement('canvas');
+  const w=canvas.width=image.width,h=canvas.height=image.height;
+  const ctx=canvas.getContext("2d")!;
+  ctx.drawImage(image,0,0);
+  const raw=ctx.getImageData(0,0,w,h), data=raw.data;
+  const tint=[1,3,5].map(i=>parseInt((hex??"#302b3d").slice(i,i+2),16));
+  const hoodie=model==="Sylvia_hoodie";
+  if(hex)for(let y=Math.floor(h*0.12);y<h*0.633;y++)for(let x=Math.ceil(w*0.24);x<w*0.76;x++){
+    const u=x/w,v=y/h,i=4*(y*w+x);
+    if(data[i+3]<128)continue;
+    const bottom=v>(model==="Sylvia"?0.488:0.464) && (v<0.53 || Math.abs(u-.5)<0.064-(v-.53)*0.53);
+    const top=model==="Sylvia" && v<0.31 && (v>0.225||Math.abs(u-.5)<0.103)
+      || model==="Sylvia_casual" && v>.205 && v<.343
+      || model==="Sylvia_dress_jacket" && v<.397;
+    if(!bottom&&!top)continue;
+    const r=data[i],g=data[i+1],b=data[i+2],lum=(r+2*g+b)/4;
+    if(hoodie ? !(bottom && b>g+3 && r-g<36) : Math.max(r,g,b)>124)continue;
+    const gain=hoodie?lum/162:0.76+lum/155;
+    for(let c=0;c<3;c++)data[i+c]=tint[c]*gain;
+  }
+  ctx.putImageData(raw,0,0);
+  const mask=clean?new T.CanvasTexture(applyLayers(canvas,clean,settings,hex??shades.Ink,model,raw)):null;
+  if(mask)mask.flipY=map.flipY;
+  const result=new T.CanvasTexture(canvas);
+  result.anisotropy=map.anisotropy;result.colorSpace=map.colorSpace;result.flipY=map.flipY;
+  result.wrapS=map.wrapS;result.wrapT=map.wrapT;
+  return {result,mask};
+}
+
+// Bake the selected pigment into the original UV atlas. Retain strand shadows,
+// alpha and sampler state without modifying the embedded VRM texture.
+function hairAtlas(source:T.Texture,hex:string,cap:boolean){
+  const image=source.image as HTMLImageElement;
+  const canvas=document.createElement('canvas');
+  const w=canvas.width=image.width,h=canvas.height=image.height;
+  const ctx=canvas.getContext("2d")!;
+  ctx.drawImage(image,0,0);
+  const raw=ctx.getImageData(0,0,w,h),d=raw.data;
+  const tint=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(y*w+x)*4;
+    if(!d[i+3])continue;
+    const l=(d[i]*0.25+d[i+1]*0.65+d[i+2]*0.1)/255;
+    const u=x/w,v=y/h;
+    const s=u+0.007*Math.sin(v*13+4*u)+0.002*Math.sin(37*v+17*u);
+    const fiber=cap?0:0.034*Math.sin(822*s)+0.018*Math.sin(1337*s+6*v);
+    const gloss=cap?0:Math.max(0,l-0.93)*225*(0.52+0.48*Math.cos(13*v+2*Math.sin(u*20)));
+    const value=(cap?l*1.08:Math.pow(l,1.6)*(0.87+0.18*v))+fiber;
+    for(let c=0;c<3;c++)d[i+c]=tint[c]*value+gloss;
+  }
+  ctx.putImageData(raw,0,0);
+  const tex=new T.CanvasTexture(canvas);
+  tex.name="Sylvia "+(cap?"cap ":"strands ")+hex;
+  tex.colorSpace=source.colorSpace;tex.flipY=source.flipY;
+  tex.wrapS=source.wrapS;tex.wrapT=source.wrapT;tex.anisotropy=source.anisotropy;
+  tex.offset.copy(source.offset);tex.repeat.copy(source.repeat);
+  tex.center.copy(source.center);tex.rotation=source.rotation;
+  return tex;
+}
+
+function hairPainter(materials:Map<any,T.Color>){
+  const layers=Array.from(materials,([m,color])=>({
+    m,color,map:m.map,shade:m.shadeMultiplyTexture,
+    outline:m.outlineColorFactor?.clone(),shadow:m.shadeColorFactor?.clone(),
+    emit:m.emissive?.clone(),cap:m.name.includes('HairBack')
+  }));
+  let current="",generated=new Map<T.Texture,T.Texture>();
+  return (name:string)=>{
+    if(current===name)return;
+    const hex=colors[name],next=new Map<T.Texture,T.Texture>();
+    for(const {m,color,map,shade,outline,shadow,emit,cap} of layers){
+      if(!map?.image)continue;
+      if(hex&&!next.has(map))next.set(map,hairAtlas(map,hex,cap));
+      const atlas=next.get(map);
+      m.map=atlas??map;
+      m.shadeMultiplyTexture=atlas??shade;
+      m.color.copy(color);
+      if(shadow)m.shadeColorFactor.copy(hex?new T.Color(0xd4ccda):shadow);
+      if(outline)m.outlineColorFactor.copy(hex?new T.Color(hex).multiplyScalar(0.30):outline);
+      if(emit)m.emissive.copy(hex?new T.Color(hex).multiplyScalar(0.36):emit);
+      for(const key of ['map','shadeMultiplyTexture','outlineColorFactor','shadeColorFactor','emissive']){
+        if(m.uniforms?.[key]&&m[key]!=null)m.uniforms[key].value=m[key];
+      }
+      if(m.uniforms?.diffuse)m.uniforms.diffuse.value.copy(m.color);
+      m.needsUpdate=true;
+    }
+    generated.forEach(t=>t.dispose());
+    generated=next;current=name;
+  };
+}
+
+function setup(root:T.Object3D,model:string){
+  let body:T.SkinnedMesh,hair:T.SkinnedMesh;
+  const hairs=new Map<any,T.Color>(),frames:T.Object3D[]=[];
+  root.traverse(obj=>{
+    const mesh=obj as T.SkinnedMesh;
+    if(!mesh.isSkinnedMesh)return;
+    const materials:any[]=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    for(const m of materials){
+      if(m.name.includes('Body_00_SKIN')&&!m.name.includes('Outline'))body=mesh;
+      if(m.name.includes('Accessory_Glasses')&&!frames.includes(mesh))frames.push(mesh);
+      if(m.name.includes('_Hair_00_HAIR'))hair=mesh;
+      if(/_HAIR/.test(m.name)&&m.color&&!hairs.has(m))hairs.set(m,m.color.clone());
+    }
+  });
+  const mat:any=Array.isArray(body.material)?body.material[0]:body.material;
+  const original=mat.map,shade=mat.shadeMultiplyTexture;
+  const paintHair=hairPainter(hairs);
+  const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
+  let activeMask:T.Texture,active:T.Texture,removeFrames:()=>void,prevBase="",prevFrames="";
+  function update(base:string,source:string){
+    const signature=[base,settings.bra,settings.brief,settings.tattoo,settings.placement,settings.stock].join("/");
+    if(prevBase!==signature){
+      prevBase=signature;
+      const swap=(clean?:HTMLImageElement[])=>{
+        if(prevBase!==signature)return;
+        const prev=active;
+        const baked=clean||shades[base]?dye(original,shades[base],model,clean):null;
+        active=baked?.result;
+        setLayerMask(mat,baked?.mask??null);
+        activeMask?.dispose();activeMask=baked?.mask;
+        mat.map=active??original;
+        mat.shadeMultiplyTexture=active??shade;
+        if(mat.uniforms?.map)mat.uniforms.map.value=mat.map;
+        if(mat.uniforms?.shadeMultiplyTexture)mat.uniforms.shadeMultiplyTexture.value=mat.shadeMultiplyTexture;
+        mat.needsUpdate=true;prev?.dispose();
+      };
+      if(Object.keys(layerOptions).every(k=>settings[k]==="Original"))swap();
+      else Promise.all([source,silkUrl,laceUrl,source.replace("Sylvia_comfy/images","Sylvia/images")].map(skinSource)).then(swap).catch(e=>{prevBase="";console.error(e)});
+    }
+    hair.geometry=settings.cut==="Bob"&&short?short:long;
+    paintHair(settings.hair);
+    if(prevFrames!==settings.frames){
+      removeFrames?.();removeFrames=null;
+      frames.forEach(m=>m.visible=settings.frames==="Original");
+      if(!["Original","None"].includes(settings.frames))removeFrames=glasses(body,settings.frames);
+      prevFrames=settings.frames;
+    }
+  }
+  return {short,update};
+}
+
+export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:string,textureBase:string){
+  const model=file.replace(/\.vrm$/i,"");
+  if(!runway[model])return;
+  if(!saved.has(root))saved.set(root,setup(root,model));
+  const state=saved.get(root)!;
+  const match=mode==="Runway"?runway[model]:mode==="Soft"?"Ivory":mode==="Originals"?"Original":mode==="Seoul"?"Mocha":mode==="Atelier"?"Plum":"Ink";
+  const pigment=()=>settings.base==="Match outfit"?match:settings.base;
+  function refresh(){state.update(pigment(),textureBase.replace(/\/?$/, "/")+"vrm-layers/Sylvia_comfy/images/011__10.png")}
+  const box=document.createElement("div");box.className="style-options";
+  const tiles: Array<() => void> = [];
+  function field(key:keyof typeof settings,title:string,options:string[]){
+    if(!options.includes(settings[key]))settings[key]=options[0];
+    const group=document.createElement("section");
+    group.setAttribute("aria-label",title);
+    const heading=document.createElement("strong");
+    heading.className="outfit-texture-name";
+    heading.textContent=title;
+    const gallery=document.createElement("div");
+    gallery.className="texture-gallery";
+    for(const text of options){
+      const tile=document.createElement("button");
+      tile.type="button";
+      tile.className="texture-gallery-tile";
+      tile.setAttribute("aria-label",title+" · "+text);
+      const label=document.createElement("span");
+      label.textContent=text;
+      const preview=document.createElement("div");
+      preview.className="style-preview";
+      preview.setAttribute("aria-hidden","true");
+      tile.append(preview,label);
+      tiles.push(()=>{
+        const active=settings[key]===text;
+        tile.classList.toggle("is-selected",active);
+        tile.setAttribute("aria-pressed",String(active));
+        const shade=text==="Match outfit"?match:text;
+        tile.title=text==="Match outfit"?text+" · "+match:text;
+        if(key==="placement"){
+          preview.innerHTML=placementIcon(text);
+        }else if(key in layerOptions){
+          const dye=shades[pigment()]??shades.Ink;
+          if(preview.dataset.dye!==dye){
+            preview.dataset.dye=dye;
+            preview.replaceChildren(previewCanvas(key,text,dye));
+          }
+        }else if(key==="hair"||key==="base"){
+          const color=key==="hair"?colors[text]:shades[shade];
+          preview.style.setProperty("--tint",color??(key==="hair"?"#eedfd0":"#767482"));
+          preview.className="style-preview "+(key==="hair"?"hair-tone":"fabric-tone");
+          preview.textContent=text==="Match outfit"?"✦":key==="base"&&!color?"↺":"";
+        }else{
+          preview.style.setProperty("--tint",colors[settings.hair]??"#f0ded1");
+          preview.innerHTML=styleIcon(key==="cut"?(text==="Original"?"Long":"Bob"):model==="Sylvia_hoodie"&&text==="Original"?"None":text);
+        }
+      });
+      tile.onclick=()=>{
+        settings[key]=text;
+        if(key==="placement"&&["Original","None"].includes(settings.tattoo))settings.tattoo="Botanical";
+        refresh();
+        tiles.forEach(update=>update());
+        try{localStorage.setItem(storageKey,JSON.stringify(settings))}catch{}
+      };
+      gallery.append(tile);
+    }
+    group.append(heading,gallery);
+    box.append(group);
+  }
+  const reset=document.createElement("button");
+  reset.type="button";
+  reset.className="btn-secondary";
+  reset.textContent="Restore original skin";
+  reset.onclick=()=>{
+    Object.assign(settings,{placement:"Waist",base:"Original",bra:"Original",brief:"Original",stock:"Original",tattoo:"Original"});
+    refresh();tiles.forEach(update=>update());
+    try{localStorage.setItem(storageKey,JSON.stringify(settings))}catch{}
+  };
+  box.append(reset);
+  field("base","Underwear",["Match outfit","Original",...Object.keys(shades)]);
+  if(model!=="Sylvia_hoodie")field("bra","Bra",["Original","Braless",...layerOptions.bra]);
+  field("brief","Bottoms",["Original",...layerOptions.brief]);
+  field("tattoo","Tattoo",["Original",...layerOptions.tattoo]);
+  field("placement","Tattoo placement",placements);
+  field("stock","Stockings",["Original",...layerOptions.stock]);
+  field("hair","Hair color",["Original",...Object.keys(colors)]);
+  if(state.short)field("cut","Hair length",["Original","Bob"]);
+  field("frames","Glasses",["Original","None","Gold round","Cat eye"]);
+  host.append(box);tiles.forEach(update=>update());refresh();
+}
+
+function styleIcon(style:string){
+  const art:Record<string,string>={
+    Long:'<path fill="var(--tint)" d="M20 52Q26 44 25 22C24 -2 56 -2 55 22Q54 44 60 52L48 48L46 35L44 51H35L32 35L31 48Z"/><path fill="#22242c" d="M29 22Q39 20 43 12L51 23Q40 48 29 22"/>',
+    Bob:'<path fill="var(--tint)" d="M21 36Q23 31 23 21C23 -3 57 -3 57 21Q57 31 59 36L48 40L50 22L45 24L42 16L41 24L30 23L33 40Z"/><path stroke="var(--tint)" d="M30 24Q40 44 50 24"/>',
+    None:'<circle cx="40" cy="28" r="14"/><path d="M30 38L50 18"/>',
+    Original:'<path fill="#9aa5d8" fill-opacity=".55" d="M7 22L36 21L34 33Q14 41 9 31ZM73 22L44 21L46 33Q66 41 71 31Z"/><path d="M36 25Q40 22 44 25"/>',
+    "Gold round":'<g stroke="#efc683"><circle cx="23" cy="29" r="13"/><circle cx="57" cy="29" r="13"/><path d="M36 28Q40 24 44 28M6 25H10M70 25H74"/></g>',
+    "Cat eye":'<path stroke="#14141b" stroke-width="4" fill="#9486bb" d="M6 17Q27 14 37 25C38 44 10 42 6 17ZM74 17Q53 14 43 25C42 44 70 42 74 17ZM37 26H43"/>'
+  };
+  return '<svg viewBox="0 0 80 56" fill="none" stroke="#c2c6d4" stroke-width="1.7" stroke-linejoin="round">'+art[style]+'</svg>';
+}
+
+function placementIcon(name:string){
+  const [x,y]=({Waist:[40,28],Collarbone:[44,13],Hip:[47,32],Thigh:[45,43],Forearm:[21,25],Back:[40,19]})[name];
+  return '<svg viewBox="0 0 80 56"><path fill="#808899" d="M36 4h8v5l10 3 11 20-4 2-10-15-3 9 4 10-2 15h-8l-2-14-2 14h-8l-2-15 4-10-3-9-10 15-4-2 11-20 10-3Z"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="#f5dcc1" stroke="#151822"/></svg>';
+}
+

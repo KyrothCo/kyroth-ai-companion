@@ -8,6 +8,9 @@ import type { VRM } from "@pixiv/three-vrm";
 export type WardrobeItem = { label?: string; materials: string[] };
 export type WardrobeTextureVariant = {
   label: string;
+  atelier?: boolean;
+  collection?: string;
+  replaces?: string;
   map: string;
   normalMap?: string;
   shadeMultiply?: string;
