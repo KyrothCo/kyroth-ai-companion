@@ -436,6 +436,8 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   const defines = [
     "#define SYL_MATCAP 1",
     /_HAIR(?:_|\b)/i.test(mtoonMaterial.name) ? "#define SYL_FIBER 1" : "",
+    /_Face_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_FACE_PAINT 1" : "",
+    /_EyeIris_/i.test(mtoonMaterial.name) ? "#define SYL_IRIS 1" : "",
     /_(Face|Body)_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_PORCELAIN 1" : "",
     /_CLOTH/i.test(mtoonMaterial.name) ? "#define SYL_CLOTH 1" : "",
     face ? "#define SYL_FACE_SDF 1" : "",

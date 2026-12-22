@@ -1,3 +1,4 @@
+import {installPortraitMaterial} from "./flatFace";
 import { faceColors, facePainter } from './faceColors.ts';
 import { setLayerMask } from "./skinGloss.ts";
 import silkUrl from "../../src/assets/images/fabric_silk_crepe.jpg";
@@ -29,6 +30,8 @@ function glasses(body:T.SkinnedMesh,style:string){
   const round=style==="Gold round";
   const metal=new T.MeshStandardMaterial({color:round?0xe6bd7e:0x211d2a,roughness:0.36,metalness:0.28});
   const lens=new T.MeshBasicMaterial({color:round?0xe6d2bd:0x595272,transparent:true,opacity:round?0.10:0.34,side:T.DoubleSide,depthWrite:false});
+  installPortraitMaterial(metal);
+  installPortraitMaterial(lens);
   function wire(points:T.Vector3[],closed=false){
     const path=new T.CatmullRomCurve3(points,closed);
     mount.add(new T.Mesh(new T.TubeGeometry(path,closed?64:18,round?0.00115:0.0022,8,closed),metal));
@@ -68,7 +71,7 @@ function bob(source:T.BufferGeometry){
   return g;
 }
 
-function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[]){
+function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[],layers=settings){
   const image=map.image as HTMLImageElement;
   const canvas=document.createElement('canvas');
   const w=canvas.width=image.width,h=canvas.height=image.height;
@@ -91,7 +94,7 @@ function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[]){
     for(let c=0;c<3;c++)data[i+c]=tint[c]*gain;
   }
   ctx.putImageData(raw,0,0);
-  const mask=clean?new T.CanvasTexture(applyLayers(canvas,clean,settings,hex??shades.Ink,model,raw)):null;
+  const mask=clean?new T.CanvasTexture(applyLayers(canvas,clean,layers,hex??shades.Ink,model,raw)):null;
   if(mask)mask.flipY=map.flipY;
   const result=new T.CanvasTexture(canvas);
   result.anisotropy=map.anisotropy;result.colorSpace=map.colorSpace;result.flipY=map.flipY;
@@ -148,7 +151,7 @@ function hairPainter(materials:Map<any,T.Color>){
       m.shadeMultiplyTexture=atlas??shade;
       m.color.copy(color);
       if(shadow)m.shadeColorFactor.copy(hex?new T.Color(0xd4ccda):shadow);
-      if(outline)m.outlineColorFactor.copy(hex?new T.Color(hex).multiplyScalar(0.30):outline);
+      if(outline)m.outlineColorFactor.copy(hex?new T.Color(hex).multiplyScalar(0.105):outline);
       if(emit)m.emissive.copy(hex?new T.Color(hex).multiplyScalar(0.36):emit);
       for(const key of ['map','shadeMultiplyTexture','outlineColorFactor','shadeColorFactor','emissive']){
         if(m.uniforms?.[key]&&m[key]!=null)m.uniforms[key].value=m[key];
@@ -181,14 +184,14 @@ function setup(root:T.Object3D,model:string){
   const paintFace=facePainter(root);
   const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
   let activeMask:T.Texture,active:T.Texture,removeFrames:()=>void,prevBase="",prevFrames="";
-  function update(base:string,source:string){
-    const signature=[base,settings.bra,settings.brief,settings.tattoo,settings.placement,settings.stock].join("/");
+  function update(base:string,source:string,bra=settings.bra){
+    const signature=[base,bra,settings.brief,settings.tattoo,settings.placement,settings.stock].join("/");
     if(prevBase!==signature){
       prevBase=signature;
       const swap=(clean?:HTMLImageElement[])=>{
         if(prevBase!==signature)return;
         const prev=active;
-        const baked=clean||shades[base]?dye(original,shades[base],model,clean):null;
+        const baked=clean||shades[base]?dye(original,shades[base],model,clean,{...settings,bra}):null;
         active=baked?.result;
         setLayerMask(mat,baked?.mask??null);
         activeMask?.dispose();activeMask=baked?.mask;
@@ -198,7 +201,7 @@ function setup(root:T.Object3D,model:string){
         if(mat.uniforms?.shadeMultiplyTexture)mat.uniforms.shadeMultiplyTexture.value=mat.shadeMultiplyTexture;
         mat.needsUpdate=true;prev?.dispose();
       };
-      if(Object.keys(layerOptions).every(k=>settings[k]==="Original"))swap();
+      if(bra==="Original"&&Object.keys(layerOptions).every(k=>settings[k]==="Original"))swap();
       else Promise.all([source,silkUrl,laceUrl,source.replace("Sylvia_comfy/images","Sylvia/images")].map(skinSource)).then(swap).catch(e=>{prevBase="";console.error(e)});
     }
     hair.geometry=settings.cut==="Bob"&&short?short:long;
@@ -214,14 +217,15 @@ function setup(root:T.Object3D,model:string){
   return {short,update};
 }
 
-export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:string,textureBase:string){
+export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:string,textureBase:string,ivoryTop=false){
   const model=file.replace(/\.vrm$/i,"");
   if(!runway[model])return;
   if(!saved.has(root))saved.set(root,setup(root,model));
   const state=saved.get(root)!;
   const match=mode==="Runway"?runway[model]:mode==="Soft"?"Ivory":mode==="Originals"?"Original":mode==="Seoul"?"Mocha":mode==="Atelier"?"Plum":"Ink";
   const pigment=()=>settings.base==="Match outfit"?match:settings.base;
-  function refresh(){state.update(pigment(),textureBase.replace(/\/?$/, "/")+"vrm-layers/Sylvia_comfy/images/011__10.png")}
+  const effectiveBra=()=>ivoryTop && settings.base==="Match outfit" && settings.bra==="Original" ? "Braless" : settings.bra;
+  function refresh(){state.update(pigment(),textureBase.replace(/\/?$/, "/")+"vrm-layers/Sylvia_comfy/images/011__10.png",effectiveBra())}
   const box=document.createElement("div");box.className="style-options";
   const tiles: Array<() => void> = [];
   function field(key:keyof typeof settings,title:string,options:string[]){
@@ -245,7 +249,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
       preview.setAttribute("aria-hidden","true");
       tile.append(preview,label);
       tiles.push(()=>{
-        const active=settings[key]===text;
+        const active=(key==="bra"?effectiveBra():settings[key])===text;
         tile.classList.toggle("is-selected",active);
         tile.setAttribute("aria-pressed",String(active));
         const shade=text==="Match outfit"?match:text;

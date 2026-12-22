@@ -1,3 +1,5 @@
+import { armClearance } from "./armClearance.ts";
+import { faceBeat, smoothMotion, closeLoop } from "./motion.ts";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMExpression, VRMExpressionMorphTargetBind, VRMUtils } from "@pixiv/three-vrm";
@@ -181,8 +183,33 @@ export async function createStudio(options: StudioOptions) {
 
   const mixer = new THREE.AnimationMixer(vrm.scene);
   let currentAction: THREE.AnimationAction | null = null;
-  let retiring: THREE.AnimationAction | null = null;
-  let retireAt = 0;
+  let requestId = 0;
+  let performanceFace: {name:string; time:number} | null = null;
+  const retiring = new Map<THREE.AnimationAction, number>();
+  let transitionTime = 0, transitionDuration = 0;
+
+  function discard(action: THREE.AnimationAction) {
+    action.stop();
+    mixer.uncacheClip(action.getClip());
+  }
+  function stopActions() {
+    if (currentAction) discard(currentAction);
+    currentAction = null;
+    for (const action of retiring.keys()) discard(action);
+    retiring.clear();
+  }
+  function blendActions(delta:number) {
+    if (!currentAction || !retiring.size) return;
+    transitionTime += delta;
+    const t = Math.min(1,transitionTime/transitionDuration);
+    const mix = t*t*(3-2*t);
+    currentAction.setEffectiveWeight(mix);
+    for (const [action,weight] of retiring) {
+      action.setEffectiveWeight(weight*(1-mix));
+      if (t===1) discard(action);
+    }
+    if (t===1) retiring.clear();
+  }
   let paused = false;
 
   const hasBlink = Boolean(em.getExpression("blink"));
@@ -302,6 +329,7 @@ export async function createStudio(options: StudioOptions) {
     }
   }
 
+  const arms = armClearance(vrm);
   const head = vrm.humanoid.getNormalizedBoneNode("head");
   const baseHead = new THREE.Quaternion(), offset = new THREE.Quaternion();
   const angles = new THREE.Euler();
@@ -316,6 +344,14 @@ export async function createStudio(options: StudioOptions) {
       }
     }
   });
+  // Blend two fully closed shapes near the end of a blink. Keep the
+  // combined lid weight unchanged, including on one-sided winks.
+  const lids = morphMeshes.flatMap(({mesh,dict}) =>
+    ["","_L","_R"].flatMap(side=>{
+      const close=dict["Fcl_EYE_Close"+side],joy=dict["Fcl_EYE_Joy"+side];
+      return close==null||joy==null ? [] : [{weights:mesh.morphTargetInfluences!,close,joy,curve:side?.60:.32}];
+    })
+  );
   const customHeld = new Map<string, number>();
   const customWeights = new Map<string, number>();
   const customTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -359,6 +395,7 @@ export async function createStudio(options: StudioOptions) {
     const w = Math.max(0, Math.min(1, Number(weight)));
     if (Number.isNaN(w)) return null;
     clearCustomTimer(key);
+    if (performanceFace?.name === key) performanceFace = null;
     customHeld.set(key, w);
     return key;
   }
@@ -367,16 +404,36 @@ export async function createStudio(options: StudioOptions) {
     const key = customExpressionKey(name);
     if (!key) return false;
     clearCustomTimer(key);
+    if (performanceFace?.name === key) performanceFace = null;
     customHeld.delete(key);
     return true;
   }
 
   function stepCustomExpressions(delta: number) {
     const dt = Math.min(Math.max(delta, 0), 0.1);
+    let smile = 0;
+    if (performanceFace) {
+      const face = performanceFace;
+      face.time += dt;
+      const weight = faceBeat(face.name,face.time);
+      // Lead the kiss with a smile, then let it linger as the lips relax.
+      if (face.name === "air_kiss" || face.name.startsWith("wink")) {
+        const kiss = face.name === "air_kiss";
+        const follow = face.time - (kiss ? 1.03 : .39);
+        smile = (kiss ? .42 * faceBeat("wink",face.time) : 0)
+          + .65 * faceBeat("wink",follow);
+        if (follow >= 0 && follow < .72 && !weight) {
+          customHeld.set(face.name,0);
+        } else if (!weight && face.time > 0) releaseCustomExpression(face.name);
+      }
+      if (weight > 0) customHeld.set(face.name,weight);
+      else if (face.time > 0 && !smile && performanceFace) releaseCustomExpression(face.name);
+    }
     const k = 1 - Math.exp(-dt * 10);
     const names = new Set([...customWeights.keys(), ...customHeld.keys()]);
+    if (smile) names.add("smile");
     for (const name of names) {
-      const target = customHeld.get(name) ?? 0;
+      const target = Math.max(customHeld.get(name) ?? 0, name === "smile" ? smile : 0);
       const prev = customWeights.get(name) ?? 0;
       let next = prev + (target - prev) * k;
       if (Math.abs(next - target) < 0.002) next = target;
@@ -402,33 +459,31 @@ export async function createStudio(options: StudioOptions) {
     opts: AnimationOptions = {}
   ): Promise<THREE.AnimationAction | null> => {
     const fade = Math.max(0, Number(opts.fade ?? 0.25));
-    const previous = currentAction;
-    if (previous) {
-      if (fade > 0) {
-        previous.fadeOut(fade);
-        retiring = previous;
-        retireAt = performance.now() + fade * 1000 + 50;
-      } else {
-        previous.stop();
-      }
-      currentAction = null;
-    }
+    const id = ++requestId;
     if (!fileOrUrl) {
-      retiring?.stop();
-      retiring = null;
+      stopActions();
       return null;
     }
     const loop = opts.loop !== false;
     const animGltf = await loader.loadAsync(resolveAnimUrl(fileOrUrl));
+    if (id !== requestId) return null;
     const vrmAnimation = animGltf.userData.vrmAnimations?.[0];
     if (!vrmAnimation) throw new Error(`No VRMA in ${fileOrUrl}`);
     const clip = createVRMAnimationClip(vrmAnimation, vrm);
+    smoothMotion(clip);
+    if (loop) closeLoop(clip);
     if (clip.tracks.some(track => /blink(Left|Right)?\.weight$/i.test(track.name))) authoredBlinks.add(clip);
     const action = mixer.clipAction(clip);
     action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     action.clampWhenFinished = !loop;
     action.reset();
-    if (fade > 0) action.fadeIn(fade);
+    if (currentAction && fade > 0 && !paused) {
+      for (const old of retiring.keys()) retiring.set(old,old.getEffectiveWeight());
+      retiring.set(currentAction,currentAction.getEffectiveWeight());
+      transitionTime = 0;
+      transitionDuration = fade;
+      action.setEffectiveWeight(0);
+    } else stopActions();
     action.play();
     action.paused = paused;
     currentAction = action;
@@ -694,6 +749,14 @@ export async function createStudio(options: StudioOptions) {
       if (!key) return null;
       return customWeights.get(key) ?? 0;
     },
+    playExpression(name: string) {
+      const key = customExpressionKey(name);
+      if (!key) return false;
+      if (performanceFace) releaseCustomExpression(performanceFace.name);
+      clearCustomTimer(key);
+      performanceFace = {name:key,time:0};
+      return true;
+    },
     setExpression(name: string, weight = 1) {
       return Boolean(setCustomExpression(name, weight));
     },
@@ -718,10 +781,8 @@ export async function createStudio(options: StudioOptions) {
     },
     playAnimation: playAnimationFn,
     stopAnimation() {
-      currentAction?.stop();
-      retiring?.stop();
-      currentAction = null;
-      retiring = null;
+      requestId++;
+      stopActions();
     },
     setLoop(loop: boolean) {
       if (!currentAction) return;
@@ -749,10 +810,7 @@ export async function createStudio(options: StudioOptions) {
       };
     },
     update(delta: number) {
-      if (retiring && performance.now() >= retireAt) {
-        retiring.stop();
-        retiring = null;
-      }
+      blendActions(delta);
       if (!paused) {
         mixer.update(delta);
       }
@@ -762,7 +820,7 @@ export async function createStudio(options: StudioOptions) {
       stepCustomExpressions(delta);
       // Reserve eyelid and mouth movement for blinking and speech during crossfades.
 
-      mouthRoom = Math.max(0, 1 - mouthNames.reduce((sum, key) => sum + (mouthWeights[key] ?? 0), 0));
+      mouthRoom = Math.max(0, 1 - mouthNames.reduce((sum, key) => sum + (em.getValue(key) ?? 0), 0));
       let total = talkWeight;
       let tint = 0, held = 0;
       angles.set(0,0,0);
@@ -791,8 +849,15 @@ export async function createStudio(options: StudioOptions) {
       em.setValue("blinkLeft",mix.left);
       em.setValue("blinkRight",mix.right);
       try {
+        for (const arm of arms) arm.apply();
         vrm.update(delta);
+        for(const {weights,close,joy,curve} of lids){
+          const amount=curve*THREE.MathUtils.smoothstep(weights[close],.55,1);
+          weights[close]-=amount;
+          weights[joy]+=amount;
+        }
       } finally {
+        for (const arm of arms) arm.restore();
         // Keep the mixer pose intact for paused frames and clip transitions.
         if (head) head.quaternion.copy(baseHead);
         em.setValue("blink",both);
@@ -801,6 +866,8 @@ export async function createStudio(options: StudioOptions) {
       }
     },
     dispose() {
+      requestId++;
+      stopActions();
       stopActiveTurn("stopped");
       speechTimeline = null;
       for (const timer of customTimers.values()) clearTimeout(timer);

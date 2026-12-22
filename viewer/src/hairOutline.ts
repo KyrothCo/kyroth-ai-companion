@@ -17,10 +17,10 @@ export type HairOutlineOptions = {
 
 export const hairOutlineDefaults: HairOutlineOptions = {
   enabled: true,
-  widthPx: 2.5,
+  widthPx: 3.3,
   referenceHeight: 1080,
-  frontScale: 0.6,
-  color: [0.45, 0.35, 0.4],
+  frontScale: 0.8,
+  color: [0.064, 0.031, 0.057],
   lightingMix: 0,
 };
 

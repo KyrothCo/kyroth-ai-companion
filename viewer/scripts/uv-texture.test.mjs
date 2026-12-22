@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { sampleCut } from "./lib/uv-surface.mjs";
-import { cutEdge, seoulCut } from "./lib/garment-cuts.mjs";
+import { cutEdge, seoulCut, collectionCut } from "./lib/garment-cuts.mjs";
 import { suiting } from "./lib/textiles.mjs";
 
 test("Noir cropped hoodie has a higher hem than Soft and Gothic", () => {
@@ -95,4 +95,41 @@ test("Casual shoulder triangles outside the original neckline must stay transpar
     uv: [0.4, 0.12, 0.6, 0.12, 0.5, 0.14] };
   assert.equal(sampleCut(input).extra, 7);
   assert.equal(sampleCut({ ...input, source: input.map }).extra, 0);
+});
+
+test("Tops 003 joins the torso panels below both armholes",()=>{
+  for(const model of ["Sylvia","Sylvia_casual","Sylvia_casual_short","Sylvia_casual_skirt"]){
+    for(const mode of ["Noir","Gothic","Soft"]){
+      const cut=collectionCut(mode,model,"N00_003_01_Tops_01_CLOTH");
+      for(const sign of [-1,1]){
+        for(const front of [true,false]){
+          const u=.5+sign*(front?1:-1)*.27;
+          const v=(front?0:.5)+.385;
+          assert.ok(cut(sign*.117,1.38,.03,u,v)>0,model+" "+mode);
+        }
+      }
+    }
+  }
+});
+
+test("casual armholes exclude the sleeve tip when the arm lowers",()=>{
+  for(const model of ["Sylvia_casual","Sylvia_casual_short","Sylvia_casual_skirt"]){
+    for(const mode of ["Noir","Gothic","Soft"]){
+      const cut=collectionCut(mode,model,"N00_003_01_Tops_01_CLOTH");
+      for(const sign of [-1,1]){
+        assert.ok(cut(sign*.138,1.438,.045,.5+sign*.245,.309)>0);
+        assert.ok(cut(sign*.157,1.454,.04,.5+sign*.252,.305)<0);
+        assert.ok(cut(sign*.12,1.396,.079,.5+sign*.185,.358)>0);
+      }
+    }
+  }
+});
+
+test("Soft Boatneck has a clear front inset and solid back",()=>{
+  const cut=collectionCut("Soft","Sylvia_casual","N00_003_01_Tops_01_CLOTH");
+  for(const v of [.23,.30,.35,.39]){
+    assert.ok(cut(0,1.4,.13,.5,v)<0);
+    assert.ok(cut(0,1.4,-.1,.5,v+.5)>0);
+    assert.ok(cut(.09,1.4,.11,.62,v)>0);
+  }
 });

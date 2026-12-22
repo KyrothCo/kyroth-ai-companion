@@ -1,3 +1,4 @@
+import {installFlatFace, updateFlatFace} from "./flatFace";
 import {syncHems} from "./hem.ts";
 import {backgroundControls} from "./background";
 import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} from "./looks.ts";
@@ -27,7 +28,7 @@ import { loadHostConfig } from "./host.ts";
 import { setSkinGloss } from "./skinGloss.ts";
 import { applySylToon, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
 import { mountShaderPanel } from "./syltoon/mountShaderPanel.ts";
-import { setOutlineHull } from "./syltoon/outlineHull.ts";
+import { InkPass } from "./post/InkPass.ts";
 import { createAbView } from "./syltoon/abView.ts";
 import { formatLoadError } from "./loadError.ts";
 import { failLoader, finishLoader, onOpenVrmFile, resetLoader, setLoader } from "./loader.ts";
@@ -325,8 +326,7 @@ const speechStopEl = byId("speech-stop");
 const speechVoiceEl = byId("speech-voice");
 const expressionNameEl = byId("expression-name");
 const stageExpressionSelectEl = byId("stage-expression-select");
-const stageExpressionWeightEl = byId("stage-expression-weight");
-const stageExpressionWeightValueEl = byId("stage-expression-weight-value");
+const stageExpressionPlayEl = byId("stage-expression-play");
 const stageExpressionClearEl = byId("stage-expression-clear");
 const modelSelectEl = byId<HTMLSelectElement>("model-select");
 const outfitModelSelectEl = byId<HTMLSelectElement>("outfit-model-select");
@@ -377,6 +377,7 @@ const expressionWeightEl = byId("expression-weight");
 const expressionWeightValueEl = byId("expression-weight-value");
 const expressionApplyEl = byId("expression-apply");
 const expressionReleaseEl = byId("expression-release");
+const flatFaceEl = byId("flat-face");
 const skinGlossEl = byId("skin-gloss");
 const sidebarEl = byId("sidebar");
 const sidebarToggle = byId("sidebar-toggle");
@@ -582,7 +583,7 @@ const qualityEl = byId("quality-select");
 const glitterEl = byId("glitter");
 const secondLightEl = byId("second-light");
 const backLightEl = byId("back-light");
-let outlineHull = null;
+let inkPass: InkPass | null = null;
 let asciiPass = null;
 let gradePass = null;
 let sharpenPass = null;
@@ -643,6 +644,7 @@ function cameraView(name) {
     front: { pos: [cx, base + h * 0.62, cz + h * 1.35], target: [cx, base + h * 0.58, cz] },
     "three-quarter": { pos: [cx + h * 0.7, base + h * 0.64, cz + h * 1.2], target: [cx, base + h * 0.58, cz] },
     bust: { pos: [hx, head - h * 0.01, hz + h * 1.02], target: [hx, head - h * 0.14, hz] },
+    portrait: { pos: [hx, head + 0.045, hz + 0.58], target: [hx, head + 0.045, hz] },
     face: { pos: [hx, head + h * 0.02, hz + h * 0.56], target: [hx, head + h * 0.02, hz] },
   };
   return views[name] ?? views.full;
@@ -811,7 +813,8 @@ function renderCompanionView() {
   renderer.setScissorTest(true);
   renderer.setScissor(rect.x, y, rect.size, rect.size);
   renderer.setViewport(rect.x, y, rect.size, rect.size);
-  renderer.render(scene, companionCamera);
+  if (inkPass) inkPass.renderView(renderer,scene,companionCamera);
+  else renderer.render(scene, companionCamera);
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, cw, ch);
   renderer.setClearColor(0x121316, 1);
@@ -910,24 +913,18 @@ function applyStageExpression() {
     studio.releaseExpression(activeStageExpression);
   }
   activeStageExpression = next;
+  stageExpressionPlayEl.disabled = !next;
   if (!next) return;
-  const weight = Number(stageExpressionWeightEl?.value ?? 1);
-  studio.setExpression(next, weight);
+  studio.playExpression(next);
 }
 
-stageExpressionSelectEl?.addEventListener("change", () => applyStageExpression());
-stageExpressionWeightEl?.addEventListener("input", () => {
-  if (stageExpressionWeightValueEl) {
-    stageExpressionWeightValueEl.textContent = Number(stageExpressionWeightEl.value).toFixed(2);
-  }
-  if (activeStageExpression && studio) {
-    studio.setExpression(activeStageExpression, Number(stageExpressionWeightEl.value));
-  }
-});
+stageExpressionSelectEl?.addEventListener("change", applyStageExpression);
+stageExpressionPlayEl?.addEventListener("click", applyStageExpression);
 stageExpressionClearEl?.addEventListener("click", () => {
   if (activeStageExpression && studio) {
     studio.releaseExpression(activeStageExpression);
   }
+  stageExpressionPlayEl.disabled = true;
   activeStageExpression = "";
   if (stageExpressionSelectEl) stageExpressionSelectEl.value = "";
 });
@@ -963,7 +960,7 @@ speechTextEl?.addEventListener("keydown", (event) => {
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 1.1, 0);
 controls.enableDamping = true;
-controls.minDistance = 0.8;
+controls.minDistance = 0.48;
 controls.maxDistance = 8;
 controls.update();
 controls.addEventListener("start", () => {
@@ -1152,6 +1149,10 @@ function buildComposer(samples = msaaSamples) {
   composer = new EffectComposer(renderer, target);
   composer.setPixelRatio(liveRatio);
   composer.addPass(new RenderPass(scene, camera));
+  inkPass?.dispose();
+  inkPass = new InkPass(camera);
+  inkPass.enabled = outlineEl.checked;
+  composer.addPass(inkPass);
   ssao = new SSAOPass(scene, camera, Math.max(1, size.x), Math.max(1, size.y));
   ssao.kernelRadius = 6;
   ssao.minDistance = 0.001;
@@ -1218,6 +1219,7 @@ function syncComposer(rebuild = false) {
 }
 
 const grid = new THREE.GridHelper(4, 16, 0x333540, 0x25262c);
+grid.material.depthWrite = false;
 scene.add(grid);
 const backgrounds=backgroundControls(scene,grid,canvas,showGridEl,()=>writeSettings({background:backgrounds.snapshot()}));
 
@@ -1292,7 +1294,7 @@ function applyQuality(level) {
     ? { aa: "0", bloom: "0", outline: false }
     : level === "quality"
       ? { aa: "2", bloom: "0.22", outline: true }
-      : { aa: "0", bloom: "0.08", outline: false };
+      : { aa: "0", bloom: "0.04", outline: true };
   aaEl.value = preset.aa;
   bloomEl.value = preset.bloom;
   outlineEl.checked = preset.outline;
@@ -1351,7 +1353,6 @@ sharpenEl?.addEventListener("input", () => {
 
 abEl?.addEventListener("change", () => {
   abView?.setEnabled(abEl.checked);
-  outlineHull?.sync?.(renderer);
 });
 
 contactEl?.addEventListener("change", () => {
@@ -1380,13 +1381,16 @@ exposureEl?.addEventListener("input", () => {
 });
 
 outlineEl?.addEventListener("change", () => {
-  if (!studio) return;
-  outlineHull?.dispose?.();
-  outlineHull = setOutlineHull(studio.vrm.scene, {
-    ...(studio.syltoonConfig?.outline ?? {}),
-    enabled: outlineEl.checked,
-  });
+  if (inkPass) inkPass.enabled = outlineEl.checked;
 });
+
+const flatSettings = byId("flat-face-settings");
+for (const toggle of [flatFaceEl, flatSettings]) {
+  toggle.addEventListener("change", () => {
+    flatFaceEl.checked = flatSettings.checked = toggle.checked;
+  });
+}
+byId("preview-flat-face").addEventListener("click", () => applyCameraView("portrait"));
 
 skinGlossEl.addEventListener("change", () => {
   if (studio) setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl);
@@ -1934,6 +1938,11 @@ function populateOutfitTextureControls(
   function updateTailoring() {
     const current = new Map<string,string>();
     const state = controller.getSelection();
+    // The tank's outline is a child mesh and survives a material-only toggle.
+    if (tank) studio.vrm.scene.traverse((mesh:any)=>{
+      if (mesh.material?.name?.includes("010_01_Onepiece"))
+        mesh.visible = state[tank.slotId] === tank.enabledValue;
+    });
     for (const item of setItems) {
       if (item.toggle && state[item.toggle.slotId] !== item.toggle.enabledValue) continue;
       const selected = activeTextureSelections.get(model + "::" + item.material);
@@ -1946,6 +1955,14 @@ function populateOutfitTextureControls(
   const root = studio.vrm.scene;
   const wearing = runwayState.has(root);
   const replacements = setItems.filter(item => item.textureVariants.some(v => v.replaces));
+  const casualTop = model === "Sylvia_casual.vrm" && items.find(i=>i.material.includes("003_01_Tops"));
+  const tank = casualTop && items.find(i=>i.material.includes("010_01_Onepiece"))?.toggle;
+  function ivoryTop() {
+    if (!casualTop || wearing) return false;
+    const choice = activeTextureSelections.get(model+"::"+casualTop.material);
+    const mode = choice?.startsWith("variant:") && casualTop.textureVariants[Number(choice.slice(8))]?.collection;
+    return mode === "Soft" || mode === "Gothic";
+  }
   function syncReplacements() {
     const selection = controller.getSelection();
     const hidden = new Set<string>();
@@ -1961,9 +1978,11 @@ function populateOutfitTextureControls(
         selection[item.toggle.slotId] = hidden.has(item.material) ? "hidden" : "visible";
       }
     }
-    if (replacements.length) controller.apply(selection);
+    if (tank) selection[tank.slotId] = ivoryTop() ? tank.disabledValue : tank.enabledValue;
+    if (tank || replacements.length) controller.apply(selection);
   }
-  if (onModelLoad && replacements.some(item => activeTextureSelections.has(model + "::" + item.material))) syncReplacements();
+  if (onModelLoad && ivoryTop()) syncReplacements();
+  else if (onModelLoad && replacements.some(item => activeTextureSelections.has(model + "::" + item.material))) syncReplacements();
   if (setItems.length) {
     const actions = document.createElement("div");
     actions.className = "outfit-collections";
@@ -2032,7 +2051,7 @@ function populateOutfitTextureControls(
       actions.appendChild(button);
     }
     outfitTexturePiecesEl.appendChild(actions);
-    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl);
+    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop());
     if(wearing){
       const title=document.createElement("strong");
       title.textContent=design;
@@ -2123,7 +2142,7 @@ function populateOutfitTextureControls(
       } else {
         activeTextureSelections.set(key, selection);
       }
-      if (peers.length) syncReplacements();
+      if (peers.length || item === casualTop) syncReplacements();
       renderGallery();
     };
 
@@ -2284,6 +2303,7 @@ function shaderOptions() {
 function applyShader() {
   if (!studio) return;
   removeSylToon(studio.vrm.scene);
+  installFlatFace(studio.vrm.scene);
   if (syltoonEl && !syltoonEl.checked) return;
   applySylToon(studio.vrm.scene, shaderOptions());
 }
@@ -2381,8 +2401,6 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   const previousStudio = studio;
   if (previousStudio) {
     abView?.setEnabled(false);
-    outlineHull?.dispose?.();
-    outlineHull = null;
     previousStudio.dispose();
   }
   studio = nextStudio;
@@ -2434,9 +2452,7 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   });
   applyShader();
   if (shaderPanelMounted) mountSylToonPanel(studio.vrm.scene);
-  const outlineConfig = studio.syltoonConfig?.outline ?? {};
-  outlineEl.checked = false;
-  outlineHull = setOutlineHull(studio.vrm.scene, { ...outlineConfig, enabled: outlineEl.checked });
+  if (inkPass) inkPass.enabled = outlineEl.checked;
   abView = createAbView({ renderer, scene, camera, source: studio.vrm.scene });
 
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -2488,6 +2504,7 @@ async function playAnimation(fileName) {
     studio.setPaused(false);
     const current = studio;
     const action = await current.playAnimation(fileName, { loop: loopEl.checked });
+    if (!action || current !== studio) return;
     // Keep relaxed hands outside wide skirts and trousers in the viewer's idle pose.
     if (action && fileName.toLowerCase() === "idle.vrma") {
       for (const side of ["left", "right"] as const) {
@@ -2852,13 +2869,13 @@ function animate() {
   controls.enabled = !companionMode;
   if (!companionMode && !stepCameraTransition(now)) controls.update();
   studio?.update(delta);
+  updateFlatFace(studio?.vrm?.humanoid?.getRawBoneNode("head"), flatFaceEl?.checked);
   if(studio)syncHems(studio.vrm.scene);
   if (studio?.action && !scrubbing && animTimeEl) {
     const { fraction } = studio.progress();
     animTimeEl.value = String(fraction);
     updateAnimationTime(fraction);
   }
-  outlineHull?.sync(renderer);
   if (speechUiActive && studio && !studio.speaking) {
     const elapsed = performance.now() - speechUiStartedAt;
     if (!window.speechSynthesis?.speaking || elapsed > speechUiDuration * 1000 + 4000) finishSpeakingUI();
@@ -2870,7 +2887,8 @@ function animate() {
     if (!abRendered) {
       if (backgrounds.transparent()) {
         renderer.setClearColor(0x000000,0);
-        renderer.render(scene,camera);
+        if (inkPass) inkPass.renderView(renderer,scene,camera);
+        else renderer.render(scene,camera);
       } else if (composer) composer.render();
       else renderer.render(scene, camera);
     }

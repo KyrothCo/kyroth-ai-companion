@@ -763,35 +763,76 @@ export const SYL_COL = `vec3 sylN = normalize(normal);
     col = sylBoundLight(col, sylBase, sylLightBoundMin, sylLightBoundMax, sylLightBoundKnee);
   }
 
+  #if defined(SYL_IRIS) && defined(USE_MAP)
+    // Each iris occupies one edge of the mirrored atlas.
+    vec2 eyeUV = vec2(min(mapUv.x,1.-mapUv.x),mapUv.y-.5);
+    float radius = length(eyeUV*vec2(4.15,3.65));
+    float ring = smoothstep(.68,.84,radius)*(1.-smoothstep(.87,1.,radius));
+    float catchlight = smoothstep(.62,.9,sylBaseLuma);
+    vec3 irisColor = mix(vec3(sylBaseLuma),sylBase,1.19);
+    irisColor *= (1.-.43*ring)*mix(.79,1.24,smoothstep(-.04,.17,eyeUV.y));
+    col = mix(col,max(irisColor,vec3(0.)),.64);
+    col = mix(col,vec3(1.),catchlight*.87);
+    vec3 gem = irisColor * mix(vec3(.49,.46,.58),vec3(1.1,1.12,1.16),smoothstep(-.12,.12,eyeUV.y));
+    col = mix(col,mix(gem,vec3(1.),catchlight),.74);
+  #endif
   #if defined(SYL_PORCELAIN) || defined(SYL_FIBER) || defined(SYL_CLOTH)
-    // Preserve the painted albedo and keep light response below white clipping.
-    vec3 key = clamp(sylResponse, vec3(0.32), vec3(1.18));
-    vec3 softN = normalize(mix(nonPerturbedNormal, sylN, 0.26));
+    // Paint the light and shadow as separate fills. Use geometry normals
+    // so fabric grain and pores cannot fragment the shadow boundary.
+    vec3 key = clamp(sylResponse, vec3(0.38), vec3(1.16));
+    vec3 softN = normalize(nonPerturbedNormal);
     float facing = saturate(dot(softN, sylV));
-    float edge = pow(1.0 - facing, 3.0);
     float nl = dot(softN, sylL);
-    float penumbra = clamp(fwidth(nl)*1.25,0.045,0.14);
-    float cel = smoothstep(0.08-penumbra,0.08+penumbra,nl);
-    float lightMask = mix(cel,smoothstep(-0.28,0.5,nl),0.18) * sylShadow;
+    float penumbra = clamp(fwidth(nl)*0.72,0.008,0.055);
+    float lightMask = smoothstep(0.18-penumbra,0.18+penumbra,nl)
+      * smoothstep(0.4,0.6,sylShadow);
     #ifdef SYL_PORCELAIN
-      vec3 warm = mix(vec3(0.81,0.61,0.65), vec3(1.0,0.985,0.98), lightMask);
-      vec3 velvet = sylBase * key * warm * (0.96 + 0.04 * facing);
-      velvet += sylBase * vec3(0.08,0.026,0.015) * edge;
-      // Gently lift midtones while retaining painted blush and lip detail.
-      float complexion = smoothstep(0.23,0.65,sylBaseLuma);
-      float fringe = smoothstep(0.065,0.116,sylHead.y);
-      vec3 milk = vec3(1.0,0.91,0.85) * key;
-      velvet = mix(velvet, milk, complexion * (0.23+0.16*lightMask));
-      velvet *= mix(vec3(1.0),vec3(0.76,0.64,0.66),fringe);
-      // Compress the red baked into the neck shadow without washing out the lips.
-      float throat = smoothstep(-0.135,-0.06,sylHead.y)*(1.0-smoothstep(-0.01,0.012,sylHead.y));
-      float blush = smoothstep(0.18,0.54,sylBase.r-sylBase.g);
-      velvet = mix(velvet, vec3(0.58,0.375,0.32)*key, 0.64*throat*blush);
-      col = mix(col, velvet, 0.96);
-      // Both atlases meet at the same softly lit skin tone under the jaw.
-      vec3 jawTone = vec3(0.96,0.445,0.35) * key * warm * (0.96 + 0.04 * facing);
-      jawTone = mix(jawTone, vec3(0.58,0.375,0.32)*key, 0.56*throat);
-      col = mix(col, jawTone, smoothstep(0.12,1.0,vJawBlend));
+      // Keep ink, makeup and lips distinct from the flat skin pigment.
+      float skin = smoothstep(.36,.72,sylBase.r) * smoothstep(.13,.34,sylBase.g)
+        * smoothstep(.0,.13,sylBase.r-sylBase.b);
+      vec3 pigment = mix(sylBase, vec3(1.0,.686,.557), .76*skin);
+      #if defined(SYL_FACE_PAINT) && defined(USE_MAP)
+        // Match the face atlas. UVs follow the eyelid and lip morphs.
+        vec2 facePx = mapUv*480.;
+        vec2 mouthUV = (facePx-vec2(240.,363.4))/vec2(34.,13.);
+        float lips = 1.-smoothstep(.46,1.15,dot(mouthUV,mouthUV));
+        vec2 noseUV = (facePx-vec2(240.,316.))/vec2(14.,24.);
+        float nose = 1.-smoothstep(.05,1.,dot(noseUV,noseUV));
+        vec2 socketUV = (vec2(abs(facePx.x-240.),facePx.y)-vec2(82.,261.))/vec2(64.,45.);
+        float socket = (1.-smoothstep(.45,1.1,dot(socketUV,socketUV)))*(1.-smoothstep(256.,280.,facePx.y));
+        float detail = max(max(lips,nose),socket);
+        pigment = mix(pigment,sylBase,.49+.51*detail);
+        pigment *= mix(vec3(1.),vec3(.94,.75,.77),nose*.42+socket*.16);
+        pigment *= mix(vec3(1.),vec3(1.,.76,.80),lips);
+        vec2 tip = (facePx-vec2(238.,314.))/vec2(2.2,3.);
+        pigment += vec3(.11,.092,.075)*(1.-smoothstep(.0,1.,dot(tip,tip)));
+        pigment += vec3(.15,.11,.085)*lips*smoothstep(.72,.92,sylBaseLuma);
+      #endif
+      float fringe = smoothstep(.085,.091,sylHead.y);
+      float throat = smoothstep(-.122,-.112,sylHead.y)*(1.-smoothstep(-.032,-.021,sylHead.y));
+      float faceZone = smoothstep(-.07,-.03,sylHead.y);
+      float faceLight = smoothstep(-.075-penumbra,-.075+penumbra,nl)*smoothstep(.4,.6,sylShadow);
+      #ifdef SYL_FACE_PAINT
+        faceLight = mix(faceLight,smoothstep(-.26,.68,nl),.33);
+        faceLight *= .84+.16*smoothstep(.04,.76,facing);
+      #endif
+      float celShadow = max(1.-mix(lightMask,faceLight,faceZone),max(fringe*.66,throat*.79));
+      vec3 warm = mix(vec3(1.0,.995,.985),vec3(.83,.55,.61),celShadow);
+      vec3 velvet = pigment * key * warm;
+      col = mix(col,velvet,.99);
+      vec3 jawTone = vec3(1.0,.63,.52) * key * warm;
+      col = mix(col, jawTone, smoothstep(.12,1.,vJawBlend));
+      // Keep the same cool paper tone on both sides of the neck seam.
+      vec3 pearlTone = vec3(1.08,.892,.901)*key*mix(vec3(1.),vec3(.77,.62,.72),celShadow);
+      col = mix(col,pearlTone,skin*.78);
+      #if defined(SYL_FACE_PAINT) && defined(USE_MAP)
+        float blush = 1.-smoothstep(.05,1.,length((vec2(abs(facePx.x-240.),facePx.y)-vec2(84.,309.))/vec2(65.,34.)));
+        col *= mix(vec3(1.),vec3(1.,.83,.85),blush);
+        float mouthInk = 1.-smoothstep(.075,.19,abs(mouthUV.y+.025+.055*cos(mouthUV.x*6.4)));
+        mouthInk *= 1.-smoothstep(.78,.91,abs(mouthUV.x));
+        float noseInk = 1.-smoothstep(.035,.14,abs(noseUV.x)+.29*abs(noseUV.y-.22));
+        col = mix(col,vec3(.085,.042,.074),.84*max(mouthInk,noseInk));
+      #endif
       #ifdef USE_MAP
         if (sylCheekTint > 0.0) {
           vec2 cheek = (vec2(abs(mapUv.x - 0.5), mapUv.y) - vec2(0.19,0.643)) / vec2(0.131,0.059);
@@ -800,35 +841,42 @@ export const SYL_COL = `vec3 sylN = normalize(normal);
         }
       #endif
     #elif defined(SYL_CLOTH)
-      vec3 fabric = sylBase * key * mix(vec3(0.56,0.52,0.62),vec3(1.0),lightMask);
-      col = mix(col,fabric,0.73);
+      vec3 clothColor = sylBase;
+      #ifdef USE_MAP
+        // Reduce weave contrast inside painted panels without changing alpha.
+        vec4 broad = texture2D(map,mapUv,1.6);
+        vec3 original = texture2D(map,mapUv).rgb;
+        clothColor *= mix(vec3(1.), clamp((broad.rgb+.025)/(original+.025),.7,1.4),
+                          .70*smoothstep(.86,1.,broad.a));
+      #endif
+      vec3 fabric = clothColor * key * mix(vec3(.46,.415,.59),vec3(1.),lightMask);
+      col = mix(col,fabric,.975);
     #else
-      // Hair cards run along V. Project the half vector along the strand
-      // to get a broad silk reflection and a thinner broken secondary lobe.
-      vec3 along = normalize(cross(softN, sylTangentView(softN, uv)));
-      float fiber = sin(uv.x*314.16 + 2.0*sin(uv.y*12.0));
-      float fade = 1.0 - smoothstep(0.003,0.015,fwidth(uv.x));
-      float tilt = dot(along, sylH) + 0.034*fiber*fade;
-      float halo = exp(-10.0*tilt*tilt);
-      float glint = exp(-145.0*tilt*tilt)*(0.78+0.22*fiber*fade);
-      // A curved reflection across adjacent locks, interrupted by fine strands.
-      float pale = smoothstep(0.25,0.8,sylBaseLuma);
-      float side = smoothstep(0.04,0.126,abs(sylHead.x));
-      float band = sylHead.y - 0.122 + 0.032*side - 0.017*sylH.y
-                 + 0.006*softN.x + 0.0025*fiber*fade;
-      float width = 0.010 + 0.003*fiber*fade + fwidth(band);
-      float ribbon = exp(-pow(abs(band)/width,2.0));
-      float sheen = exp(-850.0*band*band);
-      float visibility = mix(0.23,1.0,lightMask)*smoothstep(0.0,0.55,facing);
-      float reflected = (0.018*halo+0.035*glint+0.025*sheen+
-        (0.12+0.29*pale)*smoothstep(0.32,0.65,ribbon)*(0.79+0.21*fiber*fade))*visibility;
-      float volume = lightMask * (0.90+0.10*facing);
-      vec3 tone = mix(vec3(0.44,0.36,0.41),vec3(0.91,0.84,0.72),volume);
-      float linework = 1.0 - fade*(0.04+0.046*fiber+0.085*pow(abs(fiber),10.0));
-      vec3 dye = sylBase * key * tone * linework;
-      col = mix(col,dye,0.91);
-      col += (vec3(0.46,0.435,0.39)+0.54*sylBase)*reflected*key;
-      col += vec3(0.025,0.028,0.034)*edge*key;
+      // Group strands into locks with a shared pigment and a single
+      // broken highlight, anchored in the character's rest pose.
+      vec3 lock = sylBase;
+      #ifdef USE_MAP
+        vec4 wash = textureLod(map,mapUv,7.0);
+        vec3 original = texture2D(map,mapUv).rgb;
+        vec3 tint = sylBase / max(original,vec3(.008));
+        lock = mix(sylBase,wash.rgb*tint,.84*smoothstep(.35,.89,wash.a));
+      #endif
+      float side = smoothstep(.035,.136,abs(sylHead.x));
+      float stroke = sin(uv.x*64.+uv.y*4.);
+      float band = sylHead.y-.111+.029*side-.016*sylH.y+.004*stroke;
+      float aa = max(.0007,fwidth(band));
+      float glint = 1.-smoothstep(.006-aa,.006+aa,abs(band));
+      glint *= smoothstep(-.88,-.67,stroke)*smoothstep(.28,.48,facing)*lightMask;
+      vec3 tone = mix(vec3(.40,.345,.54),vec3(1.03,.965,.945),lightMask);
+      vec3 dye = lock * tone;
+      dye = mix(dye,lock*.76+vec3(.52,.48,.42),.92*glint);
+      // Ink the turning edges of the locks, including overlapping bangs.
+      float strandInk = 1.-smoothstep(.12,.33+min(fwidth(facing),.12),facing);
+      dye = mix(dye,dye*.20+vec3(.014,.006,.019),strandInk*.92);
+      vec3 pearl = lock * mix(vec3(.57,.53,.76),vec3(1.10,1.05,1.09),lightMask);
+      pearl = mix(pearl,vec3(.96,1.08,1.16),glint*.65);
+      pearl *= 1.-strandInk*.62;
+      col = mix(col,mix(dye,pearl,.75)*key,.99);
     #endif
   #endif`;
 

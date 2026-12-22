@@ -37,7 +37,7 @@ export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>
       const map=mat.map as T.Texture;
       if(cloth&&!/outline/i.test(mat.name)){
         // These exports extend beyond the finished lapels and leg openings.
-        const guard=/^Sylvia_dress_jacket\.vrm\/N00_00[25]_01_Tops|^Sylvia_(casual_short|hoodie)\.vrm\/N00_001_02_Bottoms/.test(key);
+        const guard=name.startsWith('N00_011_03_Bottoms') || /^Sylvia_dress_jacket\.vrm\/N00_00[25]_01_Tops|^Sylvia_(casual_short|hoodie)\.vrm\/N00_001_02_Bottoms/.test(key);
         if(guard)mesh.userData.cutBoundary=map;
         finishCutout(mat,guard?map:undefined);
       }

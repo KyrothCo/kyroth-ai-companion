@@ -116,6 +116,27 @@ function blouse(model,style) {
       hem=style==="Noir"?0.351+0.075*s:style==="Gothic"?0.418-0.21*side:0.397;
       if(style==="Gothic") sleeve=0.195-side;
     }
+    // A UV column is not a sleeve boundary. At the underarm the torso
+    // extends to u=.77, even on sleeveless tops. Join both UV islands
+    // below the armhole and give the side seam a continuous lower edge.
+    const lateral = Math.min(1,Math.max(0,(side-.115)/.115));
+    const blend = lateral*lateral*(3-2*lateral);
+    const sideHem = Math.max(hem, .425);
+    hem += blend*(sideHem-hem);
+    if (model.startsWith("Sylvia_casual")) {
+      // Exclude sleeve faces that fold back over the torso when the arm lowers.
+      const reach = Math.min(1,Math.max(0,(t-.185)/.126));
+      const width = .106 + .039*reach*reach*(3-2*reach);
+      sleeve = width-Math.abs(x);
+    } else if (sleeve < 1) {
+      const armhole = Math.min(.157-Math.abs(x),t-.28);
+      sleeve = Math.max(sleeve,armhole);
+    }
+    if(model==="Sylvia_casual" && style==="Soft" && front){
+      // Follow the inset on the front island down to the split hem.
+      const opening = Math.max(.010 + .022*Math.max(0,t-.34), .010 + .84*(.34-t));
+      return Math.min(t-neck,hem-t,sleeve,side-opening);
+    }
     return Math.min(t-neck,hem-t,sleeve);
   };
 }

@@ -1230,6 +1230,7 @@ async function collectionPass(collection) {
     for (const mat of vrm.gltf.materials) {
       const name = mat.name.split(" ")[0];
       if (!name.includes("CLOTH") || name.endsWith("Onepiece_00_CLOTH_01")) continue;
+      if (process.env.FASHION_MATERIAL && !name.startsWith(process.env.FASHION_MATERIAL)) continue;
       const cut = collectionCut(collection,model,name);
       const keepNeck = retainNeckline(model, name);
       if (config.hiddenMaterials?.includes(name) || (config.defaultHiddenMaterials?.includes(name) && !cut)) continue;

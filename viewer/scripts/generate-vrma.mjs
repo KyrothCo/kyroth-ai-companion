@@ -472,6 +472,18 @@ function buildPoseFrame(spec) {
     rightEarPos: v3Add(wHeadPos, qRotV3(qWHead, [-0.095, 0.015, -0.015])),
   };
 
+  // Fold from the elbow. A distant wrist goal would straighten the whole arm
+  // across the ribcage before the forearm can wrap around it.
+  function fold(side, upper, fore) {
+    const socket = side === "left" ? wLArmSocket : wRArmSocket;
+    const pole = qRotV3(qWUChest, v3Norm(upper));
+    const elbow = v3Add(socket, v3Scale(pole, L_UPPER_ARM_LEN));
+    spec[side+"HandTarget"] = v3Add(elbow, v3Scale(qRotV3(qWUChest,v3Norm(fore)),L_FORE_ARM_LEN));
+    spec[side+"ElbowPole"] = pole;
+  }
+  if (spec.foldLeft) fold("left", ...spec.foldLeft);
+  if (spec.foldRight) fold("right", ...spec.foldRight);
+
   const resolveArmTarget = (target, def) => (typeof target === "function" ? target(lm) : target || def);
 
   const lTarget = resolveArmTarget(
@@ -746,11 +758,13 @@ const CLIPS = [
         rightHandTarget: ({ hipsPos, rightEarPos }) => {
           const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
           const templeWrist = [
-            rightEarPos[0] - 0.115 - brushBack * 0.05,
+            rightEarPos[0] - 0.085 - brushBack * 0.018,
             rightEarPos[1] - 0.045 + brushBack * 0.035,
-            rightEarPos[2] + 0.035 - brushBack * 0.085,
+            rightEarPos[2] + 0.07 - brushBack * 0.065,
           ];
-          return v3Lerp(rest, templeWrist, lift);
+          const wrist = v3Lerp(rest, templeWrist, lift);
+          wrist[2] += 0.18 * Math.sin(Math.PI * lift);
+          return wrist;
         },
         rightElbowPole: [
           lerp(-0.6, -0.95, lift),
@@ -770,7 +784,7 @@ const CLIPS = [
     duration: 4.8,
     fps: 30,
     sample(u) {
-      const toLips = windowBell(u, 0.06, 0.54, 0.36);
+      const toLips = windowBell(u, 0.06, 0.75, 0.26);
       const sendOut = windowBell(u, 0.42, 0.90, 0.34);
       const active = clamp(toLips + sendOut, 0, 1);
       const breath = Math.sin(u * TAU);
@@ -806,8 +820,9 @@ const CLIPS = [
         rightHandTarget: ({ hipsPos, lipsPos }) => {
           const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
           const atLipsWrist = [lipsPos[0] - 0.03, lipsPos[1] - 0.085, lipsPos[2] + 0.075];
-          const blownWrist = [lipsPos[0] - 0.055, lipsPos[1] - 0.04, lipsPos[2] + 0.25];
+          const blownWrist = [lipsPos[0] - 0.055, lipsPos[1] - 0.075, lipsPos[2] + 0.25];
           let p = v3Lerp(rest, atLipsWrist, toLips);
+          p[2] += .105 * Math.sin(Math.PI * toLips);
           p = v3Lerp(p, blownWrist, sendOut);
           return p;
         },
@@ -965,11 +980,11 @@ const CLIPS = [
         hipsXZ: [-tilt * 0.025, 0.018 * stretch],
         hipDip: lerp(0.024, 0.006, stretch),
         hipsRot: [-3 * stretch, tilt * 4, -tilt * 3],
-        spineRot: [-6 * stretch, 0, tilt * 5],
-        chestRot: [-9 * stretch, 0, tilt * 5],
-        upperChestRot: [-7 * stretch, 0, tilt * 4],
+        spineRot: [-3 * stretch, 0, tilt * 5],
+        chestRot: [-4 * stretch, 0, tilt * 5],
+        upperChestRot: [-3 * stretch, 0, tilt * 4],
         neckRot: [-4 * stretch, 0, tilt * 3],
-        headRot: [-11 * stretch, tilt * 5, tilt * 8],
+        headRot: [-6 * stretch, tilt * 5, tilt * 3],
         leftShoulderRot: [-4 * stretch, 0, 24 * stretch],
         rightShoulderRot: [-4 * stretch, 0, -24 * stretch],
 
@@ -982,13 +997,17 @@ const CLIPS = [
 
         leftHandTarget: ({ hipsPos, lSock }) => {
           const rest = [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [lSock[0] + 0.045 + tilt * 0.03, lSock[1] + 0.395, lSock[2] + 0.055];
-          return v3Lerp(rest, up, stretch);
+          const up = [lSock[0] + 0.11 + tilt * 0.018, lSock[1] + 0.35, lSock[2] + 0.14];
+          const wrist = v3Lerp(rest, up, stretch);
+          wrist[2] += 0.25 * Math.sin(Math.PI * stretch);
+          return wrist;
         },
         rightHandTarget: ({ hipsPos, rSock }) => {
           const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [rSock[0] - 0.045 + tilt * 0.03, rSock[1] + 0.395, rSock[2] + 0.055];
-          return v3Lerp(rest, up, stretch);
+          const up = [rSock[0] - 0.11 + tilt * 0.018, rSock[1] + 0.35, rSock[2] + 0.14];
+          const wrist = v3Lerp(rest, up, stretch);
+          wrist[2] += 0.25 * Math.sin(Math.PI * stretch);
+          return wrist;
         },
         leftElbowPole: [lerp(0.65, 0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
         rightElbowPole: [lerp(-0.65, -0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
@@ -1000,8 +1019,8 @@ const CLIPS = [
         rightHandPose: stretch > 0.35 ? "open" : "relaxed",
         expressions: {
           blink: 0.92 * k.yawn,
-          oh: 0.72 * k.yawn,
-          aa: 0.32 * k.yawn,
+          oh: 0.44 * k.yawn,
+          aa: 0.14 * k.yawn,
           relaxed: 0.35 * stretch * (1 - k.yawn),
         },
       });
@@ -1193,25 +1212,13 @@ const CLIPS = [
         leftFootYaw: 8,
         rightFootYaw: -10,
 
-        // Left hand crosses neatly in front of diaphragm to support right elbow/forearm
-        leftHandTarget: ({ sternumFront }) => [
-          sternumFront[0] - 0.11,
-          sternumFront[1] - 0.03,
-          sternumFront[2] + 0.035,
-        ],
-        leftElbowPole: [0.7, -0.45, -0.65],
-        leftFingerDir: [-0.88, 0.1, 0.42],
+        foldLeft: [[.055,-.15,.15],[-.18,.005,.10]],
+        leftFingerDir: [-.94,.12,-.11],
         leftPalmDir: [-0.2, -0.55, -0.8],
         leftHandPose: "relaxed",
 
-        // Right wrist sits ~8.5cm below chin so index/thumb rest softly beneath jawline!
-        rightHandTarget: ({ chinPos }) => [
-          chinPos[0] - 0.022,
-          chinPos[1] - 0.082 + nodPitch * 0.0012,
-          chinPos[2] + 0.042,
-        ],
-        rightElbowPole: [-0.55, -0.55, -0.6],
-        rightFingerDir: [0.22, 0.88, -0.42],
+        foldRight: [[-.066,-.17,.132],[.128,.165 - nodPitch*.001,.018]],
+        rightFingerDir: [0.3, 0.7, -0.65],
         rightPalmDir: [0.55, -0.35, -0.75],
         rightHandPose: "graceful",
       });
@@ -1246,24 +1253,13 @@ const CLIPS = [
         leftFootYaw: 7,
         rightFootYaw: -14,
 
-        // Symmetrical crossed arms tucked neatly in front of ribcage/bust
-        leftHandTarget: ({ sternumFront }) => [
-          sternumFront[0] - 0.095,
-          sternumFront[1] - 0.025 + breath * 0.006,
-          sternumFront[2] + 0.022,
-        ],
-        rightHandTarget: ({ sternumFront }) => [
-          sternumFront[0] + 0.095,
-          sternumFront[1] - 0.005 + breath * 0.006,
-          sternumFront[2] + 0.042,
-        ],
-        leftElbowPole: [0.75, -0.65, -0.25],
-        rightElbowPole: [-0.75, -0.65, -0.25],
-        leftFingerDir: [-0.94, -0.05, -0.3],
-        rightFingerDir: [0.94, 0.05, -0.3],
+        foldLeft: [[.058,-.173,.125],[-.16,.018 + breath*.004,.135]],
+        foldRight: [[-.065,-.126,.17],[.18,.034 + breath*.004,.115]],
+        leftFingerDir: [-0.92, 0.02, -0.36],
+        rightFingerDir: [0.92, -0.03, -0.34],
         leftPalmDir: [0.1, -0.35, -0.92],
         rightPalmDir: [-0.1, -0.35, -0.92],
-        leftHandPose: "softFist",
+        leftHandPose: "relaxed",
         rightHandPose: "relaxed",
       });
     },
@@ -1360,13 +1356,13 @@ const CLIPS = [
         leftHandTarget: ({ hipsPos, sternumFront }) =>
           v3Lerp(
             [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [sternumFront[0] + 0.092, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
+            [sternumFront[0] + 0.080, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
             k.form
           ),
         rightHandTarget: ({ hipsPos, sternumFront }) =>
           v3Lerp(
             [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [sternumFront[0] - 0.092, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
+            [sternumFront[0] - 0.080, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
             k.form
           ),
         leftElbowPole: [0.80, -0.52, -0.28],

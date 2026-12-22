@@ -147,13 +147,8 @@
                   <option value="">—</option>
                 </select>
               </label>
-              <div class="slider-stack">
-                <div class="slider-field">
-                  <span>Intensity</span><output id="stage-expression-weight-value">1.00</output>
-                  <input type="range" id="stage-expression-weight" min="0" max="1" step="0.01" value="1" />
-                </div>
-              </div>
               <div class="row">
+                <button type="button" id="stage-expression-play" class="btn-primary" disabled>Replay</button>
                 <button type="button" id="stage-expression-clear" class="btn-secondary" disabled>Clear Face</button>
               </div>
             </section>
@@ -264,7 +259,7 @@
               <div class="switch-stack">
                 <label class="switch-row"><span>Second light</span><input type="checkbox" id="second-light" class="switch" checked /></label>
                 <label class="switch-row"><span>Back rim</span><input type="checkbox" id="back-light" class="switch" /></label>
-                <label class="switch-row"><span>Skin gloss</span><input type="checkbox" id="skin-gloss" class="switch" checked /></label>
+                <label class="switch-row"><span>Skin gloss</span><input type="checkbox" id="skin-gloss" class="switch" /></label>
               </div>
             </section>
 
@@ -325,11 +320,13 @@
                 <h2>Surface</h2>
               </div>
               <div class="switch-stack">
+                <label class="switch-row"><span>Flat Face</span><input type="checkbox" id="flat-face" class="switch" checked /></label>
+                <button type="button" id="preview-flat-face" class="btn-secondary">Preview face close-up</button>
                 <label class="switch-row"><span>SylToon</span><input type="checkbox" id="syltoon" class="switch" checked /></label>
               </div>
               <div class="switch-stack">
                 <label class="switch-row"><span>Glitter</span><input type="checkbox" id="glitter" class="switch" /></label>
-                <label class="switch-row"><span>Outline</span><input type="checkbox" id="outline-hull" class="switch" /></label>
+                <label class="switch-row"><span>Outline</span><input type="checkbox" id="outline-hull" class="switch" checked /></label>
                 <label class="switch-row"><span>A/B split</span><input type="checkbox" id="ab-split" class="switch" /></label>
               </div>
             </section>
@@ -504,6 +501,7 @@
           <button type="button" id="shader-config-close" class="btn-ghost" title="Close shader settings">×</button>
         </header>
         <div class="shader-config-scroll">
+          <label class="switch-row"><span>Flat Face</span><input type="checkbox" id="flat-face-settings" class="switch" checked /></label>
           <label class="field">
             <span>Material</span>
             <select id="shader-target"></select>

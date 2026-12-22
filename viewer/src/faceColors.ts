@@ -22,7 +22,7 @@ export function lipMask(x:number,y:number){
   return 1-T.MathUtils.smoothstep(radius,.32,1);
 }
 
-function recolor(source:T.Texture,part:Region,hex:string,highlight:boolean,makeup?:string){
+function recolor(source:T.Texture,part:Region,hex:string,highlight:boolean,eyeline:boolean,makeup?:string){
   const canvas=document.createElement('canvas');
   const image=source.image as HTMLImageElement;
   const w=canvas.width=image.width,h=canvas.height=image.height;
@@ -36,11 +36,14 @@ function recolor(source:T.Texture,part:Region,hex:string,highlight:boolean,makeu
     if(!d[i+3])continue;
     const l=(.27*d[i]+.60*d[i+1]+.13*d[i+2])/255;
     const shine=T.MathUtils.smoothstep(Math.min(d[i],d[i+1],d[i+2]),206,251);
-    const mask=lip?.84*lipMask((left+i/4%raw.width+.5)*480/w,(top+Math.floor(i/4/raw.width)+.5)*480/h)*(1-shine):1;
+    // The eyeliner atlas also contains skin, lid creases and painted lash glints.
+    const ink=eyeline?1-T.MathUtils.smoothstep(l,.10,.59):1;
+    const mask=lip?.84*lipMask((left+i/4%raw.width+.5)*480/w,(top+Math.floor(i/4/raw.width)+.5)*480/h)*(1-shine):ink;
     if(!mask)continue;
     const peak=Math.max(d[i],d[i+1],d[i+2])/255;
     for(let k=0;k<3;k++){
       let value=tint[k]*(.27+.87*l);
+      if(eyeline)value=Math.max(16,tint[k])*(.86+.55*l)+l*52;
       if(lip)value=tint[k]*l/.76;
       if(part==='iris'){
         const pigment=tint[k]*Math.min(1,l/.57);
@@ -99,7 +102,7 @@ export function facePainter(root:T.Object3D){
         if(last===name)return;
         const hex=faceColors[part][settings[part]];
         const previous=generated;
-        generated=hex||makeup?recolor(original,part,hex??"",m.name.includes("EyeHighlight"),makeup):undefined;
+        generated=hex||makeup?recolor(original,part,hex??"",m.name.includes("EyeHighlight"),m.name.includes("FaceEyeline"),makeup):undefined;
         m.map=generated??original;
         if(shade)m.shadeMultiplyTexture=generated??shade;
         if(color&&part==='liner')m.color.copy(hex?new T.Color(0xffffff):color);
