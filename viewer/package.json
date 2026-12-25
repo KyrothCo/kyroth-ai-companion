@@ -14,6 +14,10 @@
     "./textures": {
       "types": "./src/applyTextures.ts",
       "default": "./src/applyTextures.ts"
+    },
+    "./settings": {
+      "types": "./src/settings.ts",
+      "default": "./src/settings.ts"
     }
   },
   "scripts": {
