@@ -1,6 +1,7 @@
 import { Material, Mesh, Object3D, Vector4 } from "three";
 
 // One animated pivot for every layer, including separate iris and outline draws.
+export const celAmount = { value: 0 };
 const pivot = { value: new Vector4(0, 0, 0, 0) };
 const installed = new WeakSet<Material>();
 
@@ -9,7 +10,7 @@ export function updateFlatFace(head: Object3D | null, enabled: boolean) {
   if (!enabled || !head) return;
   head.updateWorldMatrix(true, false);
   const m = head.matrixWorld.elements;
-  pivot.value.set(m[12], m[13] + 0.055, m[14], 0.90);
+  pivot.value.set(m[12], m[13] + 0.055, m[14], 0.90 + .065 * celAmount.value);
 }
 
 const correction = (body: boolean) => `

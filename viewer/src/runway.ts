@@ -1,3 +1,4 @@
+import { celAmount } from "./flatFace";
 import {lineGarment} from "./meshFinish.ts";
 import { weave } from "./fabricDetail.ts";
 import * as T from 'three';
@@ -8,6 +9,34 @@ export const runwayNames:Record<string,string> = {
   Sylvia_casual_skirt: 'Pearl wrap', Sylvia_casual: 'Obsidian cross',
   Sylvia_comfy: 'Sage ballet', Sylvia_dress_jacket: 'Cathedral train', Sylvia_hoodie: 'Storm bolero',
 };
+export const raveNames:Record<string,string>={
+  Sylvia:'Tartan crush', Sylvia_bodysuit_pants:'Afterhours', Sylvia_bodysuit_skirt:'Cherry bomb',
+  Sylvia_casual_short:'Strobe', Sylvia_casual_skirt:'Static', Sylvia_casual:'Blackout',
+  Sylvia_comfy:'Candy riot', Sylvia_dress_jacket:'Redline', Sylvia_hoodie:'Bass drop',
+};
+export const knitNames:Record<string,string>={
+  Sylvia:'Smoke cable', Sylvia_bodysuit_pants:'Pink noise', Sylvia_bodysuit_skirt:'Nightfall',
+  Sylvia_casual_short:'Strawberry milk', Sylvia_casual_skirt:'Black cherry', Sylvia_casual:'Charcoal wrap',
+  Sylvia_comfy:'Cloud nine', Sylvia_dress_jacket:'Moonlight', Sylvia_hoodie:'Sugar rush',
+};
+let knitAtlas:T.Texture;
+function wool(){
+  if(!knitAtlas){
+    knitAtlas=new T.TextureLoader().load(new URL('./knit.png',import.meta.url).href);
+    knitAtlas.colorSpace=T.SRGBColorSpace;
+    knitAtlas.anisotropy=2;
+  }
+  return knitAtlas;
+}
+let atlas:T.Texture;
+function vinyl(){
+  if(!atlas){
+    atlas=new T.TextureLoader().load(new URL('./rave.png',import.meta.url).href);
+    atlas.colorSpace=T.SRGBColorSpace;
+    atlas.anisotropy=2;
+  }
+  return atlas;
+}
 type Body=T.SkinnedMesh<T.BufferGeometry,T.Material>;
 type Vertex={p:T.Vector3,n:T.Vector3,w:Map<number,number>};
 type Cut=(x:number,y:number,z:number)=>number;
@@ -22,7 +51,8 @@ function interpolate(a:Vertex,b:Vertex,t:number):Vertex{
 
 // Each panel is cut into new triangles in bind space. Keep the interpolated
 // bone influences at cut edges, including where two panels meet.
-export function runway(root:T.Object3D,file:string){
+export function runway(root:T.Object3D,file:string,mode="Runway"){
+  const knit=mode==="Knits", rave=mode==="Rave" || knit;
   const model=file.replace(/\.vrm$/i,'');
   let body:Body;
   root.traverse(o=>{
@@ -47,10 +77,27 @@ export function runway(root:T.Object3D,file:string){
   }
   let {indices,vertices}=surface();
   const parts:Body[]=[];
+  let fabric=0;
   function piece(name:string){
+    const uv:number[]=[];
+    const textured=rave && fabric>=0;
     const xyz:number[]=[],rgb:number[]=[],ids:number[]=[],weights:number[]=[],ix:number[]=[];
     const color=new T.Color();
     function put(p:T.Vector3,w:Map<number,number>,tone:number,light:number){
+      if(textured){
+        if(knit){
+          // Mirror the repeat at the side seams instead of flattening it in profile.
+          const x=abs(p.x);
+          const wrap=Math.atan2(p.x,abs(p.z-.025))/PI;
+          const arm=T.MathUtils.smoothstep(x,.175,.243)*T.MathUtils.smoothstep(p.y,1.38,1.47);
+          const around=Math.atan2(p.y-1.558,abs(p.z-.018))/PI;
+          const u=T.MathUtils.lerp(wrap,around,arm);
+          const v=T.MathUtils.lerp((p.y-1.295)*1.28,(.405-x)*1.89,arm);
+          uv.push(.5*(fabric%2)+.25+.476*u,(fabric<2?.5:0)+.25+.476*T.MathUtils.clamp(v,-.5,.5));
+        }
+        else uv.push(.5*(fabric%2)+.25+.47*T.MathUtils.clamp(p.x*1.85,-.5,.5),
+          (fabric<2?.5:0)+.25+.47*T.MathUtils.clamp((p.y-1.26)*1.3-(fabric===0?.18:0),-.5,.5));
+      }
       xyz.push(p.x,p.y+offset,p.z);
       color.setHex(tone).multiplyScalar(light);
       rgb.push(color.r,color.g,color.b);
@@ -66,11 +113,16 @@ export function runway(root:T.Object3D,file:string){
       g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));
       g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+      if(textured)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       g.setIndex(ix);g.computeVertexNormals();
       lineGarment(g,.0025);
       const mesh=new T.SkinnedMesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-      weave(mesh.material,name);
-      mesh.name=runwayNames[model]+' / '+name;
+      if(textured){
+        mesh.material.map=knit?wool():vinyl();
+        if(!knit && fabric===0)mesh.material.color.multiplyScalar(3.5);
+      }
+      else if(!rave)weave(mesh.material,name);
+      mesh.name=(knit?knitNames:rave?raveNames:runwayNames)[model]+' / '+name;
       mesh.frustumCulled=false;
       mesh.bind(source.skeleton,source.bindMatrix);parts.push(mesh);
     }
@@ -81,7 +133,10 @@ export function runway(root:T.Object3D,file:string){
     const distance=(v:Vertex)=>cut(v.p.x,v.p.y,v.p.z);
     function emit(v:Vertex,d:number){
       const n=v.n.clone().normalize();
-      const p=v.p.clone().addScaledVector(n,lift);
+      const x=abs(v.p.x);
+      const sleeve=knit && (name==='Open cardigan'||name==='Cable dress');
+      const puff=sleeve?T.MathUtils.smoothstep(x,.139,.27)*(.022+.004*sin(86*x+v.p.z*14)):0;
+      const p=v.p.clone().addScaledVector(n,lift+puff);
       const shade=0.74+0.19*n.y+0.15*n.z+0.21*max(0,n.z*0.85-n.x*0.5)**8;
       const edge=min(1,max(0,1-d/0.0035));
       const color=new T.Color(tone).lerp(new T.Color(trim),edge*0.68);
@@ -138,8 +193,12 @@ export function runway(root:T.Object3D,file:string){
         const t=j/rows,h=delta*t,k=min(1,h/(waist-1.103));
         const q=interpolate(top,hip,k),wave=sin(a*folds+0.4*t);
         const petal=name==='Side petal';
-        const r=0.009+0.012*sin(k*PI)+0.002*sin(PI*T.MathUtils.smoothstep(t,0.93,1))+t*(flare+0.014+0.009*wave+0.0017*sin(2*a*folds+0.8*t)+0.0012*cos(3*a*folds-0.6*t))+0.043*k*k*max(0,cos(a))+(petal?0.016:0);
-        const follow=T.MathUtils.smoothstep(h,waist-1.15,waist-0.958)*0.83;
+        // Ease the front hip over a bent thigh without widening the waistband.
+        const ease=knit?.017*sin(k*PI)*max(0,cos(a)):0;
+        const r=ease+(knit?.012:.009)+0.012*sin(k*PI)+0.002*sin(PI*T.MathUtils.smoothstep(t,0.93,1))+t*(flare+0.014+0.009*wave+0.0017*sin(2*a*folds+0.8*t)+0.0012*cos(3*a*folds-0.6*t))+(knit?.054:.043)*k*k*max(0,cos(a))+(petal?0.016:0);
+        const follow=knit
+          ? T.MathUtils.smoothstep(h,waist-1.165,waist-1.005)*.96
+          : T.MathUtils.smoothstep(h,waist-1.15,waist-0.958)*.83;
         if(follow>0){
           q.w.forEach((v,id)=>q.w.set(id,v*(1-follow)));
           for(const sign of [-1,1]){
@@ -148,7 +207,7 @@ export function runway(root:T.Object3D,file:string){
           }
         }
         q.p.set(q.p.x+r*sin(a),waist-h,q.p.z+r*cos(a));
-        const idx=put(q.p,q.w,j===rows||j===0?trim:t<0.12?ink:tone,0.83+0.24*wave+0.11*cos(a));
+        const idx=put(q.p,q.w,knit?t>.908?0xdad1d6:tone:j===rows||j===0?trim:!knit && t<0.12?ink:tone,0.83+0.24*wave+0.11*cos(a));
         if(i&&j){const b=idx-rows-1;ix.push(b-1,b,idx,idx,b-1,idx-1)}
       }
     }
@@ -156,7 +215,100 @@ export function runway(root:T.Object3D,file:string){
   }
   const band=(low:number,high:number):Cut=>(x,y)=>min(y-low,high-y);
   const short=(waist:number,hem:number):Cut=>(x,y,z)=>min(waist-y,y-hem-0.032*abs(x)*5+0.018*z);
-  switch(model){
+  if(rave){
+    const white=0xffffff, silver=0xc7cbd7;
+    const fitted=(id:number,name:string,cut:Cut,lo:number,hi:number,lift=.005)=>{
+      fabric=id;
+      panel(name,cut,id===-1?ink:id===-2?silver:white,id===-2?white:0x524756,lo,hi,lift);
+    };
+    const crop=(id:number,base:number,slope=0)=>fitted(id,'Contour top',
+      (x,y)=>min(y-base-.18*abs(x),1.487+.02*sin(26*abs(x))+slope*x-y,.153-abs(x)),base,1.56);
+    const halter=(cross=false)=>fitted(-1,'Halter straps',(x,y,z)=>min(y-1.476,1.603-y,
+      .009-abs(abs(x)-abs(.084-(cross?1.12:.38)*(y-1.48)))),1.47,1.61,.007);
+    const shorts=(id:number,hem=.93)=>fitted(id,'Hot pants',short(1.217,hem),hem-.02,1.23);
+    const mini=(id:number,folds:number,slant=0)=>{
+      fabric=id;
+      skirt('Club mini',1.229,.258,.043,folds,white,ink,a=>.014*cos(2*a)+slant*sin(a));
+    };
+    const sleeves=(id:number,end:number)=>fitted(id,'Detached sleeves',
+      (x,y)=>min(abs(x)-end,.564-abs(x),y-1.44),1.43,1.66);
+    if(knit && model!=='Sylvia_hoodie'){
+      const look=(top:number,layer:number,base:number,cuff:number,skirtId:number,tilt:number)=>{
+        const open=layer!==top;
+        const dress=base<1.22;
+        const bottom=dress?1.225:base;
+        const neck:Cut=(x,y)=>1.502+.018*sin(21*abs(x))+tilt*x-y;
+        // The underside of each arm continues into the side panel in bind pose.
+        const outer:Cut=(x,y,z)=>{
+          const a=abs(x);
+          const rise=T.MathUtils.smoothstep(a,.116,.215);
+          const shoulder=T.MathUtils.lerp(1.519+tilt*x,1.65,rise)-y;
+          const edge=open?max(.008-z,a-.067-.11*abs(y-1.38)):1;
+          return min(cuff-a, max(.171-a,y-1.44),shoulder,edge,
+            y-(open?bottom-.033:bottom),open?1:max(neck(x,y,z),a-.116));
+        };
+        if(open){
+          fitted(top,'Camisole',(x,y,z)=>min(y-bottom,neck(x,y,z),.15-abs(x)),bottom,1.56,.007);
+          fitted(top,'Cami straps',(x,y)=>min(y-1.479,.005-abs(abs(x)-.084)),1.47,1.68,.006);
+          fitted(layer,'Open cardigan',outer,bottom-.04,1.68,.019);
+          fitted(layer,'Folded lapels',(x,y,z)=>min(outer(x,y,z),z-.02,
+            .082+.11*abs(y-1.38)-abs(x)),bottom-.04,1.56,.024);
+        }else{
+          fitted(top,'Cable dress',outer,bottom,1.68,.009);
+          fitted(top,'Folded neckline',(x,y,z)=>min(outer(x,y,z),.031-neck(x,y,z),.116-abs(x)),1.41,1.56,.015);
+        }
+        fitted(layer,'Turned cuffs',(x,y)=>min(abs(x)-cuff+.014,cuff+.032-abs(x),y-1.44),1.43,1.67,.019);
+        if(skirtId<0)shorts(2,.916);
+        else{
+          fitted(skirtId,'Dance shorts',short(1.232,.988),.97,1.24,.004);
+          fabric=skirtId;
+          skirt('Knit hem',1.236,open?.27:.29,open?.037:.016,open?12:5,white,ink,a=>.013*cos(2*a)+tilt*.12*sin(a));
+        }
+      };
+      switch(model){
+        case 'Sylvia':look(0,0,1.205,.439,0,-.084);break;
+        case 'Sylvia_bodysuit_pants':look(2,1,1.32,.508,-1,.06);break;
+        case 'Sylvia_bodysuit_skirt':look(2,2,1.204,.539,2,.15);break;
+        case 'Sylvia_casual_short':look(3,1,1.266,.49,-1,0);break;
+        case 'Sylvia_casual_skirt':look(1,1,1.328,.51,2,-.12);break;
+        case 'Sylvia_casual':look(0,2,1.306,.46,-1,.08);break;
+        case 'Sylvia_comfy':look(3,3,1.203,.421,3,.06);break;
+        case 'Sylvia_dress_jacket':look(3,2,1.2,.51,3,0);break;
+      }
+    }else switch(model){
+      case 'Sylvia': crop(0,1.31);halter(true);mini(1,20,.034);break;
+      case 'Sylvia_bodysuit_pants':
+        fitted(0,'Side cut catsuit',(x,y)=>min(y-.19,1.512-y+.25*x,.175-abs(x)*T.MathUtils.smoothstep(y,1.23,1.45),
+          max(abs(y-1.298)-.066,.053-abs(x))),.18,1.57);
+        sleeves(2,.36);break;
+      case 'Sylvia_bodysuit_skirt': crop(2,1.197);mini(2,4,-.038);sleeves(0,.26);break;
+      case 'Sylvia_casual_short': crop(3,1.369);halter();shorts(0);break;
+      case 'Sylvia_casual_skirt': crop(1,1.36,.21);mini(0,14);sleeves(1,.39);break;
+      case 'Sylvia_casual': crop(0,1.29,-.15);halter();shorts(2,.911);sleeves(0,.303);break;
+      case 'Sylvia_comfy': crop(2,1.367);halter(true);mini(1,11,-.024);sleeves(3,.43);break;
+      case 'Sylvia_dress_jacket': crop(0,1.196);mini(0,3,.042);sleeves(2,.235);break;
+      case 'Sylvia_hoodie':
+        root.traverse(o=>{
+          const m=o as Body;
+          if(m.isSkinnedMesh && m.material.name?.startsWith("N00_005_01_Tops")&&!m.material.name.includes("Outline"))source=m;
+        });
+        ({indices,vertices}=surface());
+        const hem:Cut=(x,y)=>knit?y-1.287+.009*cos(17*x):y-1.32+.12*x;
+        fitted(knit?1:2,knit?'Striped hoodie':'Cropped vinyl hoodie',hem,1.19,1.85);
+        fitted(knit?2:3,'Hem band',(x,y,z)=>min(hem(x,y,z),.022-hem(x,y,z)),1.19,1.49,.009);
+        source=body;
+        ({indices,vertices}=surface());
+        shorts(knit?2:1,.916);break;
+    }
+    if(!knit){
+    fitted(-1,'Buckle belt',band(1.192,1.226),1.18,1.24,.022);
+    fitted(-2,'Chrome frame',(x,y,z)=>min(z,.035-abs(x),.021-abs(y-1.209),
+      max(abs(x)-.028,abs(y-1.209)-.014,.003-abs(x))),1.18,1.24,.026);
+    fitted(-2,'Belt studs',(x,y,z)=>min(z,.006-abs(y-1.21),abs(x)-.043,.33-abs(sin(99*x))),1.19,1.23,.025);
+    fitted(-1,'Thigh highs',(x,y)=>min(.788+.032*Math.sign(x)-y,y-.154),.14,.84);
+    fitted(-1,'Garter',(x,y)=>min(x,y-.858,.882-y),.85,.89);
+    }
+   }else switch(model){
     case 'Sylvia':
       panel('Sweetheart bustier',(x,y,z)=>min(y-1.358-0.28*abs(x),1.47+0.029*sin(abs(x)*23)-y),ink,pearl,1.34,1.51);
       // Follow the shoulder over to the back of the bustier.

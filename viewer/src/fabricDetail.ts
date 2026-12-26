@@ -7,19 +7,18 @@ import hide from "../../src/assets/images/fabric_calfskin_leather_1797345603053.
 // Shared single-channel detail maps. Mirror each tile so opposite edges meet.
 // Keeping the dye in the existing albedo preserves the artist's seams and alpha.
 const maps = new Map<string,T.DataTexture>();
-const size = 4096;
+const tile = 1024;
 async function bake(url:string) {
   const image = new Image();
   image.src = url;
   await image.decode();
   const canvas = document.createElement("canvas");
-  const tile = size/4;
   canvas.width = canvas.height = tile;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(image,0,0,tile,tile);
   const raw = ctx.getImageData(0,0,tile,tile).data;
-  const pixels = new Uint8Array(size*size);
+  const pixels = new Uint8Array(tile*tile);
   let sum=0, square=0;
   for(let i=0;i<raw.length;i+=4){
     const l=raw[i+1];
@@ -28,27 +27,25 @@ async function bake(url:string) {
   const mean=sum/(tile*tile);
   const gain=34/Math.sqrt(Math.max(1,square/(tile*tile)-mean*mean));
   for(let y=0;y<tile;y++){
-    const row=pixels.subarray(y*size,(y+1)*size);
+    const row=pixels.subarray(y*tile,(y+1)*tile);
     for(let x=0;x<tile;x++){
       const value=128+(raw[4*(y*tile+x)+1]-mean)*gain;
-      row[x]=row[2*tile-1-x]=Math.max(0,Math.min(255,value));
+      row[x]=Math.max(0,Math.min(255,value));
     }
-    row.set(row.subarray(0,2*tile),2*tile);
-    for(const dest of [2*tile-y-1,2*tile+y,size-y-1])pixels.set(row,dest*size);
   }
-  const map=new T.DataTexture(pixels,size,size,T.RedFormat);
+  const map=new T.DataTexture(pixels,tile,tile,T.RedFormat);
   map.name="Fabric 4K "+url.split("/").pop();
-  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
   map.generateMipmaps=true;
   map.minFilter=T.LinearMipmapLinearFilter;
   map.magFilter=T.LinearFilter;
-  map.anisotropy=8;
+  map.anisotropy=2;
   map.needsUpdate=true;
   maps.set(url,map);
 }
 let ready: Promise<void>|undefined;
 export function loadFabrics(){
-  return ready??=(async()=>{for(const url of [twill,jacquard,knit,hide])await bake(url)})();
+  return ready ??= Promise.all([twill,jacquard,knit,hide].map(bake)).then(() => undefined);
 }
 
 const declarations = `
@@ -60,7 +57,7 @@ uniform sampler2D fabricMap;
 uniform float fabricScale;
 float fabricDetail(){
   vec3 w=fabricWeight/max(dot(fabricWeight,vec3(1.)),0.0001);
-  vec3 p=fabricPosition*fabricScale;
+  vec3 p=fabricPosition*(4.0*fabricScale);
   vec3 thread=vec3(texture2D(fabricMap,p.zy).r,texture2D(fabricMap,p.xz).r,texture2D(fabricMap,p.xy).r);
   return dot(w,thread)-0.502;
 }
