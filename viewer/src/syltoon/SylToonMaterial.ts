@@ -1,3 +1,4 @@
+import { celAmount } from "../flatFace";
 import { Color, Vector2, Vector3, Vector4 } from "three";
 import type { SkinnedMesh, Material, Object3D, Texture } from "three";
 import { resolveSylToonValues } from "./syltoonConfig.ts";
@@ -457,6 +458,7 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   mtoonMaterial.onBeforeCompile = (shader, renderer) => {
     saved.onBeforeCompile.call(mtoonMaterial, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.sylFlat = celAmount;
     if (defines.includes("SYL_FIBER") || defines.includes("SYL_PORCELAIN")) {
       // Bind-space coordinates keep the highlight attached as the head turns.
       shader.uniforms.sylHeadY = { value: mtoonMaterial.userData.sylToon.headY ?? 1.689 };

@@ -1,11 +1,11 @@
-import {installFlatFace, updateFlatFace} from "./flatFace";
+import {celAmount, installFlatFace, updateFlatFace} from "./flatFace";
 import {syncHems} from "./hem.ts";
 import {backgroundControls} from "./background";
 import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} from "./looks.ts";
 import {finishModel,hdPath} from "./finishModel.ts";
 import { loadFabrics, weave } from "./fabricDetail.ts";
 import { styleControls } from "./appearance.ts";
-import { runway, runwayNames } from "./runway.ts";
+import { runway, knitNames, raveNames, runwayNames } from "./runway.ts";
 import * as THREE from "three";
 import { syncTailoring } from "./tailoring.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -123,7 +123,6 @@ function snapshotSettings() {
 
 function restoreSettings() {
   const params = new URLSearchParams(location.search);
-  if (params.get("view") === "companion") activateTab("companion", false);
   const saved = { ...readSettings(), ...Object.fromEntries(params) };
   if (!Object.keys(saved).length) return;
   if (params.has("ascii")) {
@@ -318,12 +317,6 @@ const loopEl = byId("loop");
 const statusEl = byId("status");
 const showGridEl = byId("show-grid");
 const eyeBlinkEl = byId("eye-blink");
-const companionFrameEl = byId("companion-frame");
-const companionCaptionEl = byId("companion-caption");
-const speechTextEl = byId("speech-text");
-const speechSpeakEl = byId("speech-speak");
-const speechStopEl = byId("speech-stop");
-const speechVoiceEl = byId("speech-voice");
 const expressionNameEl = byId("expression-name");
 const stageExpressionSelectEl = byId("stage-expression-select");
 const stageExpressionPlayEl = byId("stage-expression-play");
@@ -339,6 +332,7 @@ const outfitPresetSelectEl = byId<HTMLSelectElement>("outfit-preset-select");
 const outfitSlotsEl = byId("outfit-slots");
 const outfitTexturePiecesEl = byId("outfit-texture-pieces");
 const customTextureFiles = new Map<string, File[]>();
+const fittedMode = new WeakMap<THREE.Object3D,string>();
 const runwayState = new WeakMap<THREE.Object3D,()=>void>();
 const activeTextureSelections = new Map<string, string>();
 const initializedTextureKeys = new Set<string>();
@@ -615,7 +609,8 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   alpha: true,
 });
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+const mobileDisplay = window.matchMedia("(pointer: coarse)").matches;
+const pixelRatio = Math.min(window.devicePixelRatio || 1, mobileDisplay ? 1 : 1.5);
 renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -640,7 +635,7 @@ function cameraView(name) {
   const hx = headPoint ? headPoint.x : cx;
   const hz = headPoint ? headPoint.z : cz;
   const views = {
-    full: { pos: [cx, base + h * 0.55, cz + h * 1.9], target: [cx, base + h * 0.5, cz] },
+    full: { pos: [cx, base + h * 0.55, cz + h * 2.07], target: [cx, base + h * 0.5, cz] },
     front: { pos: [cx, base + h * 0.62, cz + h * 1.35], target: [cx, base + h * 0.58, cz] },
     "three-quarter": { pos: [cx + h * 0.7, base + h * 0.64, cz + h * 1.2], target: [cx, base + h * 0.58, cz] },
     bust: { pos: [hx, head - h * 0.01, hz + h * 1.02], target: [hx, head - h * 0.14, hz] },
@@ -738,134 +733,6 @@ function applyCameraView(name, { immediate = false } = {}) {
   };
 }
 
-const companionCamera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
-const _companionPos = new THREE.Vector3();
-const _companionTarget = new THREE.Vector3();
-const _companionFacing = new THREE.Vector3();
-const _companionQuat = new THREE.Quaternion();
-const _companionOffset = new THREE.Vector3();
-
-let companionMode = false;
-
-function setCompanionMode(on) {
-  companionMode = Boolean(on);
-  if (companionFrameEl) companionFrameEl.hidden = !companionMode;
-}
-
-function companionSquareRect() {
-  const sidebarW = sidebarEl && !sidebarEl.classList.contains("collapsed") ? sidebarEl.offsetWidth : 0;
-  const availW = Math.max(200, window.innerWidth - sidebarW);
-  const size = Math.max(160, Math.min(availW, window.innerHeight) - 32);
-  return {
-    x: Math.round((availW - size) / 2),
-    top: Math.round((window.innerHeight - size) / 2),
-    size: Math.floor(size),
-  };
-}
-
-let _companionFrameRect = null;
-
-function positionCompanionFrame(rect) {
-  if (!companionFrameEl) return;
-  const prev = _companionFrameRect;
-  if (prev && prev.x === rect.x && prev.top === rect.top && prev.size === rect.size) return;
-  _companionFrameRect = rect;
-  companionFrameEl.style.left = `${rect.x}px`;
-  companionFrameEl.style.top = `${rect.top}px`;
-  companionFrameEl.style.width = `${rect.size}px`;
-  companionFrameEl.style.height = `${rect.size}px`;
-}
-
-function updateCompanionCamera() {
-  const headBone = studio?.vrm.humanoid?.getNormalizedBoneNode?.("head");
-  if (!headBone) return false;
-  headBone.getWorldPosition(_companionPos);
-  headBone.getWorldQuaternion(_companionQuat);
-  _companionFacing.set(0, 0, 1).applyQuaternion(_companionQuat);
-  _companionFacing.y = 0;
-  if (_companionFacing.lengthSq() < 0.04) _companionFacing.set(0, 0, 1);
-  _companionFacing.normalize();
-  const box = modelBox ?? new THREE.Box3(new THREE.Vector3(-0.4, 0, -0.2), new THREE.Vector3(0.4, 1.7, 0.2));
-  const h = Math.max(0.6, box.max.y - box.min.y);
-  const dist = Math.max(0.5, h * 0.5);
-  const s = h / 1.7;
-  _companionOffset.set(0, -0.01 * s, 0.085 * s).applyQuaternion(_companionQuat);
-  _companionTarget.copy(_companionPos).add(_companionOffset);
-  companionCamera.position.copy(_companionTarget).addScaledVector(_companionFacing, dist);
-  companionCamera.position.y += dist * 0.04;
-  companionCamera.lookAt(_companionTarget);
-  return true;
-}
-
-function renderCompanionView() {
-  if (!companionMode || !studio) return;
-  if (!updateCompanionCamera()) return;
-  const cw = canvas.clientWidth;
-  const ch = canvas.clientHeight;
-  if (!cw || !ch) return;
-  const rect = companionSquareRect();
-  positionCompanionFrame(rect);
-  const y = ch - rect.top - rect.size;
-  renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, cw, ch);
-  renderer.setClearColor(0x0b0c0e, 1);
-  renderer.clear();
-  renderer.setScissorTest(true);
-  renderer.setScissor(rect.x, y, rect.size, rect.size);
-  renderer.setViewport(rect.x, y, rect.size, rect.size);
-  if (inkPass) inkPass.renderView(renderer,scene,companionCamera);
-  else renderer.render(scene, companionCamera);
-  renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, cw, ch);
-  renderer.setClearColor(0x121316, 1);
-}
-
-let speechUiActive = false;
-let speechUiStartedAt = 0;
-let speechUiDuration = 0;
-
-function finishSpeakingUI() {
-  if (!speechUiActive) return;
-  speechUiActive = false;
-  if (speechSpeakEl) speechSpeakEl.disabled = false;
-  if (speechStopEl) speechStopEl.disabled = true;
-  if (companionCaptionEl) {
-    companionCaptionEl.hidden = true;
-    companionCaptionEl.textContent = "";
-  }
-}
-
-function speakText() {
-  const text = speechTextEl?.value.trim() ?? "";
-  if (!text || !studio) return;
-  const duration = studio.speak(text, { rate: 1 });
-  if (!duration) return;
-  speechUiActive = true;
-  speechUiDuration = duration;
-  speechUiStartedAt = performance.now();
-  if (speechSpeakEl) speechSpeakEl.disabled = true;
-  if (speechStopEl) speechStopEl.disabled = false;
-  if (companionCaptionEl) {
-    companionCaptionEl.textContent = text;
-    companionCaptionEl.hidden = false;
-  }
-  const synth = speechVoiceEl?.checked ? window.speechSynthesis : null;
-  if (synth) {
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1;
-    utterance.onboundary = (event) => {
-      if (event.charIndex != null) studio.syncSpeech(event.charIndex);
-    };
-    synth.speak(utterance);
-  }
-}
-
-function stopSpeakingAll() {
-  window.speechSynthesis?.cancel();
-  studio?.stopSpeaking();
-  finishSpeakingUI();
-}
 
 const EXPRESSION_ORDER = ["smile", "laugh", "wink", "startled", "pout", "sleepy", "shy"];
 
@@ -943,19 +810,11 @@ function releaseExpressionFromUI() {
   studio.releaseExpression(name);
 }
 
-speechSpeakEl?.addEventListener("click", () => speakText());
-speechStopEl?.addEventListener("click", () => stopSpeakingAll());
 expressionWeightEl?.addEventListener("input", () => {
   if (expressionWeightValueEl) expressionWeightValueEl.textContent = Number(expressionWeightEl.value).toFixed(2);
 });
 expressionApplyEl?.addEventListener("click", () => applyExpressionFromUI());
 expressionReleaseEl?.addEventListener("click", () => releaseExpressionFromUI());
-speechTextEl?.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-    event.preventDefault();
-    speakText();
-  }
-});
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 1.1, 0);
@@ -1139,6 +998,9 @@ function buildComposer(samples = msaaSamples) {
   palettePass = null;
   glyphPass?.dispose();
   glyphPass = null;
+  ssao?.dispose();
+  bloom?.dispose();
+  ssao = bloom = null;
   composer?.dispose();
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
@@ -1153,18 +1015,9 @@ function buildComposer(samples = msaaSamples) {
   inkPass = new InkPass(camera);
   inkPass.enabled = outlineEl.checked;
   composer.addPass(inkPass);
-  ssao = new SSAOPass(scene, camera, Math.max(1, size.x), Math.max(1, size.y));
-  ssao.kernelRadius = 6;
-  ssao.minDistance = 0.001;
-  ssao.maxDistance = 0.06;
-  ssao.enabled = contactEl?.checked === true;
-  composer.addPass(ssao);
-  bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.35, 1.15);
-  bloom.strength = Number(bloomEl?.value ?? 0);
-  bloom.enabled = bloom.strength > 0;
-  composer.addPass(bloom);
+  syncLightingPasses();
   composer.addPass(new OutputPass());
-  if (!stylisedOutput()) composer.addPass(new FXAAPass());
+  if (!samples && !stylisedOutput()) composer.addPass(new FXAAPass());
   gradePass = new ColorGradePass({
     saturation: Number(gradeSaturationEl?.value ?? 1),
     contrast: Number(gradeContrastEl?.value ?? 1),
@@ -1206,6 +1059,38 @@ function buildComposer(samples = msaaSamples) {
   composer.addPass(glyphPass);
   sharpenPass = new SharpenPass({ amount: Number(sharpenEl?.value ?? 0.25) });
   composer.addPass(sharpenPass);
+  syncColorPasses();
+}
+
+function syncLightingPasses() {
+  if (!composer) return;
+  // Keep lighting between the ink and output passes.
+  if (contactEl?.checked && !ssao) {
+    ssao = new SSAOPass(scene, camera, 1, 1);
+    ssao.kernelRadius = 6;
+    ssao.minDistance = 0.001;
+    ssao.maxDistance = 0.06;
+    composer.insertPass(ssao, 2);
+  } else if (ssao && !contactEl?.checked) {
+    composer.removePass(ssao);
+    ssao.dispose();
+    ssao = null;
+  }
+  const strength = Number(bloomEl?.value ?? 0);
+  if (strength > 0 && !bloom) {
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, 0.35, 1.15);
+    composer.insertPass(bloom, ssao ? 3 : 2);
+  } else if (bloom && !strength) {
+    composer.removePass(bloom);
+    bloom.dispose();
+    bloom = null;
+  }
+  if (bloom) bloom.strength = strength;
+}
+
+function syncColorPasses() {
+  if (gradePass) gradePass.enabled = Number(gradeSaturationEl.value) !== 1 || Number(gradeContrastEl.value) !== 1;
+  if (sharpenPass) sharpenPass.enabled = Number(sharpenEl.value) > 0;
 }
 
 function stylisedOutput() {
@@ -1294,7 +1179,7 @@ function applyQuality(level) {
     ? { aa: "0", bloom: "0", outline: false }
     : level === "quality"
       ? { aa: "2", bloom: "0.22", outline: true }
-      : { aa: "0", bloom: "0.04", outline: true };
+      : { aa: "0", bloom: "0", outline: true };
   aaEl.value = preset.aa;
   bloomEl.value = preset.bloom;
   outlineEl.checked = preset.outline;
@@ -1341,14 +1226,17 @@ autoExposureEl?.addEventListener("change", () => {
 gradeSaturationEl?.addEventListener("input", () => {
   gradeSaturationValueEl.textContent = Number(gradeSaturationEl.value).toFixed(2);
   gradePass?.setSaturation(gradeSaturationEl.value);
+  syncColorPasses();
 });
 gradeContrastEl?.addEventListener("input", () => {
   gradeContrastValueEl.textContent = Number(gradeContrastEl.value).toFixed(2);
   gradePass?.setContrast(gradeContrastEl.value);
+  syncColorPasses();
 });
 sharpenEl?.addEventListener("input", () => {
   sharpenValueEl.textContent = Number(sharpenEl.value).toFixed(2);
   sharpenPass?.setAmount(sharpenEl.value);
+  syncColorPasses();
 });
 
 abEl?.addEventListener("change", () => {
@@ -1356,8 +1244,7 @@ abEl?.addEventListener("change", () => {
 });
 
 contactEl?.addEventListener("change", () => {
-  if (ssao) ssao.enabled = contactEl.checked;
-  syncComposer();
+  syncLightingPasses();
 });
 
 aaEl?.addEventListener("change", () => {
@@ -1367,11 +1254,7 @@ aaEl?.addEventListener("change", () => {
 bloomEl?.addEventListener("input", () => {
   const value = Number(bloomEl.value);
   if (bloomValueEl) bloomValueEl.textContent = value.toFixed(2);
-  if (bloom) {
-    bloom.strength = value;
-    bloom.enabled = value > 0;
-  }
-  syncComposer();
+  syncLightingPasses();
 });
 
 exposureEl?.addEventListener("input", () => {
@@ -1384,6 +1267,13 @@ outlineEl?.addEventListener("change", () => {
   if (inkPass) inkPass.enabled = outlineEl.checked;
 });
 
+const flatSlider = byId("anime-flatness");
+function updateCelAmount(){
+  celAmount.value = Number(flatSlider.value) / 100;
+  byId("flat-amount").textContent = flatSlider.value + "%";
+}
+flatSlider.addEventListener("input",updateCelAmount);
+updateCelAmount();
 const flatSettings = byId("flat-face-settings");
 for (const toggle of [flatFaceEl, flatSettings]) {
   toggle.addEventListener("change", () => {
@@ -1445,12 +1335,15 @@ function activateTab(name, persist = true) {
     const active = btn.dataset.tab === valid;
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", String(active));
+    btn.id = "tab-" + btn.dataset.tab;
+    btn.setAttribute("aria-controls", "panel-" + btn.dataset.tab);
     btn.tabIndex = active ? 0 : -1;
   }
   for (const panel of tabPanels) {
+    panel.id = "panel-" + panel.dataset.panel;
+    panel.setAttribute("aria-labelledby", "tab-" + panel.dataset.panel);
     panel.hidden = panel.dataset.panel !== valid;
   }
-  setCompanionMode(valid === "companion");
   const scrollRoot = byId("sidebar-panel");
   if (scrollRoot) scrollRoot.scrollTop = 0;
   if (persist) {
@@ -1490,11 +1383,7 @@ function populateOutfitControls(modelFiles: string[], selectedModel: string, isL
     select.disabled = isLocalFile || modelFiles.length < 2;
   }
 
-  if (outfitModelNoteEl) {
-    outfitModelNoteEl.textContent = isLocalFile
-      ? "Local VRM loaded in the canvas. Return to the library to select another look."
-      : "The selected VRM loads in the canvas. Clothing controls are discovered from its materials.";
-  }
+  if (outfitModelNoteEl) outfitModelNoteEl.hidden = !isLocalFile;
   if (outfitWardrobeCardEl) outfitWardrobeCardEl.hidden = !studio;
   if (outfitWardrobeTitleEl) outfitWardrobeTitleEl.textContent = "Wardrobe";
   if (!studio) return;
@@ -1741,7 +1630,7 @@ function loadTexAsync(loader: THREE.TextureLoader, url: string, linear = false, 
       (texture) => {
         texture.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         texture.flipY = false;
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), mobileDisplay ? 2 : 4);
         if (reference) {
           texture.channel = reference.channel;
           texture.wrapS = reference.wrapS;
@@ -1896,7 +1785,7 @@ function loadTextureForMaterial(model: string, materialName: string, url: string
     }
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.flipY = false;
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), mobileDisplay ? 2 : 4);
     texture.needsUpdate = true;
     setMaterialMap(materials, texture);
     setStatus(`Applied texture to ${target}.`);
@@ -1935,6 +1824,14 @@ function populateOutfitTextureControls(
 
   const materialGroups = new Map<string, any[]>();
   const setItems = items.filter(item => item.textureVariants.length);
+  // Resolve defaults before building the collection buttons and visibility controls.
+  for (const item of setItems) {
+    const key = model + "::" + item.material;
+    if (initializedTextureKeys.has(key)) continue;
+    initializedTextureKeys.add(key);
+    const index = item.textureVariants.findIndex(variant => variant.default);
+    if (index >= 0 && !activeTextureSelections.has(key)) activeTextureSelections.set(key, "variant:" + index);
+  }
   function updateTailoring() {
     const current = new Map<string,string>();
     const state = controller.getSelection();
@@ -2027,24 +1924,26 @@ function populateOutfitTextureControls(
       actions.appendChild(button);
     }
     const design = runwayNames[model.replace(/\.vrm$/i,"")];
-    if (design) {
+    if (design) for(const mode of ["Knits","Rave","Runway"]) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn-secondary";
-      button.textContent = "Runway";
-      button.title = design;
-      button.setAttribute("aria-pressed",String(wearing));
+      const active=fittedMode.get(root)===mode;
+      button.textContent = mode;
+      button.title = (mode==="Knits"?knitNames:mode==="Rave"?raveNames:runwayNames)[model.replace(/\.vrm$/i,"")];
+      button.setAttribute("aria-pressed",String(active));
       button.onclick = () => {
-        if(wearing) runwayState.get(root)?.();
-        else {
+        runwayState.get(root)?.();
+        if(!active) {
           const restore = {...controller.getSelection()};
           const selection = {...restore};
           for(const item of items)if(item.toggle && /Tops|Bottoms|Onepiece/i.test(item.material))
             selection[item.toggle.slotId] = "hidden";
-          const remove=runway(root,model);
+          const remove=runway(root,model,mode);
+          fittedMode.set(root,mode);
           syncTailoring(root,model,new Map());
           controller.apply(selection);
-          runwayState.set(root,()=>{remove();controller.apply(restore);runwayState.delete(root)});
+          runwayState.set(root,()=>{remove();fittedMode.delete(root);controller.apply(restore);runwayState.delete(root)});
         }
         renderGallery();
       };
@@ -2054,7 +1953,7 @@ function populateOutfitTextureControls(
     styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop());
     if(wearing){
       const title=document.createElement("strong");
-      title.textContent=design;
+      title.textContent=actions.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.title || design;
       outfitTexturePiecesEl.appendChild(title);
       return;
     }
@@ -2115,13 +2014,6 @@ function populateOutfitTextureControls(
     materialGroups.set(key, materials);
     const files = customTextureFiles.get(key) ?? [];
     const variants = item.textureVariants;
-    if (!initializedTextureKeys.has(key)) {
-      initializedTextureKeys.add(key);
-      if (!activeTextureSelections.has(key)) {
-        const defaultIndex = variants.findIndex((variant) => variant.default);
-        if (defaultIndex >= 0) activeTextureSelections.set(key, `variant:${defaultIndex}`);
-      }
-    }
     const active = activeTextureSelections.get(key);
     for (const material of materials) {
       snapshotMaterialChannels(material);
@@ -2162,6 +2054,7 @@ function populateOutfitTextureControls(
       const image = document.createElement("img");
       image.alt = "";
       image.hidden = !source;
+      image.loading = "lazy";
       if (source) image.src = source;
       const caption = document.createElement("span");
       caption.textContent = label;
@@ -2228,6 +2121,7 @@ try {
 function setSidebarCollapsed(collapsed) {
   sidebarEl.classList.toggle("collapsed", collapsed);
   sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+  sidebarToggle.setAttribute("aria-label", collapsed ? "Expand panel" : "Collapse panel");
   sidebarToggle.title = collapsed ? "Expand panel" : "Collapse panel";
   if (sidebarTab) {
     sidebarTab.setAttribute("aria-hidden", String(!collapsed));
@@ -2252,6 +2146,7 @@ function resize() {
   renderer.setSize(w, h, false);
   composer?.setSize(w, h);
 }
+new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize", resize);
 resize();
 
@@ -2381,7 +2276,9 @@ function mountSylToonPanel(root) {
 }
 
 async function loadVrm(overrideUrl?: string, modelOverride?: string) {
+  const fabrics = loadFabrics().catch(error => ({ error }));
   const host = await loadHostConfig();
+  const clips = host.animationFiles ?? listAnimationFiles();
   const modelFiles = host.modelFiles.length ? host.modelFiles : [host.modelFile];
   const requestedModel = modelOverride ?? new URLSearchParams(location.search).get("model");
   const selectedModel = requestedModel && modelFiles.includes(requestedModel)
@@ -2437,7 +2334,8 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
     console.warn("Wardrobe materials not found on model:", audit.missing);
   }
 
-  await Promise.all([loadFabrics(),setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl)]);
+  const [fabricResult] = await Promise.all([fabrics, setSkinGloss(studio.vrm.scene, skinGlossEl.checked, textureBaseUrl)]);
+  if (fabricResult) throw fabricResult.error;
   const woven = new Set<THREE.Material>();
   studio.vrm.scene.traverse(obj=>{
     const mesh=obj as THREE.Mesh;
@@ -2455,7 +2353,7 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   if (inkPass) inkPass.enabled = outlineEl.checked;
   abView = createAbView({ renderer, scene, camera, source: studio.vrm.scene });
 
-  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), mobileDisplay ? 2 : 4);
   studio.vrm.scene.traverse((obj) => {
     for (const mat of [].concat(obj.material ?? [])) {
       // MToon exposes most textures through accessors rather than enumerable fields.
@@ -2474,7 +2372,7 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
 
   skinGlossEl.disabled = false;
 
-  await setupAnimationUI(host.animationFiles);
+  await setupAnimationUI(await clips);
 
   mountDebugHandle({ studio });
   studio.vrm.scene.updateMatrixWorld(true);
@@ -2854,9 +2752,15 @@ for (const el of [glyphC1El, glyphC2El, glyphC3El]) {
 }
 syncGlyphRows();
 
+const loadingOverlay = document.getElementById("loader");
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
+  if (loadingOverlay && !loadingOverlay.classList.contains("done")) {
+    fpsSince = performance.now();
+    fpsFrames = 0;
+    return;
+  }
   fpsFrames += 1;
   const now = performance.now();
   if (now - fpsSince >= 1000) {
@@ -2866,8 +2770,7 @@ function animate() {
     if (fpsValueEl) fpsValueEl.textContent = `${Math.round(fps)} fps`;
     tunePerformance(fps);
   }
-  controls.enabled = !companionMode;
-  if (!companionMode && !stepCameraTransition(now)) controls.update();
+  if (!stepCameraTransition(now)) controls.update();
   studio?.update(delta);
   updateFlatFace(studio?.vrm?.humanoid?.getRawBoneNode("head"), flatFaceEl?.checked);
   if(studio)syncHems(studio.vrm.scene);
@@ -2876,22 +2779,14 @@ function animate() {
     animTimeEl.value = String(fraction);
     updateAnimationTime(fraction);
   }
-  if (speechUiActive && studio && !studio.speaking) {
-    const elapsed = performance.now() - speechUiStartedAt;
-    if (!window.speechSynthesis?.speaking || elapsed > speechUiDuration * 1000 + 4000) finishSpeakingUI();
-  }
-  if (companionMode) {
-    renderCompanionView();
-  } else {
-    const abRendered = abView?.render();
-    if (!abRendered) {
-      if (backgrounds.transparent()) {
-        renderer.setClearColor(0x000000,0);
-        if (inkPass) inkPass.renderView(renderer,scene,camera);
-        else renderer.render(scene,camera);
-      } else if (composer) composer.render();
-      else renderer.render(scene, camera);
-    }
+  const abRendered = abView?.render();
+  if (!abRendered) {
+    if (backgrounds.transparent()) {
+      renderer.setClearColor(0x000000,0);
+      if (inkPass) inkPass.renderView(renderer,scene,camera);
+      else renderer.render(scene,camera);
+    } else if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
   backgrounds.afterRender();
 }

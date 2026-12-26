@@ -87,6 +87,7 @@ export function createTextureManager(config: TextureManagerConfig) {
   const baseUrl = config.baseUrl ?? "/textures/";
   const loader = new THREE.TextureLoader();
   const cache = new Map<string, THREE.Texture>();
+  const pending = new Map<string, Promise<THREE.Texture>>();
   let manifest = config.manifest;
   let materialParams: MaterialParams | null = config.materialParams ?? null;
   let revision = 0;
@@ -95,14 +96,20 @@ export function createTextureManager(config: TextureManagerConfig) {
     const key = `${revision}:${relativePath}`;
     const cached = cache.get(key);
     if (cached) return cached;
+    const active = pending.get(key);
+    if (active) return active;
     const url = `${String(baseUrl).replace(/\/?$/, "/")}${encodeURI(relativePath)}?v=${revision}`;
+    const request = loadTexture(loader, url);
+    pending.set(key, request);
     try {
-      const tex = await loadTexture(loader, url);
+      const tex = await request;
       configureClothTexture(tex);
       cache.set(key, tex);
       return tex;
     } catch (err) {
       throw new Error(`${relativePath}: ${formatLoadError(err)}`);
+    } finally {
+      pending.delete(key);
     }
   }
 
@@ -111,42 +118,43 @@ export function createTextureManager(config: TextureManagerConfig) {
     def: TextureDef,
     params?: Record<string, unknown>
   ) {
-    if (def.map) {
-      const map = await loadFile(def.map);
+    const toon = mat.isMToonMaterial;
+    const [map, shade, mc, rim, outline, emissive, nm] = await Promise.all([
+      def.map, toon && def.shadeMultiply, toon && def.matcap, toon && def.rimMultiply,
+      toon && def.outlineWidthMultiply, def.emissive, def.normalMap,
+    ].map(file => file ? loadFile(file) : undefined));
+    if (map) {
       mat.map = map;
       if (mat.uniforms?.map) mat.uniforms.map.value = map;
     }
-    if (def.shadeMultiply && mat.isMToonMaterial) {
-      const shade = await loadFile(def.shadeMultiply);
+    if (shade) {
       mat.shadeMultiplyTexture = shade;
       if (mat.uniforms?.shadeMultiplyTexture) {
         mat.uniforms.shadeMultiplyTexture.value = shade;
       }
     }
-    if (def.matcap && mat.isMToonMaterial) {
-      const mc = await loadFile(def.matcap);
+    if (mc) {
       mat.matcapTexture = mc;
       if (mat.uniforms?.matcapTexture) mat.uniforms.matcapTexture.value = mc;
     }
-    if (def.rimMultiply && mat.isMToonMaterial) {
-      const t = await loadFile(def.rimMultiply);
+    if (rim) {
+      const t = rim;
       mat.rimMultiplyTexture = t;
       if (mat.uniforms?.rimMultiplyTexture) mat.uniforms.rimMultiplyTexture.value = t;
     }
-    if (def.outlineWidthMultiply && mat.isMToonMaterial) {
-      const t = await loadFile(def.outlineWidthMultiply);
+    if (outline) {
+      const t = outline;
       mat.outlineWidthMultiplyTexture = t;
       if (mat.uniforms?.outlineWidthMultiplyTexture) {
         mat.uniforms.outlineWidthMultiplyTexture.value = t;
       }
     }
-    if (def.emissive) {
-      const t = await loadFile(def.emissive);
+    if (emissive) {
+      const t = emissive;
       mat.emissiveMap = t;
       if (mat.uniforms?.emissiveMap) mat.uniforms.emissiveMap.value = t;
     }
-    if (def.normalMap) {
-      const nm = await loadFile(def.normalMap);
+    if (nm) {
       mat.normalMap = nm;
       if (mat.uniforms?.normalMap) mat.uniforms.normalMap.value = nm;
     }

@@ -105,6 +105,13 @@
               "sylShadeNormalStrength": 0.68,
               "sylSpecBaseColorInfluence": 0.85
             }
+          },
+          {
+            "label": "Wine cable knit",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/wine.webp",
+            "shadeMultiply": "autumn/wine.webp"
           }
         ],
         "N00_003_01_Bottoms_01_CLOTH": [
@@ -353,6 +360,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Noir merino",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/merino.webp",
+            "shadeMultiply": "autumn/merino.webp"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -513,6 +527,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Faded denim",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/denim.webp",
+            "shadeMultiply": "autumn/denim.webp"
           }
         ]
       }
@@ -591,6 +612,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Noir merino",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/merino.webp",
+            "shadeMultiply": "autumn/merino.webp"
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
@@ -899,6 +927,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Olive ribbon",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/olive.webp",
+            "shadeMultiply": "autumn/olive.webp"
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
@@ -1129,6 +1164,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Midnight rib",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/midnight.webp",
+            "shadeMultiply": "autumn/midnight.webp"
           }
         ]
       }
@@ -1355,6 +1397,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Cocoa cable knit",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/cocoa.webp",
+            "shadeMultiply": "autumn/cocoa.webp"
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
@@ -1587,6 +1636,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Midnight rib",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/midnight.webp",
+            "shadeMultiply": "autumn/midnight.webp"
           }
         ]
       }
@@ -1737,6 +1793,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Faded denim",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/denim.webp",
+            "shadeMultiply": "autumn/denim.webp"
           }
         ],
         "N00_003_01_Tops_01_CLOTH": [
@@ -1821,6 +1884,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Chestnut knit",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/chestnut.webp",
+            "shadeMultiply": "autumn/chestnut.webp"
           }
         ]
       }
@@ -2057,6 +2127,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Midnight rib",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/midnight.webp",
+            "shadeMultiply": "autumn/midnight.webp"
           }
         ]
       }
@@ -2515,6 +2592,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Mocha check",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/mocha.webp",
+            "shadeMultiply": "autumn/mocha.webp"
           }
         ]
       }
@@ -2749,6 +2833,13 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
+          },
+          {
+            "label": "Oat knit",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/oat.webp",
+            "shadeMultiply": "autumn/oat.webp"
           }
         ]
       }

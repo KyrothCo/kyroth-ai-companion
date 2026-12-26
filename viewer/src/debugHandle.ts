@@ -142,32 +142,12 @@ export function mountDebugHandle({ studio }: { studio: Studio }) {
       const ok = studio.releaseExpression(name);
       return { ok, name, weight: studio.getExpression(name) };
     },
-    companion(on?: boolean) {
-      if (on != null) {
-        document.querySelector(`[data-tab="${on ? "companion" : "stage"}"]`)?.dispatchEvent(new Event("click"));
-      }
-      const frame = document.getElementById("companion-frame");
-      const rect = frame && !frame.hidden ? frame.getBoundingClientRect() : null;
-      return {
-        view: (document.querySelector(".tab-btn.is-active") as HTMLElement | null)?.dataset.tab ?? null,
-        frameVisible: Boolean(frame && !frame.hidden),
-        frame: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null,
-      };
-    },
     speak(text?: string | null) {
-      if (text != null) {
-        const ta = document.getElementById("speech-text") as HTMLTextAreaElement | null;
-        if (ta) ta.value = String(text);
-        (document.getElementById("speech-speak") as HTMLElement | null)?.click();
-      }
-      return {
-        speaking: studio.speaking,
-        mouth: studio.mouthWeights,
-        caption: document.getElementById("companion-caption")?.textContent ?? "",
-      };
+      if (text != null) studio.speak(String(text));
+      return { speaking: studio.speaking, mouth: studio.mouthWeights };
     },
     stopSpeaking() {
-      (document.getElementById("speech-stop") as HTMLElement | null)?.click();
+      studio.stopSpeaking();
       return { speaking: studio.speaking, mouth: studio.mouthWeights };
     },
     light(patch: Record<string, any> = {}) {

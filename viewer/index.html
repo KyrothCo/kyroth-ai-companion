@@ -8,27 +8,10 @@
     <meta property="og:title" content="Sylvia — VRM Studio" />
     <meta property="og:description" content="A local WebGL studio for the Sylvia VRM — SylToon shading, wardrobe outfits, VRMA animation, cinematic lighting, and stylised output passes." />
     <link rel="stylesheet" href="/src/style.css" />
-    <script>
-      (() => {
-        const params = new URLSearchParams(location.search);
-        if (params.get("view") !== "companion") return;
-        const model = params.get("model") || "Sylvia.vrm";
-        const link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "fetch";
-        link.crossOrigin = "anonymous";
-        link.href = `/model/${encodeURIComponent(model)}`;
-        document.head.appendChild(link);
-      })();
-    </script>
   </head>
   <body>
     <div id="app">
       <canvas id="canvas"></canvas>
-      <div id="companion-frame" hidden>
-        <span class="companion-label">Companion</span>
-        <p id="companion-caption" hidden></p>
-      </div>
       <div id="loader" role="status" aria-live="polite">
         <div class="loader-card">
           <p class="loader-mark">Sylvia</p>
@@ -45,11 +28,11 @@
       <aside id="sidebar">
         <header class="sidebar-head">
           <h1>Sylvia</h1>
-          <button type="button" id="shader-config-toggle" class="btn-secondary" title="Shader settings">
+          <button type="button" id="shader-config-toggle" class="btn-secondary" aria-label="Shader settings" title="Shader settings">
             <span class="btn-icon" aria-hidden="true">⚙</span>
             <span class="btn-label">Shader</span>
           </button>
-          <button type="button" id="sidebar-toggle" class="btn-ghost" title="Collapse panel">
+          <button type="button" id="sidebar-toggle" class="btn-ghost" aria-label="Collapse panel" aria-controls="sidebar-panel" title="Collapse panel">
             ‹
           </button>
         </header>
@@ -57,7 +40,6 @@
         <nav class="sidebar-tabs" role="tablist" aria-label="Studio controls">
           <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="stage">Stage</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="outfit">Outfit</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="companion">Companion</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="light">Light</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="shader">Shader</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="output">Output</button>
@@ -100,17 +82,6 @@
               </div>
             </section>
 
-            <section class="panel-card" aria-label="Background">
-              <div class="card-head"><h2>Background</h2></div>
-              <div id="backdrops"></div>
-              <div class="backdrop-tools">
-                <label class="btn-secondary">Color <input type="color" id="bg-tint" value="#465271" /></label>
-                <button class="btn-secondary" id="bg-open" type="button">Image…</button>
-                <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden />
-                <button class="btn-secondary" id="bg-png" type="button">Save PNG</button>
-              </div>
-              <p class="field-note" id="bg-note" role="status"></p>
-            </section>
             <section class="panel-card">
               <div class="card-head">
                 <h2>Animation</h2>
@@ -151,8 +122,35 @@
                 <button type="button" id="stage-expression-play" class="btn-primary" disabled>Replay</button>
                 <button type="button" id="stage-expression-clear" class="btn-secondary" disabled>Clear Face</button>
               </div>
+              <details class="expression-manual"><summary>Manual expression</summary>
+              <label class="field">
+                <span>Expression</span>
+                <select id="expression-name" disabled>
+                  <option value="">—</option>
+                </select>
+              </label>
+              <div class="slider-field">
+                <span>Weight</span><output id="expression-weight-value">1.00</output>
+                <input type="range" id="expression-weight" min="0" max="1" step="0.01" value="1" />
+              </div>
+              <div class="row">
+                <button type="button" id="expression-apply" class="btn-primary" disabled>Apply</button>
+                <button type="button" id="expression-release" class="btn-secondary" disabled>Release</button>
+              </div>
+              </details>
             </section>
 
+            <section class="panel-card" aria-label="Background">
+              <div class="card-head"><h2>Background</h2></div>
+              <div id="backdrops"></div>
+              <div class="backdrop-tools">
+                <label class="btn-secondary">Color <input type="color" id="bg-tint" value="#465271" /></label>
+                <button class="btn-secondary" id="bg-open" type="button">Image…</button>
+                <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden />
+                <button class="btn-secondary" id="bg-png" type="button">Save PNG</button>
+              </div>
+              <p class="field-note" id="bg-note" role="status"></p>
+            </section>
             <section class="panel-card">
               <div class="card-head">
                 <h2>Looks</h2>
@@ -179,19 +177,12 @@
           </div>
 
           <div class="tab-panel" data-panel="outfit" role="tabpanel" hidden>
-            <section class="panel-card outfit-intro">
-              <div class="card-head"><h2>Clothing</h2></div>
-              <p>Toggle discovered clothing pieces and preview their textures.</p>
-            </section>
             <section class="panel-card">
               <div class="card-head"><h2>Model</h2></div>
-              <label class="field">
-                <span>VRM</span>
-                <select id="outfit-model-select" class="select-wide" disabled>
-                  <option value="">Loading models…</option>
-                </select>
-              </label>
-              <p id="outfit-model-note" class="field-note">The selected VRM loads in the canvas.</p>
+              <select id="outfit-model-select" class="select-wide" aria-label="Outfit model" disabled>
+                <option value="">Loading models…</option>
+              </select>
+              <p id="outfit-model-note" class="field-note" hidden>Local VRM loaded.</p>
             </section>
             <section id="outfit-wardrobe-card" class="panel-card" hidden>
               <div class="card-head"><h2 id="outfit-wardrobe-title">Wardrobe</h2></div>
@@ -204,41 +195,6 @@
                 <div class="card-head"><h3 id="outfit-texture-title">Textures</h3></div>
                 <div id="outfit-texture-pieces" class="outfit-texture-pieces"></div>
               </section>
-            </section>
-          </div>
-
-          <div class="tab-panel" data-panel="companion" role="tabpanel" hidden>
-            <section class="panel-card">
-              <div class="card-head">
-                <h2>Speech</h2>
-              </div>
-              <label class="field">
-                <span>Text</span>
-                <textarea id="speech-text" rows="4" maxlength="240" placeholder="Type what she should say…"></textarea>
-              </label>
-              <div class="row">
-                <button type="button" id="speech-speak" class="btn-primary">Speak</button>
-                <button type="button" id="speech-stop" class="btn-secondary" disabled>Stop</button>
-              </div>
-              <div class="card-divider"></div>
-              <div class="switch-stack">
-                <label class="switch-row"><span>Voice</span><input type="checkbox" id="speech-voice" class="switch" checked /></label>
-              </div>
-              <div class="card-divider"></div>
-              <label class="field">
-                <span>Expression</span>
-                <select id="expression-name" disabled>
-                  <option value="">—</option>
-                </select>
-              </label>
-              <div class="slider-field">
-                <span>Weight</span><output id="expression-weight-value">1.00</output>
-                <input type="range" id="expression-weight" min="0" max="1" step="0.01" value="1" />
-              </div>
-              <div class="row">
-                <button type="button" id="expression-apply" class="btn-primary" disabled>Apply</button>
-                <button type="button" id="expression-release" class="btn-secondary" disabled>Release</button>
-              </div>
             </section>
           </div>
 
@@ -320,7 +276,8 @@
                 <h2>Surface</h2>
               </div>
               <div class="switch-stack">
-                <label class="switch-row"><span>Flat Face</span><input type="checkbox" id="flat-face" class="switch" checked /></label>
+                <label class="switch-row"><span>Flatten portrait</span><input type="checkbox" id="flat-face" class="switch" checked /></label>
+                <label class="switch-row"><span>Anime flatness</span><input type="range" id="anime-flatness" min="0" max="100" value="85" style="width:42%" /><output id="flat-amount">85%</output></label>
                 <button type="button" id="preview-flat-face" class="btn-secondary">Preview face close-up</button>
                 <label class="switch-row"><span>SylToon</span><input type="checkbox" id="syltoon" class="switch" checked /></label>
               </div>
@@ -345,8 +302,8 @@
                   <input type="range" id="grade-contrast" min="0.8" max="1.4" step="0.01" value="1.00" />
                 </div>
                 <div class="slider-field">
-                  <span>Sharpen</span><output id="sharpen-value">0.25</output>
-                  <input type="range" id="sharpen" min="0" max="1" step="0.05" value="0.25" />
+                  <span>Sharpen</span><output id="sharpen-value">0.00</output>
+                  <input type="range" id="sharpen" min="0" max="1" step="0.05" value="0" />
                 </div>
               </div>
             </section>
@@ -459,8 +416,8 @@
                   <span>Quality</span>
                   <select id="quality-select">
                     <option value="fast">Fast</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="quality" selected>Quality</option>
+                    <option value="balanced" selected>Balanced</option>
+                    <option value="quality">Quality</option>
                     <option value="auto">Auto</option>
                   </select>
                 </label>
@@ -468,14 +425,14 @@
                   <span>Anti-alias</span>
                   <select id="aa-select">
                     <option value="0">Off</option>
-                    <option value="2" selected>2x</option>
+                    <option value="2">2x</option>
                     <option value="4">4x</option>
                   </select>
                 </label>
               </div>
               <div class="slider-stack">
                 <div class="slider-field">
-                  <span>Bloom</span><output id="bloom-value">0.22</output>
+                  <span>Bloom</span><output id="bloom-value">0.00</output>
                   <input type="range" id="bloom" min="0" max="1" step="0.01" value="0" />
                 </div>
                 <div class="slider-field">
@@ -489,19 +446,19 @@
         </div>
 
         <footer class="sidebar-foot">
-          <p id="status" class="status">Loading model…</p>
+          <p id="status" role="status" class="status">Loading model…</p>
           <span id="fps-value" class="fps-readout">60 fps</span>
         </footer>
       </aside>
 
-      <button type="button" id="sidebar-tab" class="sidebar-tab" title="Show panel" aria-hidden="true" tabindex="-1">‹</button>
+      <button type="button" id="sidebar-tab" class="sidebar-tab" aria-label="Show panel" title="Show panel" aria-hidden="true" tabindex="-1">‹</button>
       <aside id="shader-panel" class="shader-config-panel" aria-label="Shader settings" hidden>
         <header class="shader-config-head">
           <h2>Shader settings</h2>
           <button type="button" id="shader-config-close" class="btn-ghost" title="Close shader settings">×</button>
         </header>
         <div class="shader-config-scroll">
-          <label class="switch-row"><span>Flat Face</span><input type="checkbox" id="flat-face-settings" class="switch" checked /></label>
+          <label class="switch-row"><span>Flatten portrait</span><input type="checkbox" id="flat-face-settings" class="switch" checked /></label>
           <label class="field">
             <span>Material</span>
             <select id="shader-target"></select>
