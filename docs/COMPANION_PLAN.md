@@ -1,5 +1,10 @@
 # Companion next-steps plan (items 2, 3, 4, 6)
 
+> **V2 lane mapping (2026-12-26):** this standalone Sylvia plan is a seed
+> for creative/3D/avatar capabilities. In the proposed v2 family, VRM and
+> viewer work belongs primarily to `kyroth-design/avatar3d`; voice/chat
+> integration belongs to `kyroth-companion/voice` or later overlord routing.
+
 Status: **draft for approval** — no feature code from this plan is implemented yet.
 Step 1 (commit + push checkpoint) is done: `6a3797f` on `origin/master`.
 
