@@ -28,7 +28,21 @@ const GLOSS = `
     vec3 specL = normalize(vec3(0.22, 0.72, 1.0));
     float spec = pow(saturate(dot(n, normalize(specL + v))), 56.0);
     #ifdef SYL_PORCELAIN
-    col += (vec3(0.035,0.021,0.023)*fres + vec3(0.048,0.041,0.036)*spec)*bare;
+    // Shade from the smooth surface so the painted highlight stays coherent.
+    vec3 skinNormal = normalize(nonPerturbedNormal);
+    float alignment = saturate(dot(skinNormal, normalize(specL + v)));
+    float edgeWidth = clamp(fwidth(alignment), 0.002, 0.035);
+    float glint = smoothstep(0.974 - edgeWidth, 0.984 + edgeWidth, alignment);
+    float sheen = pow(alignment, 23.0);
+    float reflectedEdge = fres * smoothstep(0.18, 0.85, dot(skinNormal, specL));
+    #ifdef SYL_FACE_PAINT
+      vec3 highlight = vec3(0.36, 0.25, 0.21) * glint
+                     + vec3(0.15, 0.085, 0.067) * sheen;
+    #else
+      vec3 highlight = vec3(0.53, 0.40, 0.34) * glint
+                     + vec3(0.22, 0.13, 0.10) * sheen;
+    #endif
+    col += (highlight + vec3(0.075, 0.040, 0.039) * reflectedEdge) * bare;
     #else
     col += (vec3(1.0, 0.62, 0.58) * fres * 0.34 + vec3(1.0, 0.94, 0.9) * spec * 0.62) * bare;
     #endif
@@ -82,14 +96,16 @@ export function setLayerMask(mat,texture:THREE.Texture|null){
 function apply(mat, mask, enabled=true) {
   const current=mat.userData.skinGloss;
   if (current) {
-    current.enabled=enabled;
+    current.enabled.value = Number(enabled);
     current.originalMask=mask;
     if(mat.uniforms?.uSkinGloss)mat.uniforms.uSkinGloss.value=Number(enabled);
     if(mat.uniforms?.uStockingMask)mat.uniforms.uStockingMask.value=liveMasks.get(mat)??mask;
     return;
   }
   const saved = {
-    enabled,
+    enabled: { value: Number(enabled) },
+    layers: { value: Number(liveMasks.has(mat)) },
+    mask: { value: liveMasks.get(mat) ?? mask },
     originalMask: mask,
     onBeforeCompile: mat.onBeforeCompile,
     customProgramCacheKey: mat.customProgramCacheKey,
@@ -98,9 +114,9 @@ function apply(mat, mask, enabled=true) {
   mat.customProgramCacheKey = () => `${saved.customProgramCacheKey.call(mat)}|skinGloss`;
   mat.onBeforeCompile = (shader, renderer) => {
     saved.onBeforeCompile.call(mat, shader, renderer);
-    shader.uniforms.uSkinGloss = { value: Number(saved.enabled) };
-    shader.uniforms.uLiveLayers = { value: liveMasks.has(mat)?1:0 };
-    shader.uniforms.uStockingMask = { value: liveMasks.get(mat) ?? saved.originalMask };
+    shader.uniforms.uSkinGloss = saved.enabled;
+    shader.uniforms.uLiveLayers = saved.layers;
+    shader.uniforms.uStockingMask = saved.mask;
     shader.fragmentShader = shader.fragmentShader.replace(
       "uniform float parametricRimLiftFactor;",
       "uniform float parametricRimLiftFactor;\nuniform float uSkinGloss;\nuniform float uLiveLayers;\nuniform sampler2D uStockingMask;"
@@ -110,18 +126,14 @@ function apply(mat, mask, enabled=true) {
   mat.needsUpdate = true;
 }
 
-function clear(mat) {
-  const saved = mat.userData.skinGloss;
-  if (!saved) return;
-  mat.onBeforeCompile = saved.onBeforeCompile;
-  mat.customProgramCacheKey = saved.customProgramCacheKey;
-  delete mat.userData.skinGloss;
-  mat.needsUpdate = true;
-}
+const glossRequests = new WeakMap<THREE.Object3D, object>();
 
 export async function setSkinGloss(root, enabled, textureBaseUrl = "/textures/") {
   if (!root) return;
+  const request = {};
+  glossRequests.set(root, request);
   const mask = enabled ? await loadMask(textureBaseUrl) : null;
+  if (glossRequests.get(root) !== request) return;
   root.traverse((obj) => {
     if (!obj.isMesh && !obj.isSkinnedMesh) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];

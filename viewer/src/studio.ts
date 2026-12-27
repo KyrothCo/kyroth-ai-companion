@@ -1,3 +1,4 @@
+import { standingIdle } from "./standingIdle.ts";
 import { armClearance } from "./armClearance.ts";
 import { faceBeat, smoothMotion, closeLoop } from "./motion.ts";
 import * as THREE from "three";
@@ -98,7 +99,7 @@ export async function createStudio(options: StudioOptions) {
 
   const textureBaseUrl = options.textureBaseUrl ?? "/textures/";
   const animationBaseUrl = options.animationBaseUrl ?? "/animations/";
-  const loader = options.loader ?? createVrmLoader();
+  const loader = options.loader ?? createVrmLoader(options.hairOutline);
 
   const report = options.onProgress ?? (() => {});
   report("Opening model", 0.04);
@@ -330,6 +331,7 @@ export async function createStudio(options: StudioOptions) {
   }
 
   const arms = armClearance(vrm);
+  const stance = vrm.meta.metaVersion === "1" && vrm.meta.name === "Sylvia 175" ? standingIdle(vrm) : null;
   const head = vrm.humanoid.getNormalizedBoneNode("head");
   const baseHead = new THREE.Quaternion(), offset = new THREE.Quaternion();
   const angles = new THREE.Euler();
@@ -470,6 +472,7 @@ export async function createStudio(options: StudioOptions) {
     const vrmAnimation = animGltf.userData.vrmAnimations?.[0];
     if (!vrmAnimation) throw new Error(`No VRMA in ${fileOrUrl}`);
     const clip = createVRMAnimationClip(vrmAnimation, vrm);
+    if (/(^|\/)idle\.vrma$/i.test(fileOrUrl)) stance?.clips.add(clip);
     smoothMotion(clip);
     if (loop) closeLoop(clip);
     if (clip.tracks.some(track => /blink(Left|Right)?\.weight$/i.test(track.name))) authoredBlinks.add(clip);
@@ -849,6 +852,7 @@ export async function createStudio(options: StudioOptions) {
       em.setValue("blinkLeft",mix.left);
       em.setValue("blinkRight",mix.right);
       try {
+        stance?.apply(currentAction,retiring);
         for (const arm of arms) arm.apply();
         vrm.update(delta);
         for(const {weights,close,joy,curve} of lids){
@@ -858,6 +862,7 @@ export async function createStudio(options: StudioOptions) {
         }
       } finally {
         for (const arm of arms) arm.restore();
+        stance?.restore();
         // Keep the mixer pose intact for paused frames and clip transitions.
         if (head) head.quaternion.copy(baseHead);
         em.setValue("blink",both);

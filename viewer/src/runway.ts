@@ -1,4 +1,3 @@
-import { celAmount } from "./flatFace";
 import {lineGarment} from "./meshFinish.ts";
 import { weave } from "./fabricDetail.ts";
 import * as T from 'three';
@@ -80,7 +79,8 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
   let fabric=0;
   function piece(name:string){
     const uv:number[]=[];
-    const textured=rave && fabric>=0;
+    const fabricId = fabric;
+    const textured=rave && fabricId>=0;
     const xyz:number[]=[],rgb:number[]=[],ids:number[]=[],weights:number[]=[],ix:number[]=[];
     const color=new T.Color();
     function put(p:T.Vector3,w:Map<number,number>,tone:number,light:number){
@@ -122,6 +122,38 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
         if(!knit && fabric===0)mesh.material.color.multiplyScalar(3.5);
       }
       else if(!rave)weave(mesh.material,name);
+      if (knit && textured) {
+        const paint = [
+          'vec3(.39,.40,.46)',
+          'mix(vec3(.035,.024,.048),vec3(.79,.31,.48),stripeFill)',
+          'vec3(.081,.054,.09)',
+          'vec3(.96,.865,.745)',
+        ][fabricId];
+        const tailored = name === 'Hot pants';
+        mesh.material.customProgramCacheKey = () => 'knitPaint:' + fabricId + ':' + tailored;
+        mesh.material.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <map_fragment>', `
+              // The twelve bands on the atlas follow the same sleeve and torso UVs.
+              float stripe = sin(75.398224 * (vMapUv.y - .5));
+              float width = max(fwidth(stripe)*.52,.001);
+              float stripeFill = 1.-smoothstep(-width,width,stripe);
+              vec4 texel = texture2D(map,vMapUv);
+              diffuseColor *= vec4(${paint},texel.a);
+            `)
+            .replace('#include <color_fragment>', `
+              float value = dot(vColor.rgb,vec3(.2126,.7152,.0722));
+              float fill = mix(.73,1.,smoothstep(.695,.725,value));
+              diffuseColor.rgb *= vec3(fill);
+              ${tailored ? `
+                float seam = abs(abs(vMapUv.x-.25)-.105);
+                float seamWidth = max(.0007,fwidth(seam));
+                float stitch = 1.-smoothstep(0.,seamWidth,seam);
+                diffuseColor.rgb *= 1.-.46*stitch;
+              ` : ''}
+            `);
+        };
+      }
       mesh.name=(knit?knitNames:rave?raveNames:runwayNames)[model]+' / '+name;
       mesh.frustumCulled=false;
       mesh.bind(source.skeleton,source.bindMatrix);parts.push(mesh);

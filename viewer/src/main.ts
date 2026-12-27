@@ -1,4 +1,5 @@
-import {celAmount, installFlatFace, updateFlatFace} from "./flatFace";
+import { updateCelLight } from "./syltoon/celLight";
+import {installFlatFace, updateFlatFace} from "./flatFace";
 import {syncHems} from "./hem.ts";
 import {backgroundControls} from "./background";
 import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} from "./looks.ts";
@@ -10,10 +11,8 @@ import * as THREE from "three";
 import { syncTailoring } from "./tailoring.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
-import { FXAAPass } from "three/examples/jsm/postprocessing/FXAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createStudio, listAnimationFiles, normalizeMaterialBase } from "./studio.ts";
 import type { WardrobeController, WardrobeTextureVariant } from "./setOutfit.ts";
@@ -29,7 +28,6 @@ import { setSkinGloss } from "./skinGloss.ts";
 import { applySylToon, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
 import { mountShaderPanel } from "./syltoon/mountShaderPanel.ts";
 import { InkPass } from "./post/InkPass.ts";
-import { createAbView } from "./syltoon/abView.ts";
 import { formatLoadError } from "./loadError.ts";
 import { failLoader, finishLoader, onOpenVrmFile, resetLoader, setLoader } from "./loader.ts";
 
@@ -132,7 +130,7 @@ function restoreSettings() {
 }
 
 function applySettings(saved: Record<string, any> = {}, { immediate = false }: { immediate?: boolean } = {}) {
-  backgrounds.restore(saved.background);
+  backgrounds.restore(saved.background ?? { mode: "White", tint: "#ffffff", grid: false });
   const ascii = saved.ascii ?? {};
 
   if (asciiModeEl) asciiModeEl.checked = Boolean(ascii.enabled ?? false);
@@ -564,9 +562,6 @@ const shaderControlsEl = byId("shader-controls");
 const shaderResetEl = byId("shader-reset");
 const shaderExportEl = byId("shader-export");
 const shaderTargetEl = byId("shader-target");
-const outlineEl = byId("outline-hull");
-const syltoonEl = byId("syltoon");
-const abEl = byId("ab-split");
 const contactEl = byId("contact-shading");
 const aaEl = byId("aa-select");
 const bloomEl = byId("bloom");
@@ -574,10 +569,9 @@ const bloomValueEl = byId("bloom-value");
 const exposureEl = byId("exposure");
 const exposureValueEl = byId("exposure-value");
 const qualityEl = byId("quality-select");
-const glitterEl = byId("glitter");
 const secondLightEl = byId("second-light");
 const backLightEl = byId("back-light");
-let inkPass: InkPass | null = null;
+
 let asciiPass = null;
 let gradePass = null;
 let sharpenPass = null;
@@ -585,7 +579,6 @@ let halftonePass = null;
 let palettePass = null;
 let glyphPass = null;
 const asciiState: { config: any; enabled: boolean; controls?: any } = { config: null, enabled: false };
-let abView = null;
 let shaderPanelListeners = null;
 let shaderPanelMounted = false;
 
@@ -620,6 +613,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x121316);
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+const animePaper = new THREE.Color(0xffffff);
+const animeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far);
+const inkPass = new InkPass(scene, animeCamera);
 camera.position.set(0, 1.35, 2.8);
 
 let modelBox = null;
@@ -961,7 +957,6 @@ function applyLightRig(name) {
 let composer = null;
 let bloom = null;
 let ssao = null;
-let msaaSamples = 0;
 
 function glyphParams() {
   return {
@@ -984,8 +979,7 @@ function applyGlyphParams() {
   glyphPass.setCharset(glyphPass.P.charset);
 }
 
-function buildComposer(samples = msaaSamples) {
-  msaaSamples = samples;
+function buildComposer() {
   asciiPass?.dispose();
   asciiPass = null;
   gradePass?.dispose();
@@ -1005,19 +999,13 @@ function buildComposer(samples = msaaSamples) {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
     type: THREE.HalfFloatType,
-    samples,
+    depthBuffer: false,
   });
-  target.depthTexture = new THREE.DepthTexture(Math.max(1, size.x), Math.max(1, size.y));
   composer = new EffectComposer(renderer, target);
   composer.setPixelRatio(liveRatio);
-  composer.addPass(new RenderPass(scene, camera));
-  inkPass?.dispose();
-  inkPass = new InkPass(camera);
-  inkPass.enabled = outlineEl.checked;
   composer.addPass(inkPass);
   syncLightingPasses();
   composer.addPass(new OutputPass());
-  if (!samples && !stylisedOutput()) composer.addPass(new FXAAPass());
   gradePass = new ColorGradePass({
     saturation: Number(gradeSaturationEl?.value ?? 1),
     contrast: Number(gradeContrastEl?.value ?? 1),
@@ -1026,7 +1014,7 @@ function buildComposer(samples = msaaSamples) {
   if (asciiState.config) {
     asciiPass = new AsciiPass(asciiState.config);
     asciiPass.setPixelRatio(liveRatio);
-    asciiPass.setDepthTexture(target.depthTexture);
+    asciiPass.setDepthTexture(inkPass.depth);
     asciiPass.enabled = asciiState.enabled;
     if (asciiState.controls) {
       asciiPass.setCellSize(asciiState.controls.cellSize);
@@ -1040,6 +1028,7 @@ function buildComposer(samples = msaaSamples) {
       });
       asciiPass.setInvert(asciiState.controls.invert);
     }
+    syncAsciiEffects();
     composer.addPass(asciiPass);
   }
   halftonePass = new HalftonePass({
@@ -1054,7 +1043,7 @@ function buildComposer(samples = msaaSamples) {
   composer.addPass(palettePass);
   glyphPass = new GlyphPass(glyphParams());
   glyphPass.setCamera(camera, controls.target, CAMERA_REF_DISTANCE);
-  glyphPass.setDepthTexture(target.depthTexture);
+  glyphPass.setDepthTexture(inkPass.depth);
   glyphPass.enabled = Boolean(glyphModeEl?.checked);
   composer.addPass(glyphPass);
   sharpenPass = new SharpenPass({ amount: Number(sharpenEl?.value ?? 0.25) });
@@ -1066,11 +1055,11 @@ function syncLightingPasses() {
   if (!composer) return;
   // Keep lighting between the ink and output passes.
   if (contactEl?.checked && !ssao) {
-    ssao = new SSAOPass(scene, camera, 1, 1);
+    ssao = new SSAOPass(scene, animeCamera, 1, 1);
     ssao.kernelRadius = 6;
     ssao.minDistance = 0.001;
     ssao.maxDistance = 0.06;
-    composer.insertPass(ssao, 2);
+    composer.insertPass(ssao, 1);
   } else if (ssao && !contactEl?.checked) {
     composer.removePass(ssao);
     ssao.dispose();
@@ -1078,8 +1067,8 @@ function syncLightingPasses() {
   }
   const strength = Number(bloomEl?.value ?? 0);
   if (strength > 0 && !bloom) {
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, 0.35, 1.15);
-    composer.insertPass(bloom, ssao ? 3 : 2);
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, 0.35, 0.8);
+    composer.insertPass(bloom, ssao ? 2 : 1);
   } else if (bloom && !strength) {
     composer.removePass(bloom);
     bloom.dispose();
@@ -1098,8 +1087,8 @@ function stylisedOutput() {
 }
 
 function syncComposer(rebuild = false) {
-  msaaSamples = stylisedOutput() ? 0 : Number(aaEl?.value ?? 0);
-  if (rebuild || !composer) buildComposer(msaaSamples);
+  inkPass.samples = Number(aaEl?.value ?? 4);
+  if (rebuild || !composer) buildComposer();
   composer?.setSize(canvas.clientWidth, canvas.clientHeight);
 }
 
@@ -1150,10 +1139,6 @@ lightTargetEl?.addEventListener("change", () => {
 lightAzimuthEl?.addEventListener("input", applyLightAim);
 lightElevationEl?.addEventListener("input", applyLightAim);
 
-syltoonEl?.addEventListener("change", () => {
-  applyShader();
-  if (shaderPanelMounted && studio) mountSylToonPanel(studio.vrm.scene);
-});
 
 
 shaderConfigToggle?.addEventListener("click", () => {
@@ -1168,24 +1153,18 @@ shaderConfigClose?.addEventListener("click", () => {
   if (shaderPanelEl) shaderPanelEl.hidden = true;
 });
 
-glitterEl?.addEventListener("change", () => {
-  applyShader();
-  if (shaderPanelMounted && studio) mountSylToonPanel(studio.vrm.scene);
-});
 
 function applyQuality(level) {
-  if (!aaEl || !bloomEl || !outlineEl) return;
+  if (!aaEl || !bloomEl) return;
   const preset = level === "fast"
-    ? { aa: "0", bloom: "0", outline: false }
+    ? { aa: "0", bloom: "0" }
     : level === "quality"
-      ? { aa: "2", bloom: "0.22", outline: true }
-      : { aa: "0", bloom: "0", outline: true };
+      ? { aa: "2", bloom: "0.22" }
+      : { aa: "0", bloom: "0" };
   aaEl.value = preset.aa;
   bloomEl.value = preset.bloom;
-  outlineEl.checked = preset.outline;
   aaEl.dispatchEvent(new Event("change"));
   bloomEl.dispatchEvent(new Event("input"));
-  outlineEl.dispatchEvent(new Event("change"));
 }
 
 qualityEl?.addEventListener("change", () => applyQuality(qualityEl.value));
@@ -1239,9 +1218,6 @@ sharpenEl?.addEventListener("input", () => {
   syncColorPasses();
 });
 
-abEl?.addEventListener("change", () => {
-  abView?.setEnabled(abEl.checked);
-});
 
 contactEl?.addEventListener("change", () => {
   syncLightingPasses();
@@ -1263,17 +1239,6 @@ exposureEl?.addEventListener("input", () => {
   renderer.toneMappingExposure = value;
 });
 
-outlineEl?.addEventListener("change", () => {
-  if (inkPass) inkPass.enabled = outlineEl.checked;
-});
-
-const flatSlider = byId("anime-flatness");
-function updateCelAmount(){
-  celAmount.value = Number(flatSlider.value) / 100;
-  byId("flat-amount").textContent = flatSlider.value + "%";
-}
-flatSlider.addEventListener("input",updateCelAmount);
-updateCelAmount();
 const flatSettings = byId("flat-face-settings");
 for (const toggle of [flatFaceEl, flatSettings]) {
   toggle.addEventListener("change", () => {
@@ -2183,38 +2148,16 @@ async function setupAnimationUI(animationFiles) {
   }
 }
 
-function shaderOptions() {
-  const specular = studio?.syltoonConfig?.specular;
-  return {
-    config: studio?.syltoonConfig,
-    glitter: glitterEl?.checked === true,
-    specMap: specular?.fromAlbedo ? "albedo" : undefined,
-    specMapStrength: specular?.strength,
-    specMapChannel: specular?.channel,
-    specMapInvert: specular?.invert,
-  };
-}
-
 function applyShader() {
   if (!studio) return;
   removeSylToon(studio.vrm.scene);
   installFlatFace(studio.vrm.scene);
-  if (syltoonEl && !syltoonEl.checked) return;
-  applySylToon(studio.vrm.scene, shaderOptions());
+  applySylToon(studio.vrm.scene, { config: studio.syltoonConfig, celOnly: true });
 }
 
 function mountSylToonPanel(root) {
   if (!shaderPanelEl || !shaderControlsEl) return;
   shaderPanelListeners?.abort();
-  const disabled = !syltoonEl.checked;
-  for (const el of [shaderTargetEl, shaderResetEl, shaderExportEl]) {
-    if (el) el.disabled = disabled;
-  }
-  if (disabled) {
-    shaderTargetEl?.replaceChildren();
-    shaderControlsEl.textContent = "Turn on SylToon in the Shader tab to edit material settings.";
-    return;
-  }
   shaderPanelListeners = new AbortController();
   const { signal } = shaderPanelListeners;
   const controls = listSylToonControls(root);
@@ -2288,6 +2231,7 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   textureBaseUrl = host.textureBaseUrl;
   const nextStudio = await createStudio({
     parent: scene,
+    hairOutline: { enabled: false },
     vrmUrl: overrideUrl ?? `${modelBaseUrl}${encodeURIComponent(selectedModel)}`,
     wardrobeUrl: host.wardrobeUrl,
     textureBaseUrl: host.textureBaseUrl,
@@ -2297,10 +2241,21 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   if(!overrideUrl)await finishModel(nextStudio.vrm.scene,selectedModel,textureAssetUrl);
   const previousStudio = studio;
   if (previousStudio) {
-    abView?.setEnabled(false);
     previousStudio.dispose();
   }
   studio = nextStudio;
+  // Extend the clavicles on both rigs. The skin weights blend the shift
+  // into the chest and sleeves, leaving the neck and arm lengths alone.
+  if (!overrideUrl && selectedModel === "Sylvia_comfy.vrm") {
+    const rig = studio.vrm.humanoid;
+    for (const side of ["left","right"] as const) {
+      const joint = (side + "UpperArm") as "leftUpperArm" | "rightUpperArm";
+      for (const node of new Set([rig.getRawBoneNode(joint),rig.getNormalizedBoneNode(joint)])) {
+        if (node) node.position.x *= 1.17;
+      }
+    }
+    studio.vrm.scene.updateMatrixWorld(true);
+  }
   // Scale each bust chain once at its root. Garments share the body rig.
   if (!overrideUrl && Object.hasOwn(runwayNames, selectedModel.replace(/\.vrm$/i, ""))) {
     for (const side of ["L", "R"]) {
@@ -2350,8 +2305,6 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   });
   applyShader();
   if (shaderPanelMounted) mountSylToonPanel(studio.vrm.scene);
-  if (inkPass) inkPass.enabled = outlineEl.checked;
-  abView = createAbView({ renderer, scene, camera, source: studio.vrm.scene });
 
   const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), mobileDisplay ? 2 : 4);
   studio.vrm.scene.traverse((obj) => {
@@ -2487,6 +2440,14 @@ animTimeEl?.addEventListener("change", () => {
   scrubbing = false;
 });
 
+function syncAsciiEffects() {
+  if (!asciiPass) return;
+  asciiPass.setCellAspect(asciiTallEl.checked ? 2 : 1);
+  asciiPass.setDither(asciiDitherEl.checked);
+  asciiPass.setCrt(asciiCrtEl.checked);
+  asciiPass.setVignette(asciiVignetteEl.checked ? 0.75 : 0);
+}
+
 async function setupAscii() {
   let config = null;
   try {
@@ -2495,7 +2456,7 @@ async function setupAscii() {
   } catch {
     config = null;
   }
-  if (!config) return;
+  config ??= {};
   asciiState.config = config;
   asciiState.enabled = Boolean(config.enabled);
 
@@ -2549,6 +2510,9 @@ async function setupAscii() {
     applyOutputModes();
   });
   asciiColorEl.addEventListener("change", apply);
+  for (const toggle of [asciiTallEl, asciiDitherEl, asciiCrtEl, asciiVignetteEl]) {
+    toggle.addEventListener("change", syncAsciiEffects);
+  }
   asciiEdgesEl.addEventListener("change", apply);
   asciiAutoEl?.addEventListener("change", apply);
   asciiInvertEl.addEventListener("change", apply);
@@ -2772,21 +2736,42 @@ function animate() {
   }
   if (!stepCameraTransition(now)) controls.update();
   studio?.update(delta);
-  updateFlatFace(studio?.vrm?.humanoid?.getRawBoneNode("head"), flatFaceEl?.checked);
+  const head = studio?.vrm?.humanoid?.getRawBoneNode("head");
+  updateFlatFace(head, flatFaceEl?.checked);
+  updateCelLight(head, key);
   if(studio)syncHems(studio.vrm.scene);
   if (studio?.action && !scrubbing && animTimeEl) {
     const { fraction } = studio.progress();
     animTimeEl.value = String(fraction);
     updateAnimationTime(fraction);
   }
-  const abRendered = abView?.render();
-  if (!abRendered) {
-    if (backgrounds.transparent()) {
-      renderer.setClearColor(0x000000,0);
-      if (inkPass) inkPass.renderView(renderer,scene,camera);
-      else renderer.render(scene,camera);
-    } else if (composer) composer.render();
-    else renderer.render(scene, camera);
+  const distance = camera.position.distanceTo(controls.target);
+  const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+  animeCamera.position.copy(camera.position);
+  animeCamera.quaternion.copy(camera.quaternion);
+  animeCamera.top = halfHeight;
+  animeCamera.bottom = -halfHeight;
+  animeCamera.right = halfHeight * camera.aspect;
+  animeCamera.left = -animeCamera.right;
+  animeCamera.updateProjectionMatrix();
+
+  const backdrop = scene.background;
+  const showGrid = grid.visible;
+  const toneMapping = renderer.toneMapping;
+  grid.visible = false;
+  renderer.toneMapping = THREE.NoToneMapping;
+  if (backgrounds.transparent()) renderer.setClearColor(0x000000, 0);
+  else scene.background = animePaper;
+  try {
+    if (composer && (stylisedOutput() || gradePass?.enabled || sharpenPass?.enabled || bloom || ssao)) {
+      composer.render();
+    } else {
+      inkPass.renderView(renderer);
+    }
+  } finally {
+    scene.background = backdrop;
+    grid.visible = showGrid;
+    renderer.toneMapping = toneMapping;
   }
   backgrounds.afterRender();
 }

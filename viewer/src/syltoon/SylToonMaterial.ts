@@ -1,4 +1,5 @@
-import { celAmount } from "../flatFace";
+import { celFaceMap, celKey, headKey } from "./celLight";
+import { CEL_FRAGMENT, CEL_FUNCTIONS } from "./cel.glsl";
 import { Color, Vector2, Vector3, Vector4 } from "three";
 import type { SkinnedMesh, Material, Object3D, Texture } from "three";
 import { resolveSylToonValues } from "./syltoonConfig.ts";
@@ -9,6 +10,7 @@ type Uniform = { value: any };
 type MaterialLike = Material & Record<string, any>;
 
 export type SylToonOptions = {
+  celOnly?: boolean;
   values?: Record<string, any>;
   faceSdfMap?: Texture | null;
   specMap?: Texture | string | null;
@@ -436,10 +438,14 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   const { uniforms, face, glitter, specMap } = buildUniforms(mtoonMaterial, options);
   const defines = [
     "#define SYL_MATCAP 1",
+    mtoonMaterial.userData.skinGloss ? "#define SYL_GLOSS_MASK 1" : "",
+    /_Face(Eyeline|Eyelash|Brow)_/i.test(mtoonMaterial.name) ? "#define SYL_INK_DETAIL 1" : "",
     /_HAIR(?:_|\b)/i.test(mtoonMaterial.name) ? "#define SYL_FIBER 1" : "",
     /_Face_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_FACE_PAINT 1" : "",
     /_EyeIris_/i.test(mtoonMaterial.name) ? "#define SYL_IRIS 1" : "",
     /_(Face|Body)_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_PORCELAIN 1" : "",
+    /glasses.*frame/i.test(mtoonMaterial.name) ? "#define SYL_GLASS_FRAME 1" : "",
+    /glasses.*lens/i.test(mtoonMaterial.name) ? "#define SYL_GLASS_LENS 1" : "",
     /_CLOTH/i.test(mtoonMaterial.name) ? "#define SYL_CLOTH 1" : "",
     face ? "#define SYL_FACE_SDF 1" : "",
     glitter ? "#define SYL_GLITTER 1" : "",
@@ -454,11 +460,11 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   ].filter(Boolean).join("\n");
 
   mtoonMaterial.userData.sylToon = { uniforms, defines, saved };
-  mtoonMaterial.customProgramCacheKey = () => `${saved.customProgramCacheKey.call(mtoonMaterial)}|syltoon4|${defines}`;
+  mtoonMaterial.customProgramCacheKey = () => `${saved.customProgramCacheKey.call(mtoonMaterial)}|syltoon8:${options.celOnly ? "cel" : "lit"}|${defines}`;
   mtoonMaterial.onBeforeCompile = (shader, renderer) => {
     saved.onBeforeCompile.call(mtoonMaterial, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
-    shader.uniforms.sylFlat = celAmount;
+
     if (defines.includes("SYL_FIBER") || defines.includes("SYL_PORCELAIN")) {
       // Bind-space coordinates keep the highlight attached as the head turns.
       shader.uniforms.sylHeadY = { value: mtoonMaterial.userData.sylToon.headY ?? 1.689 };
@@ -483,6 +489,26 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
     if (defines) {
       shader.fragmentShader = `${defines}\n${shader.fragmentShader}`;
       shader.vertexShader = `${defines}\n${shader.vertexShader}`;
+    }
+    if (options.celOnly) {
+      if(defines.includes("SYL_FIBER")) {
+        shader.uniforms.sylDye = mtoonMaterial.userData.celDye ??= {value:new Color(-1,-1,-1)};
+        shader.uniforms.sylOnyx = mtoonMaterial.userData.onyx ??= {value:0};
+        shader.uniforms.sylRoseHair = mtoonMaterial.userData.roseHair ??= {value:0};
+      }
+      shader.uniforms.celKey = celKey;
+      shader.uniforms.headKey = headKey;
+      if (defines.includes("SYL_FACE_PAINT")) shader.uniforms.celFaceMap = { value: celFaceMap };
+      // Keep MToon's animated UVs and cutout test. Replace the lighting
+      // section entirely so the viewer never compiles the lit material.
+      // finishCutout replaces the alpha test on garments with folded hems.
+      const lighting = "// #include <specularmap_fragment>";
+      const end = shader.fragmentShader.indexOf(lighting);
+      if (end < 0) throw new Error("Missing MToon lighting boundary");
+      shader.fragmentShader = shader.fragmentShader.slice(0, end)
+        .replace("void main() {", CEL_FUNCTIONS + "\nvoid main() {")
+        + "\n" + CEL_FRAGMENT + "\n}";
+      return;
     }
     shader.fragmentShader = shader.fragmentShader
       .replace("uniform float shadingToonyFactor;", `uniform float shadingToonyFactor;\n${SYL_UNIFORMS}`)

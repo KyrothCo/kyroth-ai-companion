@@ -76,3 +76,69 @@ test("folded elbows stay outside the ribs and wrists retain their range",()=>{
   for(const arm of arms)arm.restore();
   Object.values(bones).forEach((b,i)=>assert.ok(b.quaternion.equals(before[i])));
 });
+
+test("Sylvia 175 resting wrists track lateral hip sway without changing the clip",()=>{
+  const bones={hips:new Object3D()}, chest=new Object3D();
+  bones.hips.add(chest);
+  chest.position.y=.39;
+  for(const side of ["left","right"]){
+    const sign=side==="left"?1:-1;
+    let parent=chest;
+    for(const [part,x,y] of [["Shoulder",.023,.106],["UpperArm",.125,-.012],["LowerArm",.28,0],["Hand",.26,0]]){
+      const node=new Object3D();
+      node.position.set(sign*x,y,0);
+      parent.add(node);
+      bones[side+part]=node;
+      parent=node;
+    }
+    bones[side+"UpperArm"].rotation.z=-sign*1.31;
+  }
+  const arms=armClearance({meta:{metaVersion:"1",name:"Sylvia 175"},humanoid:{getNormalizedBoneNode:name=>bones[name]}});
+  for(const lean of [-.045,.045]){
+    chest.position.x=lean;
+    for(const arm of arms)arm.apply();
+    for(const side of ["left","right"]){
+      const width=Math.abs(bones[side+"Hand"].getWorldPosition(new Vector3()).x);
+      assert.ok(width>.21 && width<.255,side+" wrist "+width);
+    }
+    for(const arm of arms)arm.restore();
+    assert.ok(Math.abs(bones.leftUpperArm.rotation.z+1.31)<1e-6);
+  }
+});
+
+import { standingIdle } from "../src/standingIdle.ts";
+
+test("standing idle preserves both planted feet and restores the mixer pose",()=>{
+  const bones={hips:new Object3D(),spine:new Object3D()};
+  bones.hips.add(bones.spine);
+  const feet=[];
+  for(const side of ["left","right"]){
+    const sign=side==="left"?1:-1;
+    let parent=bones.hips;
+    for(const [part,x,y,angle] of [["UpperLeg",sign*.08,-.04,-.22],["LowerLeg",0,-.41,sign===1?.51:.36],["Foot",0,-.41,-.18]]){
+      const node=new Object3D();
+      node.position.set(x,y,0);
+      node.rotation.x=angle;
+      parent.add(node);
+      bones[side+part]=node;
+      parent=node;
+    }
+    feet.push(parent);
+  }
+  const heights=feet.map(f=>f.getWorldPosition(new Vector3()).y);
+  const angles=feet.map(f=>f.getWorldQuaternion(new Quaternion()));
+  const stance=standingIdle({humanoid:{getNormalizedBoneNode:name=>bones[name]}});
+  const clip={}, action={getClip:()=>clip,getEffectiveWeight:()=>1};
+  stance.apply(action,new Map());
+  assert.equal(bones.hips.position.y,0);
+  stance.clips.add(clip);
+  stance.apply(action,new Map());
+  assert.ok(bones.leftLowerLeg.rotation.x<.3);
+  feet.forEach((f,i)=>{
+    assert.ok(Math.abs(f.getWorldPosition(new Vector3()).y-heights[i])<.001);
+    assert.ok(f.getWorldQuaternion(new Quaternion()).angleTo(angles[i])<1e-6);
+  });
+  stance.restore();
+  assert.equal(bones.hips.position.y,0);
+  assert.ok(Math.abs(bones.leftLowerLeg.rotation.x-.51)<1e-6);
+});

@@ -217,7 +217,14 @@ void main() {
   float baseLuma = dot(base, vec3(0.299, 0.587, 0.114));
   vec3 vivid = clamp(mix(vec3(baseLuma), base, 1.8) * 1.15, 0.0, 1.0);
   vec3 ink = mix(uAsciiColor, vivid, uBlend);
-  gl_FragColor = vec4(mix(uBackground, ink, glyph), 1.0);
+  vec3 color = mix(uBackground, ink, glyph);
+  if (uCrt > 0.5) {
+    float scan = cos(3.14159265 * floor(vUv.y * uResolution.y));
+    color *= 0.85 + 0.15 * scan;
+  }
+  vec2 offset = vUv * 2.0 - 1.0;
+  color *= 1.0 - uVignette * smoothstep(0.05, 1.65, dot(offset,offset));
+  gl_FragColor = vec4(color, 1.0);
 }
 `;
 

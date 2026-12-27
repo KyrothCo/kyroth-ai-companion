@@ -215,7 +215,7 @@
               <div class="switch-stack">
                 <label class="switch-row"><span>Second light</span><input type="checkbox" id="second-light" class="switch" checked /></label>
                 <label class="switch-row"><span>Back rim</span><input type="checkbox" id="back-light" class="switch" /></label>
-                <label class="switch-row"><span>Skin gloss</span><input type="checkbox" id="skin-gloss" class="switch" /></label>
+                <label class="switch-row"><span>Skin gloss</span><input type="checkbox" id="skin-gloss" class="switch" checked /></label>
               </div>
             </section>
 
@@ -273,18 +273,11 @@
           <div class="tab-panel" data-panel="shader" role="tabpanel" hidden>
             <section class="panel-card">
               <div class="card-head">
-                <h2>Surface</h2>
+                <h2>2D anime</h2>
               </div>
               <div class="switch-stack">
                 <label class="switch-row"><span>Flatten portrait</span><input type="checkbox" id="flat-face" class="switch" checked /></label>
-                <label class="switch-row"><span>Anime flatness</span><input type="range" id="anime-flatness" min="0" max="100" value="85" style="width:42%" /><output id="flat-amount">85%</output></label>
                 <button type="button" id="preview-flat-face" class="btn-secondary">Preview face close-up</button>
-                <label class="switch-row"><span>SylToon</span><input type="checkbox" id="syltoon" class="switch" checked /></label>
-              </div>
-              <div class="switch-stack">
-                <label class="switch-row"><span>Glitter</span><input type="checkbox" id="glitter" class="switch" /></label>
-                <label class="switch-row"><span>Outline</span><input type="checkbox" id="outline-hull" class="switch" checked /></label>
-                <label class="switch-row"><span>A/B split</span><input type="checkbox" id="ab-split" class="switch" /></label>
               </div>
             </section>
 
@@ -426,7 +419,7 @@
                   <select id="aa-select">
                     <option value="0">Off</option>
                     <option value="2">2x</option>
-                    <option value="4">4x</option>
+                    <option value="4" selected>4x</option>
                   </select>
                 </label>
               </div>

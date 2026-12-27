@@ -6,6 +6,7 @@
 
 export const SYL_UNIFORMS = `
 uniform float sylFlat;
+
 uniform float sylShadeBorder;
 uniform float sylShadeBlur;
 uniform float sylShadeStrength;

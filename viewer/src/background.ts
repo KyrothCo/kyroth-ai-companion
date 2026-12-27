@@ -13,7 +13,7 @@ export function backgroundControls(scene:T.Scene,grid:T.GridHelper,canvas:HTMLCa
   const open=document.getElementById("bg-open")!;
   const png=document.querySelector<HTMLButtonElement>("#bg-png")!;
   const note=document.getElementById("bg-note")!;
-  let mode="Studio",photo:T.Texture|null=null,queued=false;
+  let mode="White",photo:T.Texture|null=null,queued=false;
   const gradients=new Map<string,T.Texture>();
   function gradient(name:string){
     if(!gradients.has(name)){
