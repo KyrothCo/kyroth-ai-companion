@@ -2,15 +2,15 @@ import { featheredBob, layeredCuts } from "./finishModel";
 import {installPortraitMaterial} from "./flatFace";
 import { faceColors, facePainter } from './faceColors.ts';
 import { setLayerMask } from "./skinGloss.ts";
-import silkUrl from "../../src/assets/images/fabric_silk_crepe.jpg";
-import laceUrl from "../../src/assets/images/fabric_pearl_lace.jpg";
-import { applyLayers, placements, layerOptions, preview as previewCanvas, skinSource } from "./baseLayers.ts";
+import layersUrl from "../../src/assets/images/sylvia-layers.png";
+import { applyLayers, placements, layerOptions, preview as previewCanvas, skinSource, tattooArt } from "./baseLayers.ts";
 import * as T from "three";
 
 const shades = {Ink:"#302b3d", Ivory:"#ede1ce", Plum:"#715574", Sage:"#94a890", Navy:"#414267", Mocha:"#806151"};
-const runway:Record<string,string>={Sylvia:"Ink",Sylvia_bodysuit_pants:"Ink",Sylvia_bodysuit_skirt:"Plum",Sylvia_casual_short:"Navy",Sylvia_casual_skirt:"Ivory",Sylvia_casual:"Ink",Sylvia_comfy:"Sage",Sylvia_dress_jacket:"Ink",Sylvia_hoodie:"Plum"};
+const runway:Record<string,string>={Sylvia:"Ink",Sylvia_bodysuit_pants:"Ink",Sylvia_bodysuit_skirt:"Sage",Sylvia_casual_short:"Navy",Sylvia_casual_skirt:"Ivory",Sylvia_casual:"Ink",Sylvia_comfy:"Sage",Sylvia_dress_jacket:"Ink",Sylvia_hoodie:"Navy"};
 const colors = {Onyx:"#251e22",Black:"#131217",Midnight:"#202134",Espresso:"#583931",Raven:"#292534",Honey:"#d89f62",Rose:"#de93aa",Lilac:"#a790de",Silver:"#adbbd6",Pearl:"#f5e9e6",Sakura:"#f1a3b8",Copper:"#be684d",Merlot:"#87344e",Denim:"#607ba4",Mint:"#8ac4b8"};
-const settings = {makeup:"Original",iris:"Original",brow:"Original",liner:"Original",lips:"Original",placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Onyx",cut:"Feathered",frames:"Original"};
+const highlights=["Matte","Silk","Pearl","Rose gold"];
+const settings = {highlight:"Silk",makeup:"Original",iris:"Original",brow:"Original",liner:"Original",lips:"Original",placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Onyx",cut:"Feathered",frames:"Original"};
 const storageKey="sylvia.appearance.v1";
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey)??"{}");
@@ -23,9 +23,9 @@ function glasses(body:T.SkinnedMesh,style:string){
   const index=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_C_Head");
   const head=body.skeleton.bones[index];
   const mount=new T.Group();
-  const arm=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_L_UpperArm");
-  const dy=body.skeleton.boneInverses[arm].clone().invert().elements[13]-1.603;
-  mount.position.set(0,1.758+dy,0.094);
+  // Frame centres sit just below the iris on the head's rest axis.
+  mount.position.setFromMatrixPosition(body.skeleton.boneInverses[index].clone().invert());
+  mount.position.add(new T.Vector3(0,.052,.112));
   mount.updateMatrix();
   mount.applyMatrix4(body.skeleton.boneInverses[index]);
   head.add(mount);
@@ -104,22 +104,47 @@ function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[],lay
   return {result,mask};
 }
 
-// Leave the embedded alpha atlas intact. Colour changes only update uniforms.
-function hairPainter(materials:Map<any,T.Color>){
-  return (name:string)=>{
-    for(const m of materials.keys()){
-      const dye=m.userData.celDye ??= {value:new T.Color()};
-      if(colors[name])dye.value.set(colors[name]);
-      else dye.value.setRGB(-1,-1,-1);
-      (m.userData.roseHair ??= {value:0}).value=Number(name==="Rose");
-      (m.userData.onyx ??= {value:0}).value=Number(name==="Onyx");
+// Commit paired maps together, even if the user switches while decoding.
+function paintSelector(materials:Iterable<any>,base:string,kind:(name:string)=>string){
+  const entries=Array.from(materials).filter(m=>m.map).map(m=>({
+    m,original:m.map as T.Texture,shade:m.shadeMultiplyTexture
+  }));
+  let selected='Original';
+  return async (name:string)=>{
+    if(selected===name)return;
+    selected=name;
+    const images=new Map<string,Promise<HTMLImageElement>>();
+    try{
+      const ready=await Promise.all(entries.map(({m})=>{
+        if(name==='Original')return null;
+        const path=base+kind(m.name)+'-'+name+'.webp';
+        if(!images.has(path))images.set(path,new T.ImageLoader().loadAsync(path));
+        return images.get(path)!;
+      }));
+      if(selected!==name)return;
+      entries.forEach(({m,original,shade},i)=>{
+        const image=ready[i],previous=m.map;
+        const map=image?original.clone():original;
+        if(image){
+          map.source=new T.Source(image);
+          map.needsUpdate=true;
+        }
+        m.map=map;
+        if(shade)m.shadeMultiplyTexture=image?map:shade;
+        if(m.uniforms?.map)m.uniforms.map.value=map;
+        if(m.uniforms?.shadeMultiplyTexture)m.uniforms.shadeMultiplyTexture.value=m.shadeMultiplyTexture;
+        if(previous!==original)previous.dispose();
+      });
+    }catch(error){
+      if(selected===name)selected='';
+      console.error(error);
     }
   };
 }
-
-function setup(root:T.Object3D,model:string){
+function setup(root:T.Object3D,model:string,baseUrl:string){
   let body:T.SkinnedMesh,hair:T.SkinnedMesh;
-  const hairs=new Map<any,T.Color>(),frames:T.Object3D[]=[];
+  const eyes=new Set<any>();
+  const hairs=new Set<any>(),frames:T.Object3D[]=[];
   root.traverse(obj=>{
     const mesh=obj as T.SkinnedMesh;
     if(!mesh.isSkinnedMesh)return;
@@ -127,13 +152,15 @@ function setup(root:T.Object3D,model:string){
     for(const m of materials){
       if(m.name.includes('Body_00_SKIN')&&!m.name.includes('Outline'))body=mesh;
       if(m.name.includes('Accessory_Glasses')&&!frames.includes(mesh))frames.push(mesh);
+      if(m.name.includes('_EyeIris_'))eyes.add(m);
       if(m.name.includes('_Hair_00_HAIR'))hair=mesh;
-      if(/_HAIR/.test(m.name)&&m.color&&!hairs.has(m))hairs.set(m,m.color.clone());
+      if(/_HAIR/.test(m.name))hairs.add(m);
     }
   });
   const mat:any=Array.isArray(body.material)?body.material[0]:body.material;
   const original=mat.map,shade=mat.shadeMultiplyTexture;
-  const paintHair=hairPainter(hairs);
+  const paintHair=paintSelector(hairs,baseUrl,n=>n.includes('_HairBack_')?'cap':'hair');
+  const paintEyes=paintSelector(eyes,baseUrl,()=>'iris');
   const paintFace=facePainter(root);
   const cuts=new Map<string,T.BufferGeometry>();
   const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
@@ -156,7 +183,7 @@ function setup(root:T.Object3D,model:string){
         mat.needsUpdate=true;prev?.dispose();
       };
       if(bra==="Original"&&Object.keys(layerOptions).every(k=>settings[k]==="Original"))swap();
-      else Promise.all([source,silkUrl,laceUrl,source.replace("Sylvia_comfy/images","Sylvia/images")].map(skinSource)).then(swap).catch(e=>{prevBase="";console.error(e)});
+      else Promise.all([source,layersUrl,source.replace("Sylvia_comfy/images","Sylvia/images")].map(skinSource).concat(tattooArt(settings.tattoo))).then(swap).catch(e=>{prevBase="";console.error(e)});
     }
     const cut=layeredCuts.find(style=>style===settings.cut);
     if(cut){
@@ -172,7 +199,9 @@ function setup(root:T.Object3D,model:string){
       }
       hair.geometry=cuts.get(cut)!;
     }else hair.geometry=settings.cut==="Bob"&&short?short:long;
-    paintHair(settings.hair);
+    void paintHair(settings.hair);
+    void paintEyes(settings.iris);
+    for(const m of hairs) (m.userData.hairSheen ??= {value:1}).value=highlights.indexOf(settings.highlight);
     paintFace(settings);
     if(prevFrames!==settings.frames){
       removeFrames?.();removeFrames=null;
@@ -187,9 +216,9 @@ function setup(root:T.Object3D,model:string){
 export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:string,textureBase:string,ivoryTop=false){
   const model=file.replace(/\.vrm$/i,"");
   if(!runway[model])return;
-  if(!saved.has(root))saved.set(root,setup(root,model));
+  if(!saved.has(root))saved.set(root,setup(root,model,textureBase.replace(/\/?$/, "/")+"portrait/"));
   const state=saved.get(root)!;
-  const match=mode==="Runway"?runway[model]:mode==="Soft"?"Ivory":mode==="Originals"?"Original":mode==="Seoul"?"Mocha":mode==="Atelier"?"Plum":"Ink";
+  const match=mode==="Runway"?runway[model]:mode==="Originals"?"Original":mode==="Seoul"?"Mocha":mode==="Atelier"?"Mocha":"Ink";
   const pigment=()=>settings.base==="Match outfit"?match:settings.base;
   const effectiveBra=()=>ivoryTop && settings.base==="Match outfit" && settings.bra==="Original" ? "Braless" : settings.bra;
   function refresh(){state.update(pigment(),textureBase.replace(/\/?$/, "/")+"vrm-layers/Sylvia_comfy/images/011__10.png",effectiveBra())}
@@ -229,6 +258,9 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
             preview.dataset.dye=dye;
             preview.replaceChildren(previewCanvas(key,text,dye));
           }
+        }else if(key==="highlight"){
+          const tint=["transparent","#b09cba","#fff6f1","#ffb39c"][highlights.indexOf(text)];
+          preview.style.background="linear-gradient(165deg,#291e29 20%,"+tint+" 43%,#3b2a37 62%),#291e29";
         }else if(key in faceColors){
           const tint=faceColors[key][text];
           const art=key==="iris"?'<circle cx="40" cy="28" r="20"/><circle cx="40" cy="28" r="9" fill="#181420"/><circle cx="47" cy="19" r="4" fill="white"/>':
@@ -280,6 +312,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   field("liner","Eyeliner & lashes",["Original",...Object.keys(faceColors.liner)]);
   field("lips","Lip color",["Original",...Object.keys(faceColors.lips)]);
   field("hair","Hair color",["Original",...Object.keys(colors)]);
+  field("highlight","Hair highlights",highlights);
   field("cut","Hair style",["Original",...(state.short?["Bob"]:[]),...layeredCuts]);
   field("frames","Glasses",["Original","None","Gold round","Cat eye"]);
   host.append(box);tiles.forEach(update=>update());refresh();

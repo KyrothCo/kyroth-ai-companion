@@ -330,8 +330,9 @@ export async function createStudio(options: StudioOptions) {
     }
   }
 
+  vrm.scene.userData.sylviaBody = gltf.asset.extras?.sylviaBody;
   const arms = armClearance(vrm);
-  const stance = vrm.meta.metaVersion === "1" && vrm.meta.name === "Sylvia 175" ? standingIdle(vrm) : null;
+  const stance = vrm.meta.metaVersion === "1" && (vrm.meta.name === "Sylvia 175" || vrm.scene.userData.sylviaBody === 175) ? standingIdle(vrm) : null;
   const head = vrm.humanoid.getNormalizedBoneNode("head");
   const baseHead = new THREE.Quaternion(), offset = new THREE.Quaternion();
   const angles = new THREE.Euler();

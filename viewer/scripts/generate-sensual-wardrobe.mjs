@@ -1396,7 +1396,7 @@ async function tailor() {
   fs.writeFileSync(WARDROBE_JSON, JSON.stringify(wardrobe, null, 2) + "\n");
 }
 
-const designs = ["Noir","Gothic","Soft"]
+const designs = ["Gothic"]
 if (process.argv.includes("--fashion")) {
   const requested = designs.filter(design=>process.argv.includes(design));
   for (const design of requested.length ? requested : designs) await collectionPass(design);

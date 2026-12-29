@@ -14,7 +14,7 @@ const looks={
  Sylvia_dress_jacket:{'005_01_Tops':'mocha'},
  Sylvia_hoodie:{Tops:'oat'}
 }
-const labels={wine:'Wine cable knit',merino:'Noir merino',denim:'Faded denim',olive:'Olive ribbon',cocoa:'Cocoa cable knit',midnight:'Midnight rib',chestnut:'Chestnut knit',mocha:'Mocha check',oat:'Oat knit'}
+const labels={wine:'Wine cable knit',merino:'Black merino',denim:'Faded denim',olive:'Olive ribbon',cocoa:'Cocoa cable knit',midnight:'Midnight rib',chestnut:'Chestnut knit',mocha:'Mocha check',oat:'Oat knit'}
 fs.mkdirSync(root+'textures/autumn',{recursive:true})
 for(const [model,parts] of Object.entries(looks)){
  const file=model+'.vrm',config=wardrobe.models[file]

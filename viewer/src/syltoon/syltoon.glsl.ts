@@ -853,13 +853,6 @@ export const SYL_COL = `vec3 sylN = normalize(normal);
       #endif
     #elif defined(SYL_CLOTH)
       vec3 clothColor = sylBase;
-      #ifdef USE_MAP
-        // Reduce weave contrast inside painted panels without changing alpha.
-        vec4 broad = texture2D(map,mapUv,1.6);
-        vec3 original = texture2D(map,mapUv).rgb;
-        clothColor *= mix(vec3(1.), clamp((broad.rgb+.025)/(original+.025),.7,1.4),
-                          .70*smoothstep(.86,1.,broad.a));
-      #endif
       vec3 fabric = clothColor * key * mix(vec3(.46,.415,.59),vec3(1.),lightMask);
       col = mix(col,fabric,.975);
       col = mix(col,clothColor*key*mix(vec3(.59,.53,.68),vec3(1.),lightMask),sylFlat);
@@ -867,12 +860,6 @@ export const SYL_COL = `vec3 sylN = normalize(normal);
       // Group strands into locks with a shared pigment and a single
       // broken highlight, anchored in the character's rest pose.
       vec3 lock = sylBase;
-      #ifdef USE_MAP
-        vec4 wash = textureLod(map,mapUv,7.0);
-        vec3 original = texture2D(map,mapUv).rgb;
-        vec3 tint = sylBase / max(original,vec3(.008));
-        lock = mix(sylBase,wash.rgb*tint,.84*smoothstep(.35,.89,wash.a));
-      #endif
       float side = smoothstep(.035,.136,abs(sylHead.x));
       float stroke = sin(uv.x*64.+uv.y*4.);
       float band = sylHead.y-.111+.029*side-.016*sylH.y+.004*stroke;

@@ -4,7 +4,7 @@ import type { VRM } from "@pixiv/three-vrm";
 // Work in upper-chest coordinates after mixing so fades and scrubbing get
 // the same protection as authored keys. Never move the joint origins.
 export function armClearance(vrm: VRM) {
-  const athletic = vrm.meta?.metaVersion === "1" && vrm.meta.name === "Sylvia 175";
+  const athletic = vrm.meta?.metaVersion === "1" && (vrm.meta.name === "Sylvia 175" || vrm.scene.userData.sylviaBody === 175);
   const hips = athletic ? vrm.humanoid.getNormalizedBoneNode("hips") : null;
   const arms = (["left","right"] as const).flatMap(side => {
     const bone = (part: "Shoulder"|"UpperArm"|"LowerArm"|"Hand") =>

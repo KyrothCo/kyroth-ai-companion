@@ -1,5 +1,5 @@
 import {lineGarment} from "./meshFinish.ts";
-import { weave } from "./fabricDetail.ts";
+import { albedo } from "./runway.ts";
 import * as T from "three";
 
 type Skin = T.SkinnedMesh<T.BufferGeometry,T.Material>;
@@ -12,12 +12,13 @@ const cache = new WeakMap<T.Object3D, {key:string,parts:Skin[]}>();
 
 // Bind the additions to the same rest-space skeleton as the selected garment.
 function fabric(source:Skin) {
-  const xyz:number[]=[],rgb:number[]=[],tri:number[]=[],bones:number[]=[],weights:number[]=[];
+  const uv:number[]=[],xyz:number[]=[],rgb:number[]=[],tri:number[]=[],bones:number[]=[],weights:number[]=[];
   const color = new T.Color();
   function grid(cols:number,rows:number,draw:(u:number,v:number)=>[Point,Weight,number,number]) {
     const start = xyz.length/3;
     for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
       const [p,w,tint,light]=draw(i/cols,j/rows);
+      uv.push(i/cols,j/rows);
       xyz.push(...p);
       color.setHex(tint).multiplyScalar(light);
       rgb.push(color.r,color.g,color.b);
@@ -28,6 +29,7 @@ function fabric(source:Skin) {
   }
   function finish(){
     const geo=new T.BufferGeometry();
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
     geo.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
     geo.setAttribute("skinIndex",new T.Uint16BufferAttribute(bones,4));
@@ -36,7 +38,7 @@ function fabric(source:Skin) {
     geo.computeVertexNormals();
     lineGarment(geo,.002);
     const part=new T.SkinnedMesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-    weave(part.material,"Tailoring");
+    part.material.map=albedo("champagne");
     part.name="Tailoring";
     part.frustumCulled=false;
     part.bind(source.skeleton,source.bindMatrix);
@@ -127,11 +129,13 @@ function sampler(mesh:Skin,minY=0.87,maxY=1.45) {
 }
 
 function neckline(body:Skin,gothic:boolean){
-  const {grid,finish}=fabric(body), skin=sampler(body,1.4,1.66);
-  const neck=skin([0,1.585,0.016]);
+  const id=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_C_Neck");
+  const dy=body.skeleton.boneInverses[id].clone().invert().elements[13]-1.604;
+  const {grid,finish}=fabric(body), skin=sampler(body,1.4+dy,1.66+dy);
+  const neck=skin([0,1.585+dy,0.016]);
   grid(112,10,(u,v)=>{
     const a=tau*u,r=0.048-0.003*sin(v*PI);
-    return [[r*sin(a),1.569+v*0.034,-0.019+r*cos(a)],neck,
+    return [[r*sin(a),1.569+dy+v*0.034,-0.019+r*cos(a)],neck,
       gothic && v===1 ? silver : ink,0.95+0.22*cos(3*a)];
   });
   // Drape the panels from the collar to the bodysuit on its actual rest surface.
@@ -139,7 +143,7 @@ function neckline(body:Skin,gothic:boolean){
   const faces:T.Triangle[]=[];
   for(let i=0;i<index.length;i+=3){
     const tri=new T.Triangle().setFromAttributeAndIndices(p,index[i],index[i+1],index[i+2]);
-    if([tri.a,tri.b,tri.c].some(q=>q.y>1.41&&q.y<1.61&&abs(q.x)<0.14&&q.z>0))faces.push(tri);
+    if([tri.a,tri.b,tri.c].some(q=>q.y>1.41+dy&&q.y<1.61+dy&&abs(q.x)<0.14&&q.z>0))faces.push(tri);
   }
   const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,0,-1)),hit=new T.Vector3();
   function front(x:number,y:number):Point{
@@ -151,7 +155,7 @@ function neckline(body:Skin,gothic:boolean){
   if(!gothic)for(const sign of [-1,1]){
     grid(18,42,(u,v)=>{
       const inner=0.037*sin(PI*v),outer=0.032+0.048*v;
-      const p=front(sign*(inner+(outer-inner)*u),1.581-v*(0.122-0.036*sin(u*1.7)));
+      const p=front(sign*(inner+(outer-inner)*u),1.581+dy-v*(0.122-0.036*sin(u*1.7)));
       return [p,skin(p),u===0||u===1?velvet:0x302932,0.88+0.17*sin(PI*u)];
     });
   }
@@ -159,39 +163,13 @@ function neckline(body:Skin,gothic:boolean){
     for(const drop of [0.041,0.066]){
       for(let i=-13;i<=13;i++){
         const s=i/13;
-        const at=front(s*0.067,1.559-drop*(1-s*s)),w=skin(at);
+        const at=front(s*0.067,1.559+dy-drop*(1-s*s)),w=skin(at);
         const r=i===0&&drop>0.05?0.008:0.0027;
         grid(20,14,(u,v)=>[[at[0]+r*cos(tau*u)*sin(PI*v),at[1]+r*cos(PI*v),at[2]+r*sin(tau*u)*sin(PI*v)],w,
           silver,0.6+0.36*cos(PI*v)+0.37*sin(tau*u)*sin(PI*v)]);
       }
     }
   }
-  return finish();
-}
-
-function straps(body:Skin,low:number){
-  const {grid,finish}=fabric(body), skin=sampler(body,1.17,1.41);
-  const {position:p}=body.geometry.attributes;
-  const index=body.geometry.index!.array;
-  const ray=new T.Ray(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3();
-  const faces=[];
-  for(let i=0;i<index.length;i+=3) {
-    const ids=index.slice(i,i+3);
-    if(ids.some(k=>p.getY(k)>low-0.02) && ids.some(k=>p.getY(k)<1.39)) faces.push(ids);
-  }
-  for(const sign of [-1,1])grid(160,4,(u,v)=>{
-    const angle=tau*u;
-    const y=low+(1.373-low)*(0.5+sign*0.49*sin(angle))+(v-0.5)*0.014;
-    ray.origin.set(0,y,0.037);
-    ray.direction.set(sin(angle),0,cos(angle));
-    let dist=Infinity;
-    for(const [i,j,k] of faces){
-      if(ray.intersectTriangle(a.fromBufferAttribute(p,i),b.fromBufferAttribute(p,j),c.fromBufferAttribute(p,k),false,hit))
-        dist=Math.min(dist,hit.distanceTo(ray.origin));
-    }
-    const q=ray.at((isFinite(dist)?dist:0.095)+0.006+0.001*sign,hit).toArray() as Point;
-    return [q,skin(q),ink,0.8+0.26*sin(v*PI)];
-  });
   return finish();
 }
 
@@ -212,13 +190,6 @@ export function syncTailoring(root:T.Object3D,model:string,selected:Map<string,s
   for(const [name,mode] of selected){
     const source=meshes.get(name);
     if(!source||!body)continue;
-    if(mode==="Noir"){
-      if(model==="Sylvia_bodysuit_skirt.vrm" && name.includes("Onepiece"))
-        parts.push(neckline(body,false));
-      if((model==="Sylvia.vrm" && name.includes("003_01_Tops")) ||
-         (model==="Sylvia_comfy.vrm" && name.includes("Onepiece")))
-        parts.push(straps(body,model==="Sylvia.vrm"?1.302:1.224));
-    }
     if(mode==="Gothic"){
       if(model==="Sylvia_bodysuit_pants.vrm" && name.includes("Onepiece"))
         parts.push(neckline(body,true));
@@ -227,7 +198,5 @@ export function syncTailoring(root:T.Object3D,model:string,selected:Map<string,s
       if(model==="Sylvia_casual_short.vrm" && name.includes("003_01_Tops"))
         parts.push(fittedSleeve(body,0.33,0.51,velvet,[-1]));
     }
-    if(mode==="Soft" && model==="Sylvia.vrm" && name.includes("003_01_Tops"))
-      parts.push(fittedSleeve(body,0.219,0.516,0xa0ab98,[-1,1]));
   }
 }

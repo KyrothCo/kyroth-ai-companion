@@ -491,10 +491,10 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
       shader.vertexShader = `${defines}\n${shader.vertexShader}`;
     }
     if (options.celOnly) {
+      if(defines.includes("SYL_IRIS")){
+      }
       if(defines.includes("SYL_FIBER")) {
-        shader.uniforms.sylDye = mtoonMaterial.userData.celDye ??= {value:new Color(-1,-1,-1)};
-        shader.uniforms.sylOnyx = mtoonMaterial.userData.onyx ??= {value:0};
-        shader.uniforms.sylRoseHair = mtoonMaterial.userData.roseHair ??= {value:0};
+        shader.uniforms.sylHairSheen=mtoonMaterial.userData.hairSheen ??= {value:1};
       }
       shader.uniforms.celKey = celKey;
       shader.uniforms.headKey = headKey;

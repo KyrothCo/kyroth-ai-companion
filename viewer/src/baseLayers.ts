@@ -16,6 +16,15 @@ export function skinSource(url:string){
   return assets.get(url)!;
 }
 
+const designs=new Map<string,HTMLImageElement>();
+export function tattooArt(name:string){
+  if(!tattoos.includes(name)||name==='None')return [];
+  return [skinSource('/textures/portrait/ink-'+name+'.webp').then(image=>{
+    designs.set(name,image);
+    return image;
+  })];
+}
+
 // The nine VRoid body atlases share this normalized 550-unit drafting grid.
 // Front center is x=275. The side seams continue into the back near x=350.
 function draw(c:C,key:string,name:string,color:string){
@@ -90,73 +99,12 @@ function draw(c:C,key:string,name:string,color:string){
       if(i===4||i===8)dot(0,i===4?288:283,2.4);
     });
   }else if(key==='tattoo'){
-    c.translate(275,220);
-    const star=(x:number,y:number,r:number)=>{
-      c.save();c.translate(x,y);c.scale(r,r);fill('M0 -1 Q.1 -.1 .65 0 Q.1 .1 0 1 Q-.1 .1 -.65 0 Q-.1 -.1 0 -1',dark);c.restore();
-    };
-    if(name==='Crescent'){
-      fill('M5 -12 A13 13 0 1 0 9 10 A12 12 0 0 1 5 -12',dark);
-      line('M-7 -14 A16 16 0 0 0 4 16 M-13 8 L-13 16 M-9 13 L-9 19',.54,dark);
-      for(let k=0;k<9;k++)dot(17*Math.cos(2.55+k*.23),17*Math.sin(2.55+k*.23),.58,dark);
-      star(-13,17,2.5);star(4,2,4.2);
+    const image=designs.get(name);
+    if(image){
+      const scale=Math.min((name==='Ornament'?88:52)/image.width,34/image.height);
+      const w=image.width*scale,h=image.height*scale;
+      c.drawImage(image,275-w/2,220-h/2,w,h);
     }
-    if(name==='Stars'||name==='Crescent'){
-      star(13,-6,5);star(20,-12,2.6);star(-18,5,3);if(name==='Stars'){star(0,0,9);star(-8,-9,3)}
-    }
-    if(name==='Ornament'||name==='Butterfly'){
-      for(const sign of [-1,1]){
-        c.save();c.scale(sign,1);
-        if(name==='Butterfly'){
-          line('M0 2 Q26 -23 17 -3 Q12 1 8 1 Q19 2 10 10 Q5 14 0 2 M0 0 L6 -8 M0 3 Q8 -1 15 -8 M1 3 L9 8',1.2,dark);
-          dot(13,-6,1.6,dark);
-        }else{
-          line('M0 -11 L8 0 L0 12 M6 4 Q16 -4 33 -3 Q42 -1 46 -9 M18 0 Q26 -4 29 -13 M12 0 Q18 0 24 5',1.1,dark);
-          star(34,2,3);
-        }
-        c.restore();
-      }
-      star(0,0,6);
-    }
-    if(name==='Botanical'||name==='Lotus'){
-      line('M0 14 Q-2 3 0 -12 M0 12 Q-12 2 -28 4 M0 12 Q12 2 28 4',.8,dark);
-      for(const sign of [-1,1]){
-        c.save();c.scale(sign,1);
-        for(let i=0;i<4;i++){
-          c.save();c.translate(6+i*6,8-i*1.5);c.rotate(-.4+i*.1);
-          fill('M0 0 Q-2 -4 4 -8 Q5 -3 0 0',dark);
-          line('M0 0 Q3 6 9 4 Q6 0 0 0',.65,dark);c.restore();
-        }
-        if(name==='Botanical'){
-          line('M0 0 Q3 -8 12 -12 Q10 -4 0 0 M0 -6 Q2 -14 7 -17',.8,dark);
-          dot(7,-17,1.3,dark);
-        }
-        if(name==='Lotus')for(let j=0;j<3;j++){
-          c.save();c.translate(0,5);c.rotate(j*.5);
-          line('M0 0 Q-7 -7 0 -19 Q7 -8 0 0',.82,dark);
-          if(name==='Lotus')line('M0 -1 Q-3 -7 0 -13 Q3 -7 0 -1',.55,dark);
-          c.restore();
-        }
-        c.restore();
-      }
-      dot(0,17,1,dark);
-    }
-    if(name==='Moth'||name==='Butterfly'){
-      for(const sign of [-1,1]){
-        c.save();c.scale(sign,1);
-        if(name==='Moth'){
-          line('M0 1 C9 -12 25 -8 32 -12 Q29 2 16 3 Q22 13 10 11 L4 17 Q7 8 0 2 M0 -3 Q5 -15 10 -10',1,dark);
-          for(let k=0;k<5;k++)line('M2 1 Q12 '+(-7+k*2)+' '+(30-3*k)+' '+(-10+3*k),.5,dark);
-          dot(12,-3,2.4,dark);dot(12,-3,.9,'#c79f89');
-          line('M5 2 Q11 9 18 5 M6 2 L11 10',.7,dark);
-        }else{
-          line('M1 1 Q4 -4 18 -10 M3 3 Q12 1 12 7 M6 -7 Q3 -13 10 -14',.58,dark);
-          for(let i=0;i<6;i++)dot(21+Math.sin(i)*1.2,-9+i*3,.55,dark);
-        }
-        c.restore();
-      }
-      fill('M0 -5 Q4 0 0 11 Q-4 0 0 -5',dark);
-    }
-    if(name==='None')line('M-9 -9 L9 9 M9 -9 L-9 9',2,dark);
   }else if(key==='stock'){
     const i=hosiery.indexOf(name), y=[550,519,465,404,365,317,305,293,356][i];
     for(const x of [0,418.5]){
@@ -184,13 +132,14 @@ export function preview(key:string,text:string,color:string){
     const [x,y,k]=key==='bra'?[275,135,1.25]:key==='brief'?[275,276,1.14]:[275,220,2.38];
     ctx.translate(120,75);ctx.scale(k,k);ctx.translate(-x,-y);
     if(key==='tattoo'){ctx.fillStyle='#f2cdb6';ctx.fillRect(-80,160,540,125)}
-    draw(ctx,key,text,color);
+    if(key==="tattoo")Promise.all(tattooArt(text)).then(()=>draw(ctx,key,text,color)).catch(console.error);
+    else draw(ctx,key,text,color);
   }
   return cv;
 }
 
 export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],settings:Choice,color:string,model:string,before:ImageData){
-  const [clean,silk,lace,nylon]=images;
+  const [clean,atlas,nylon]=images;
   const c=canvas.getContext('2d')!,w=canvas.width,h=canvas.height;
   const {bra,brief,tattoo,stock,placement}=settings;
   const layer=document.createElement('canvas');layer.width=w;layer.height=h;
@@ -237,13 +186,22 @@ export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],s
     draw(paint,'brief',brief,color);paint.restore();
   }
   const cloth=paint.getImageData(0,0,w,h).data;
-  // Use a single sample of each swatch across the torso. Preserve native
-  // stocking highlights and blend them over the model's leg shading.
+  const swatch=document.createElement('canvas');
+  swatch.width=atlas.width;swatch.height=atlas.height;
+  const context=swatch.getContext('2d')!;
+  context.drawImage(atlas,0,0);
+  const pixels=context.getImageData(0,0,atlas.width,atlas.height).data;
+  const cellWidth=Math.floor(atlas.width/3),cellHeight=Math.floor(atlas.height/3);
+  const shade=Math.max(0,['#302b3d','#ede1ce','#715574','#94a890','#414267','#806151'].indexOf(color));
+  function mirror(x:number,n:number){
+    const span=n-16,t=x%(2*span);
+    return 8+(t<span?t:2*span-1-t);
+  }
+  function sample(cell:number,x:number,y:number){
+    return 4*((Math.floor(cell/3)*cellHeight+mirror(y,cellHeight))*atlas.width+cell%3*cellWidth+mirror(x,cellWidth));
+  }
   paint.resetTransform();
-  paint.drawImage(silk,0,0,w,h);
-  paint.drawImage(lace,0,0,w,h*.46);
-  // Reuse the swatch buffer for the mask once each pixel has been sampled.
-  const mask=paint.getImageData(0,0,w,h),fabric=mask.data;
+  const mask=paint.createImageData(w,h);
   paint.drawImage(nylon,0,0,w,h);
   const tights=paint.getImageData(0,0,w,h).data;
   // Sample the native strap route across the shoulder UV seams, in the selected dye.
@@ -265,11 +223,8 @@ export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],s
       const amount=cloth[i+3]/255;
       let glossMask=Math.max(0,Math.min(1,(182-d[i])/92));
       if(amount){
-        const lum=(fabric[i]+2*fabric[i+1]+fabric[i+2])/4;
-        const texture=1+Math.max(-.25,Math.min(.24,(lum-(v<253?205:223))*.004))+.027*Math.cos(col*1.64+row*.37);
-        const folds=1-.095*Math.cos((u-275)*.122)**4+.028*Math.cos(.21*v);
-        const seam=cloth[i-4+3]<128||cloth[i+4+3]<128||cloth[i-4*w+3]<128||cloth[i+4*w+3]<128;
-        for(let j=0;j<3;j++)d[i+j]=d[i+j]*(1-amount)+amount*cloth[i+j]*texture*folds*(seam?.79:1);
+        const texel=sample(shade,col,row);
+        for(let j=0;j<3;j++)d[i+j]+=amount*(pixels[texel+j]-d[i+j]);
         glossMask=amount;
       }
       mask.data[i+1]=Math.round(amount*255);
@@ -292,10 +247,9 @@ export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],s
             const trim=dist+laceEdge<1.1||dist>7.9;
             density=trim?.93:.57+.32*thread+.055*Math.cos(phase*100+dist*3);
           }
-          const rib=cuff?3*Math.cos(phase*90):0;
-          const knit=2.2*Math.sin(col*2.15+row*.64)+1.8*Math.sin(row*2.2);
+          const texel=sample(stripe?8:cuff?7:6,col,row);
           for(let j=0;j<3;j++){
-            const thread=stripe?202:(cuff?33+rib:tights[i+j]*.51+12+j*4)+knit;
+            const thread=pixels[texel+j];
             d[i+j]+=coverage*density*(thread-d[i+j]);
           }
           mask.data[i+2]=Math.round(coverage*(cuff?70:210));

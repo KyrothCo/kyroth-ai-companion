@@ -2,8 +2,7 @@
 // Signed distances are in rest-space metres or the face atlas's 480 px grid.
 export const CEL_FUNCTIONS = `
 uniform vec3 celKey, headKey;
-uniform float sylOnyx, sylRoseHair;
-uniform vec3 sylDye;
+uniform float sylHairSheen;
 #ifdef SYL_PORCELAIN
 float softSpot(vec2 point,vec2 radius){
   vec2 d=point/radius;
@@ -27,15 +26,10 @@ float celFill(float distanceToEdge) {
   float width = max(fwidth(distanceToEdge)*.6, .00001);
   return 1. - smoothstep(-width,width,distanceToEdge);
 }
-float celEllipse(vec2 p, vec2 radii) {
-  vec2 q = p / radii;
-  return celFill(dot(q,q)-1.);
-}
 `;
 
 export const CEL_FRAGMENT = `
 {
-  vec3 ink = vec3(.038,.014,.047);
   vec3 color = diffuseColor.rgb;
   float alpha = diffuseColor.a;
   #ifdef OPAQUE
@@ -52,38 +46,19 @@ export const CEL_FRAGMENT = `
     // The screen-space ink pass owns the entire 2D contour, including hair.
     discard;
   #elif defined(SYL_FIBER)
-    // Use a continuous colour field over adjoining panels. Only the fine
-    // linework follows each panel's UVs, so UV seams don't split the light.
     vec3 h=sylHead;
-    float side=abs(h.x);
+
     float lit=dot(normalize(h-vec3(0.,.035,-.032)),headKey);
     float crown=smoothstep(-.07,.166,h.y+.023*lit);
-    float flowLine=0., threads=0., sweep=0.;
     #ifdef USE_MAP
-      float strand=mapUv.x+.005*sin(mapUv.y*8.+mapUv.x*19.);
-      float lane=strand*8.+.24*sin(25.*strand);
-      float aa=max(.003,fwidth(lane)*.6);
-      float taper=smoothstep(.07,.75,abs(sin(mapUv.y*6.+strand*19.)));
-      flowLine=(1.-smoothstep(.018-aa,.018+aa,abs(fract(lane)-.5)))*
-               (1.-smoothstep(.08,.36,aa))*taper;
-      threads=sin(lane*24.)*(1.-smoothstep(.02,.125,aa))*taper;
-      sweep=sin(lane*2.5)*taper;
+      color=texture2D(map,mapUv).rgb;
     #endif
-    vec3 dye = sylDye.r<0. ? vec3(.936,.742,.665) : sylDye;
-    float fringe=smoothstep(.01,.09,h.z-.18*h.x);
-    float tint=1.-smoothstep(.031,.119,h.y-.023*fringe+.1*side+.004*sweep);
-    if(sylRoseHair>.5){
-      vec3 pearl=vec3(.984,.934,.942);
-      dye=mix(pearl,vec3(.87,.294,.394),tint*mix(.18,1.,fringe));
-    }
-    vec3 shade=mix(vec3(.54,.41,.53),vec3(1.),.36+.64*crown);
-    float under=1.-smoothstep(-.036,.028,h.y+.24*side+.22*h.z);
-    color=dye*shade*(1.-.22*under);
-    if(sylOnyx>.5)color=mix(vec3(.009,.007,.012),vec3(.043,.028,.029),crown);
-    float bow=h.y-.103+1.5*h.x*h.x-.019*lit+.005*sweep;
-    float sheen=smoothstep(-.12,.88,lit)*exp2(-2000.*bow*bow);
-    color *= 1.-.25*flowLine+.035*threads+.055*sweep;
-    color += (.23*color+vec3(.038,.027,.026))*sheen*(.64+.36*sweep);
+    color*=mix(.72,1.06,crown);
+    float bow=h.y-.103+1.5*h.x*h.x-.019*lit;
+    float sheen=smoothstep(-.12,.88,lit)*exp2(-2400.*bow*bow);
+    vec3 shineTone=sylHairSheen>2.5 ? vec3(.20,.083,.055) : vec3(.122,.118,.154);
+    float strength=sylHairSheen<.5 ? 0. : sylHairSheen<1.5 ? .27 : .75;
+    color+=strength*(.14*color+shineTone)*sheen;
   #elif defined(SYL_PORCELAIN)
     vec3 peach = vec3(1.,.726,.63);
     vec3 rose = vec3(.754,.415,.46);
@@ -105,22 +80,13 @@ export const CEL_FRAGMENT = `
       float cheekShadow = 1.-smoothstep(-blendWidth,blendWidth,delta);
       vec2 blush = (mirrored-vec2(75.,298.))/vec2(48.,25.);
       float cheek = exp(-dot(blush,blush));
-      float lashes = celEllipse(mirrored-vec2(82.,258.),vec2(55.,29.));
       vec2 mouth = p-vec2(0.,363.4);
-      float lip = celEllipse(mouth,vec2(26.,7.));
-      float line = celFill(abs(mouth.y-1.+.003*mouth.x*mouth.x)-1.)*celFill(abs(mouth.x)-21.);
-      float nose = softSpot(p-vec2(0.,317.),vec2(1.6,3.));
       float fringe = celFill(p.y-215.-.18*mirrored.x-10.*sin(.057*p.x));
       float occlusion = max(celFill(sylHead.y+.067),fringe*.24);
       float veil=max(occlusion,cheekShadow*.8);
-      vec3 paint=mix(vec3(1.,.774,.692),rose,veil);
+      vec3 paint=texture2D(map,mapUv).rgb*mix(vec3(1.),vec3(.85,.64,.69),veil);
       float bridge=softSpot(p-vec2(0.,308.),vec2(15.,13.));
-      float flush=cheek*clamp(.44+sylCheekTint,0.,.8)+bridge*.31;
-      paint=mix(paint,vec3(1.,.296,.337),flush);
-      paint=mix(paint,color,.17+.49*lashes);
-      float lipWash=softSpot(mouth,vec2(22.,7.));
-      paint=mix(paint,mix(color,vec3(.78,.157,.221),.39),max(lip*.33,lipWash*.86));
-      paint=mix(paint,vec3(.28,.047,.068),max(line*.78,nose*.53));
+      paint=mix(paint,vec3(1.,.296,.337),cheek*clamp(.06+sylCheekTint,0.,.6));
       float shine=.22*softSpot(mirrored-vec2(79.,296.),vec2(21.,8.))
                  +.63*softSpot(p-vec2(3.*headKey.x,306.),vec2(4.,2.6))
                  +.36*softSpot(p-vec2(0.,282.),vec2(3.,13.))
@@ -149,36 +115,14 @@ export const CEL_FRAGMENT = `
       #endif
       color = mix(color,paint,skin);
     #endif
-  #elif defined(SYL_IRIS)
+  #elif defined(SYL_IRIS) || defined(SYL_INK_DETAIL) || defined(SYL_GLASS_LENS) || defined(SYL_GLASS_FRAME)
     #ifdef USE_MAP
-      // Both irises occupy separate halves of the same UV atlas.
-      vec2 eye = (vec2(fract(mapUv.x*2.),mapUv.y)-.5)/vec2(.29,.31);
-      float r = length(eye);
-      float lower = smoothstep(-.22,.75,eye.y);
-      vec3 iris = mix(vec3(.12,.018,.15),vec3(.95,.09,.33),lower);
-      iris = mix(iris,vec3(1.,.54,.35),celEllipse(eye-vec2(0.,.53),vec2(.66,.26))*.72);
-      iris = mix(iris,ink,smoothstep(.78,.98,r));
-      vec2 star = sqrt(abs(eye/vec2(.35,.49)));
-      float d = star.x+star.y;
-      iris = mix(iris,ink,celFill(d-1.05));
-      iris = mix(iris,vec3(.58,.16,.55),celFill(d-.81));
-      float glint = max(celEllipse(eye+vec2(.39,.33),vec2(.11,.16)),
-                        celEllipse(eye+vec2(.20,.42),vec2(.063,.097)));
-      float accent = celEllipse(eye-vec2(.43,.47),vec2(.069,.045));
-      color = mix(mix(iris,color,.17),vec3(1.,.97,.90),max(glint,accent));
+      color=texture2D(map,mapUv).rgb;
     #endif
-  #elif defined(SYL_INK_DETAIL)
-    color = mix(ink,color,.18);
-  #elif defined(SYL_GLASS_LENS)
-    color = vec3(.26,.22,.48);
-    alpha *= .29;
-  #elif defined(SYL_GLASS_FRAME)
-    color = vec3(.63,.408,.19);
+    #ifdef SYL_GLASS_LENS
+      alpha *= .29;
+    #endif
   #elif defined(SYL_CLOTH)
-    #ifdef USE_MAP
-      vec4 broad = texture2D(map,mapUv,3.5);
-      color = mix(color,broad.rgb*litFactor,smoothstep(.84,1.,broad.a));
-    #endif
     color *= mix(vec3(1.),vec3(.61,.51,.65),shadow);
   #endif
   gl_FragColor = vec4(color,alpha);

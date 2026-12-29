@@ -1,0 +1,315 @@
+[
+  {
+    "source": "Sylvia_original_N00_002_01_Tops_01_CLOTH_01.png",
+    "keys": [
+      "Sylvia.vrm/N00_002_01_Tops_01_CLOTH_01"
+    ]
+  },
+  {
+    "source": "Sylvia_original_N00_003_01_Bottoms_01_CLOTH.png",
+    "keys": [
+      "Sylvia.vrm/N00_003_01_Bottoms_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_original_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "Sylvia_bodysuit_pants.vrm/N00_010_01_Onepiece_00_CLOTH",
+      "Sylvia_bodysuit_skirt.vrm/N00_010_01_Onepiece_00_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_original_N00_011_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "Sylvia_bodysuit_pants.vrm/N00_011_03_Bottoms_01_CLOTH",
+      "Sylvia_casual.vrm/N00_011_03_Bottoms_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_original_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "Sylvia_bodysuit_skirt.vrm/N00_001_03_Bottoms_01_CLOTH_01"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_original_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "Sylvia_bodysuit_skirt.vrm/N00_001_03_Bottoms_01_CLOTH_02",
+      "Sylvia_dress_jacket.vrm/N00_001_03_Bottoms_01_CLOTH_02"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_original_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_casual_short.vrm/N00_003_01_Tops_01_CLOTH",
+      "Sylvia_casual_skirt.vrm/N00_003_01_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_original_N00_001_02_Bottoms_01_CLOTH.png",
+    "keys": [
+      "Sylvia_casual_short.vrm/N00_001_02_Bottoms_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_original_N00_010_01_Onepiece_00_CLOTH_02.png",
+    "keys": [
+      "Sylvia_casual_short.vrm/N00_010_01_Onepiece_00_CLOTH_02",
+      "Sylvia_casual_skirt.vrm/N00_010_01_Onepiece_00_CLOTH_02",
+      "Sylvia_comfy.vrm/N00_010_01_Onepiece_00_CLOTH_02"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_original_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "Sylvia_casual_skirt.vrm/N00_001_03_Bottoms_01_CLOTH_01"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_original_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "Sylvia_casual_skirt.vrm/N00_001_03_Bottoms_01_CLOTH_02"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_original_N00_002_04_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_casual_skirt.vrm/N00_002_04_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_original_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_casual.vrm/N00_003_01_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_original_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "Sylvia_casual.vrm/N00_010_01_Onepiece_00_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_comfy_original_N00_001_02_Bottoms_01_CLOTH.png",
+    "keys": [
+      "Sylvia_comfy.vrm/N00_001_02_Bottoms_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_dress_jacket_original_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "Sylvia_dress_jacket.vrm/N00_001_03_Bottoms_01_CLOTH_01"
+    ]
+  },
+  {
+    "source": "Sylvia_dress_jacket_original_N00_010_01_Onepiece_00_CLOTH_03.png",
+    "keys": [
+      "Sylvia_dress_jacket.vrm/N00_010_01_Onepiece_00_CLOTH_03"
+    ]
+  },
+  {
+    "source": "Sylvia_dress_jacket_original_N00_002_01_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_dress_jacket.vrm/N00_002_01_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_dress_jacket_original_N00_005_01_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_dress_jacket.vrm/N00_005_01_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_hoodie_original_N00_001_02_Bottoms_01_CLOTH.png",
+    "keys": [
+      "Sylvia_hoodie.vrm/N00_001_02_Bottoms_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_hoodie_original_N00_005_01_Tops_01_CLOTH.png",
+    "keys": [
+      "Sylvia_hoodie.vrm/N00_005_01_Tops_01_CLOTH"
+    ]
+  },
+  {
+    "source": "Sylvia_seoul_N00_001_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia/seoul_N00_001_03_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_gothic_N00_001_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_atelier_N00_004_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia/atelier_N00_004_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_seoul_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_gothic_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_seoul_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_pants/seoul_N00_010_01_Onepiece_00_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_gothic_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_pants/gothic_N00_010_01_Onepiece_00_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_seoul_N00_011_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_pants/seoul_N00_011_03_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_atelier_N00_011_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_pants/atelier_N00_011_03_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_pants_gothic_N00_011_03_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_seoul_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/seoul_N00_010_01_Onepiece_00_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_gothic_N00_010_01_Onepiece_00_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_010_01_Onepiece_00_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_seoul_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/seoul_N00_001_03_Bottoms_01_CLOTH_01.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_gothic_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_01.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_seoul_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/seoul_N00_001_03_Bottoms_01_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_bodysuit_skirt_gothic_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_seoul_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/seoul_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_gothic_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/gothic_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_seoul_N00_001_02_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/seoul_N00_001_02_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_gothic_N00_001_02_Bottoms_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/gothic_N00_001_02_Bottoms_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_seoul_N00_010_01_Onepiece_00_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/seoul_N00_010_01_Onepiece_00_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_short_gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_short/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
+      "wardrobe/Sylvia_casual_skirt/gothic_N00_010_01_Onepiece_00_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_seoul_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/seoul_N00_001_03_Bottoms_01_CLOTH_01.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_gothic_N00_001_03_Bottoms_01_CLOTH_01.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_01.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_seoul_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/seoul_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_gothic_N00_003_01_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/gothic_N00_003_01_Tops_01_CLOTH.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_seoul_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/seoul_N00_001_03_Bottoms_01_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_atelier_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/atelier_N00_001_03_Bottoms_01_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_gothic_N00_001_03_Bottoms_01_CLOTH_02.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_02.png"
+    ]
+  },
+  {
+    "source": "Sylvia_casual_skirt_seoul_N00_002_04_Tops_01_CLOTH.png",
+    "keys": [
+      "wardrobe/Sylvia_casual_skirt/seoul_N00_002_04_Tops_01_CLOTH.png"
+    ]
+  }
+]

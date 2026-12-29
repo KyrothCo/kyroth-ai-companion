@@ -1,11 +1,23 @@
 import {trackHem} from "./hem.ts";
 import * as T from 'three';
 import {refine,lineGarment,fitGarment} from './meshFinish.ts';
+import clothCatalog from '../../textures/studio-cloth/index.json';
 import catalog from '../../textures/albedo4k/index.json';
 
+export function clothPreview(key:string){
+  const file=(clothCatalog as Record<string,string>)[key];
+  return file && key.startsWith("wardrobe/") ? "studio-cloth/thumbs/"+file : key;
+}
 export function hdPath(key:string){
+  const cloth=(clothCatalog as Record<string,string>)[key];
+  if(cloth)return "studio-cloth/"+cloth;
   const file=(catalog as Record<string,string>)[key];
   return file ? 'albedo4k/'+file : key;
+}
+function portraitFile(name:string){
+  if(name.includes('_Hair_00_HAIR'))return 'hair-Original';
+  if(name.includes('_HairBack_00_HAIR'))return 'cap-Original';
+  return name.match(/_(FaceMouth|EyeIris|EyeHighlight|Face|EyeWhite|FaceBrow|FaceEyelash|FaceEyeline|GlassesLowFrame|GlassesLowLens)_/)?.[1];
 }
 export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>string){
   const images=new Map<string,Promise<HTMLImageElement>>();
@@ -18,22 +30,32 @@ export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>
     const materials=[mesh.material].flat() as any[];
     const name=materials[0].name.split(' ')[0];
     const key=file+'/'+name;
-    if(!(key in catalog))return;
+    const portrait=portraitFile(name);
+    if(!portrait&&!(key in catalog))return;
     const cloth=/_CLOTH/.test(name);
-    const original=mesh.geometry;
-    const fringe=name.startsWith("N00_000_Hair_00_HAIR") && layerBangs(original);
-    const next=refine(original,cloth?.55:/Hair/.test(name)?.67:.38,cloth);
-    if(fringe) featheredSources.set(next,original);
-    if(cloth){
-      fitGarment(next,file,name);
-      lineGarment(next,/Shoe/.test(name)?.0015:.003);
-      trackHem(root,mesh);
+    if(key in catalog){
+      const original=mesh.geometry;
+      // The cut templates use the original head frame. Undo the body migration
+      // around the crown before matching the strand indices and shaping locks.
+      const hair=name.startsWith("N00_000_Hair_00_HAIR");
+      const scale=hair && root.userData.sylviaBody===175 ? 1.02 : 1;
+      const template=scale===1 ? original : scaleHair(original.clone(),1/scale);
+      const fringe=hair && layerBangs(template);
+      const fitted=fringe && scale!==1 ? scaleHair(template.clone(),scale) : original;
+      const bakedBody=root.userData.sylviaBody===175 && name.includes("_Body_00_SKIN");
+      const next=bakedBody ? original : refine(fitted,cloth?.55:/Hair/.test(name)?.67:.38,cloth);
+      if(fringe) featheredSources.set(next,{template,scale});
+      if(cloth){
+        fitGarment(next,file,name);
+        lineGarment(next,/Shoe/.test(name)?.0015:.003);
+        trackHem(root,mesh);
+      }
+      mesh.geometry=next;
+      if(name.includes('_Face_00_SKIN'))face=next;
+      if(name.includes('_Body_00_SKIN'))body=next;
+      if(next!==original) original.dispose();
     }
-    mesh.geometry=next;
-    if(name.includes('_Face_00_SKIN'))face=next;
-    if(name.includes('_Body_00_SKIN'))body=next;
-    original.dispose();
-    const path=hdPath(key);
+    const path=portrait?"portrait/"+portrait+".webp":hdPath(key);
     if(!images.has(path))images.set(path,new T.ImageLoader().loadAsync(url(path)));
     for(const mat of materials){
       const map=mat.map as T.Texture;
@@ -46,6 +68,11 @@ export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>
       if(!map||seen.has(map))continue;
       seen.add(map);
       pending.push(images.get(path)!.then(img=>{
+        // Some strand UVs extend from -0.5 to 2. Clamping stretches a single column.
+        if(portrait==='hair-Original'){
+          map.wrapS=T.MirroredRepeatWrapping;
+          map.anisotropy=4;
+        }
         map.image=img;
         map.needsUpdate=true;
         if(mat.shadeMultiplyTexture&&mat.shadeMultiplyTexture!==map){
@@ -206,13 +233,17 @@ function addFringeLocks(g:T.BufferGeometry,crown:number,locks = [
 
 
 // Keep the pre-subdivision strips as a template for alternative cuts.
-const featheredSources = new WeakMap<T.BufferGeometry,T.BufferGeometry>();
+function scaleHair(g:T.BufferGeometry,scale:number){
+  const crown=g.attributes.position.getY(214);
+  return g.translate(0,-crown,.025).scale(scale,scale,scale).translate(0,crown,-.025);
+}
+const featheredSources = new WeakMap<T.BufferGeometry,{template:T.BufferGeometry,scale:number}>();
 export const layeredCuts=["Feathered","Curtain","Pixie","Short Wolf","Slant Bob","Tucked"] as const;
 type Cut=typeof layeredCuts[number];
 export function featheredBob(long:T.BufferGeometry,style:Cut="Feathered") {
   const source=featheredSources.get(long);
   if(!source)return null;
-  const g=source.clone(), crown=g.attributes.position.getY(214);
+  const g=source.template.clone(), crown=g.attributes.position.getY(214);
   const base=g.attributes.position.count;
   // One continuous sweep per side. Keep the tips behind the glasses
   // temples and graduate the nape towards the back of the neck.
@@ -268,6 +299,8 @@ export function featheredBob(long:T.BufferGeometry,style:Cut="Feathered") {
       {width:9,path:[[12,6,38],[-11,33,82],[-51,82,92],[-78,104,78],[-94,111,42]]},
       {width:5,path:[[15,8,39],[39,48,93],[63,95,98],[75,131,85],[72,173,74]]});
   }
+  // Bridge the part above the right temple with a tapered lock.
+  locks.push({width:30,path:[[5,-4,-10],[48,-1,-9],[81,21,-3],[100,58,5],[103,100,10]]});
   addFringeLocks(g,crown,locks,true);
   // Damp the borrowed fringe springs. A jaw-length lock follows the
   // head much more closely than the tips of the short bangs.
@@ -340,7 +373,7 @@ export function featheredBob(long:T.BufferGeometry,style:Cut="Feathered") {
       }
     }
   }
-  return refine(g,.63);
+  return refine(source.scale===1 ? g : scaleHair(g,source.scale),.63);
 }
 
 // A continuous inner layer from temple to temple. Individual lock ribbons
@@ -350,8 +383,8 @@ export function featheredBob(long:T.BufferGeometry,style:Cut="Feathered") {
 function lineBob(g:T.BufferGeometry,crown:number,head:number,style:string){
   const curtain=style==="Curtain", short=style==="Pixie";
   const rows=[
-    [5,36,42,54,0],[22,66,68,80,4],[49,88,87,108,15],
-    [78,99,98,122,27],[102,102,98,127,35],
+    [1,16,20,24,0],[5,40,46,58,0],[22,71,72,84,0],[49,94,90,111,5],
+    [78,102,98,122,23],[102,102,98,127,35],
     [128,104,92,129,42],[155,103,85,128,44],
     [181,100,76,122,46],[206,93,69,112,49],
     [228,84,55,102,53],[249,76,34,88,64],

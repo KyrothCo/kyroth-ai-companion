@@ -17,7 +17,7 @@
       "textureVariants": {
         "N00_008_01_Shoes_01_CLOTH": [
           {
-            "label": "Bordeaux · leather",
+            "label": "Oat · leather",
             "map": "wardrobe/Sylvia/catalog_N00_008_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia/catalog_N00_008_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia/catalog_N00_008_01_Shoes_01_CLOTH.png",
@@ -47,20 +47,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia/noir_N00_008_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/noir_N00_008_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/noir_N00_008_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia/gothic_N00_008_01_Shoes_01_CLOTH.png",
@@ -73,28 +59,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia/soft_N00_008_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/soft_N00_008_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/soft_N00_008_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_002_01_Tops_01_CLOTH_01": [
           {
-            "label": "Bordeaux · velvet",
-            "map": "wardrobe/Sylvia/catalog_N00_002_01_Tops_01_CLOTH_01.png",
+            "label": "Oat · velvet",
+            "map": "wardrobe/Sylvia/coastal_N00_002_01_Tops_01_CLOTH_01.webp",
             "normalMap": "wardrobe/Sylvia/catalog_N00_002_01_Tops_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/catalog_N00_002_01_Tops_01_CLOTH_01.png",
+            "shadeMultiply": "wardrobe/Sylvia/coastal_N00_002_01_Tops_01_CLOTH_01.webp",
             "sylToon": {
               "sylSpecStrength": 0.05,
               "sylSpecSmoothness": 0.25,
@@ -107,19 +79,19 @@
             }
           },
           {
-            "label": "Wine cable knit",
+            "label": "Honey cable knit",
             "collection": "Autumn",
             "default": true,
-            "map": "autumn/wine.webp",
-            "shadeMultiply": "autumn/wine.webp"
+            "map": "wardrobe/shore/0.webp",
+            "shadeMultiply": "wardrobe/shore/0.webp"
           }
         ],
         "N00_003_01_Bottoms_01_CLOTH": [
           {
-            "label": "Bordeaux · satin",
-            "map": "wardrobe/Sylvia/catalog_N00_003_01_Bottoms_01_CLOTH.png",
+            "label": "Oat · satin",
+            "map": "wardrobe/Sylvia/coastal_N00_003_01_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia/catalog_N00_003_01_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/catalog_N00_003_01_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia/coastal_N00_003_01_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -152,28 +124,13 @@
             "label": "Gilded scallop skirt",
             "atelier": true,
             "replaces": "N00_003_01_Bottoms_01_CLOTH",
-            "map": "wardrobe/Sylvia/atelier_N00_001_03_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/shore/2.webp",
             "normalMap": "wardrobe/Sylvia/atelier_N00_001_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/atelier_N00_001_03_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/shore/2.webp",
             "sylToon": {
               "sylSpecStrength": 0.055,
               "sylRimStrength": 0.25,
               "sylSpecBaseColorInfluence": 0.9
-            }
-          },
-          {
-            "label": "Noir · Pleated skirt",
-            "collection": "Noir",
-            "replaces": "N00_003_01_Bottoms_01_CLOTH",
-            "map": "wardrobe/Sylvia/noir_N00_001_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/noir_N00_001_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/noir_N00_001_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
             }
           },
           {
@@ -183,21 +140,6 @@
             "map": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Pleated skirt",
-            "collection": "Soft",
-            "replaces": "N00_003_01_Bottoms_01_CLOTH",
-            "map": "wardrobe/Sylvia/soft_N00_001_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/soft_N00_001_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/soft_N00_001_03_Bottoms_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -239,42 +181,12 @@
             }
           },
           {
-            "label": "Noir · Bandeau",
-            "collection": "Noir",
-            "replaces": "N00_002_01_Tops_01_CLOTH_01",
-            "map": "wardrobe/Sylvia/noir_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/noir_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/noir_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Pointed bodice",
             "collection": "Gothic",
             "replaces": "N00_002_01_Tops_01_CLOTH_01",
             "map": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Bardot knit",
-            "collection": "Soft",
-            "replaces": "N00_002_01_Tops_01_CLOTH_01",
-            "map": "wardrobe/Sylvia/soft_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia/soft_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia/soft_N00_003_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -291,9 +203,9 @@
         "N00_010_01_Onepiece_00_CLOTH": [
           {
             "label": "Gunmetal · satin",
-            "map": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_010_01_Onepiece_00_CLOTH.png",
+            "map": "wardrobe/Sylvia_bodysuit_pants/painted_N00_010_01_Onepiece_00_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_010_01_Onepiece_00_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/painted_N00_010_01_Onepiece_00_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -320,20 +232,6 @@
             }
           },
           {
-            "label": "Noir · Bodysuit",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_pants/noir_N00_010_01_Onepiece_00_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/noir_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/noir_N00_010_01_Onepiece_00_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Bodysuit",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_010_01_Onepiece_00_CLOTH.png",
@@ -348,21 +246,7 @@
             }
           },
           {
-            "label": "Soft · Bodysuit",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_pants/soft_N00_010_01_Onepiece_00_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/soft_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/soft_N00_010_01_Onepiece_00_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Noir merino",
+            "label": "Black merino",
             "collection": "Autumn",
             "default": true,
             "map": "autumn/merino.webp",
@@ -401,20 +285,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_pants/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/noir_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_006_01_Shoes_01_CLOTH.png",
@@ -427,28 +297,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_pants/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/soft_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
           {
             "label": "Gunmetal · leather",
-            "map": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_011_03_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/Sylvia_bodysuit_pants/painted_N00_011_03_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_011_03_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/painted_N00_011_03_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.14,
               "sylSpecSmoothness": 0.48,
@@ -487,39 +343,11 @@
             }
           },
           {
-            "label": "Noir · Wide leg",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_pants/noir_N00_011_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/noir_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/noir_N00_011_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Wide leg",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Tailored shorts",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_pants/soft_N00_011_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_pants/soft_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/soft_N00_011_03_Bottoms_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -542,10 +370,10 @@
       "textureVariants": {
         "N00_010_01_Onepiece_00_CLOTH": [
           {
-            "label": "Rosewood · satin",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_010_01_Onepiece_00_CLOTH.png",
+            "label": "Seafoam · satin",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_010_01_Onepiece_00_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_010_01_Onepiece_00_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_010_01_Onepiece_00_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -572,20 +400,6 @@
             }
           },
           {
-            "label": "Noir · Bodysuit",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_010_01_Onepiece_00_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_010_01_Onepiece_00_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Bodysuit",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_010_01_Onepiece_00_CLOTH.png",
@@ -600,21 +414,7 @@
             }
           },
           {
-            "label": "Soft · Bodysuit",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_010_01_Onepiece_00_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_010_01_Onepiece_00_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_010_01_Onepiece_00_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Noir merino",
+            "label": "Black merino",
             "collection": "Autumn",
             "default": true,
             "map": "autumn/merino.webp",
@@ -623,7 +423,7 @@
         ],
         "N00_006_01_Shoes_01_CLOTH": [
           {
-            "label": "Rosewood · leather",
+            "label": "Seafoam · leather",
             "map": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_006_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_006_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_006_01_Shoes_01_CLOTH.png",
@@ -653,20 +453,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_006_01_Shoes_01_CLOTH.png",
@@ -679,28 +465,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
           {
-            "label": "Rosewood · velvet",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "label": "Seafoam · velvet",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "sylToon": {
               "sylSpecStrength": 0.05,
               "sylSpecSmoothness": 0.25,
@@ -727,20 +499,6 @@
             }
           },
           {
-            "label": "Noir · Pleated skirt",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Pleated skirt",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_bodysuit_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_01.png",
@@ -753,28 +511,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Pleated skirt",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
           {
-            "label": "Rosewood · lace",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "label": "Seafoam · lace",
+            "map": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.35,
@@ -799,29 +543,15 @@
             }
           },
           {
-            "label": "Rose petal underskirt",
+            "label": "Champagne underskirt",
             "atelier": true,
-            "map": "wardrobe/Sylvia_bodysuit_skirt/atelier_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "map": "wardrobe/shore/32.webp",
             "normalMap": "wardrobe/Sylvia_bodysuit_skirt/atelier_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/atelier_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/shore/32.webp",
             "sylToon": {
               "sylSpecStrength": 0.055,
               "sylRimStrength": 0.25,
               "sylSpecBaseColorInfluence": 0.9
-            }
-          },
-          {
-            "label": "Noir · Lace slip",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
             }
           },
           {
@@ -837,20 +567,6 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Lace slip",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ]
       }
@@ -859,10 +575,10 @@
       "textureVariants": {
         "N00_003_01_Tops_01_CLOTH": [
           {
-            "label": "Crimson · rib",
-            "map": "wardrobe/Sylvia_casual_short/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "label": "Marina · rib",
+            "map": "wardrobe/Sylvia_casual_short/coastal_N00_003_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual_short/catalog_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_short/coastal_N00_003_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.22,
@@ -887,39 +603,11 @@
             }
           },
           {
-            "label": "Noir · Slant crop",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_short/noir_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/noir_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/noir_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Lace shrug",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_short/gothic_N00_003_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual_short/gothic_N00_003_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_short/gothic_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Cropped cardigan",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_short/soft_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/soft_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/soft_N00_003_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -938,10 +626,10 @@
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
           {
-            "label": "Crimson · denim",
-            "map": "wardrobe/Sylvia_casual_short/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "label": "Marina · denim",
+            "map": "wardrobe/Sylvia_casual_short/coastal_N00_001_02_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual_short/catalog_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_short/coastal_N00_001_02_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.24,
@@ -968,27 +656,13 @@
           {
             "label": "Varsity shorts",
             "atelier": true,
-            "map": "wardrobe/Sylvia_casual_short/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/shore/42.webp",
             "normalMap": "wardrobe/Sylvia_casual_short/atelier_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/shore/42.webp",
             "sylToon": {
               "sylSpecStrength": 0.055,
               "sylRimStrength": 0.25,
               "sylSpecBaseColorInfluence": 0.9
-            }
-          },
-          {
-            "label": "Noir · Shorts",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_short/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/noir_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
             }
           },
           {
@@ -1004,25 +678,11 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Shorts",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_short/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/soft_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_006_01_Shoes_01_CLOTH": [
           {
-            "label": "Crimson · leather",
+            "label": "Marina · leather",
             "map": "wardrobe/Sylvia_casual_short/catalog_N00_006_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual_short/catalog_N00_006_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_short/catalog_N00_006_01_Shoes_01_CLOTH.png",
@@ -1052,20 +712,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_short/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/noir_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_short/gothic_N00_006_01_Shoes_01_CLOTH.png",
@@ -1078,28 +724,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_short/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/soft_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_010_01_Onepiece_00_CLOTH_02": [
           {
-            "label": "Crimson · rib",
-            "map": "wardrobe/Sylvia_casual_short/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "label": "Marina · rib",
+            "map": "wardrobe/Sylvia_casual_short/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_casual_short/catalog_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_short/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.22,
@@ -1124,39 +756,11 @@
             }
           },
           {
-            "label": "Noir · Camisole",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_short/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/noir_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Camisole",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_short/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
             "normalMap": "wardrobe/Sylvia_casual_short/gothic_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_short/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Camisole",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_short/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_short/soft_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_short/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -1179,7 +783,7 @@
       "textureVariants": {
         "N00_004_01_Shoes_01_CLOTH": [
           {
-            "label": "Damson · leather",
+            "label": "Fern · leather",
             "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_004_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_004_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_004_01_Shoes_01_CLOTH.png",
@@ -1209,20 +813,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_004_01_Shoes_01_CLOTH.png",
@@ -1235,28 +825,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
           {
-            "label": "Damson · satin",
-            "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "label": "Fern · satin",
+            "map": "wardrobe/Sylvia_casual_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -1283,20 +859,6 @@
             }
           },
           {
-            "label": "Noir · Pleated skirt",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Pleated skirt",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_01.png",
@@ -1309,28 +871,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Pleated skirt",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_003_01_Tops_01_CLOTH": [
           {
-            "label": "Damson · velvet",
-            "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "label": "Fern · velvet",
+            "map": "wardrobe/Sylvia_casual_skirt/coastal_N00_003_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/coastal_N00_003_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.05,
               "sylSpecSmoothness": 0.25,
@@ -1357,39 +905,11 @@
             }
           },
           {
-            "label": "Noir · Bralette",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Corset blouse",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_003_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual_skirt/gothic_N00_003_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_skirt/gothic_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Bias wrap",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_003_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -1408,10 +928,10 @@
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
           {
-            "label": "Damson · lace",
-            "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "label": "Fern · lace",
+            "map": "wardrobe/Sylvia_casual_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/coastal_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.35,
@@ -1448,20 +968,6 @@
             }
           },
           {
-            "label": "Noir · Lace slip",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Lace slip",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_001_03_Bottoms_01_CLOTH_02.png",
@@ -1474,28 +980,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Lace slip",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_002_04_Tops_01_CLOTH": [
           {
-            "label": "Damson · leather",
-            "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_002_04_Tops_01_CLOTH.png",
+            "label": "Fern · leather",
+            "map": "wardrobe/Sylvia_casual_skirt/coastal_N00_002_04_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_002_04_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_002_04_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/coastal_N00_002_04_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.14,
               "sylSpecSmoothness": 0.48,
@@ -1522,20 +1014,6 @@
             }
           },
           {
-            "label": "Noir · Corset",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_002_04_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_002_04_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_002_04_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Corset",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_002_04_Tops_01_CLOTH.png",
@@ -1548,28 +1026,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Corset",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_002_04_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_002_04_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_002_04_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_010_01_Onepiece_00_CLOTH_02": [
           {
-            "label": "Damson · velvet",
-            "map": "wardrobe/Sylvia_casual_skirt/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "label": "Fern · velvet",
+            "map": "wardrobe/Sylvia_casual_skirt/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_casual_skirt/catalog_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.05,
               "sylSpecSmoothness": 0.25,
@@ -1596,39 +1060,11 @@
             }
           },
           {
-            "label": "Noir · Camisole",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual_skirt/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/noir_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Camisole",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual_skirt/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
             "normalMap": "wardrobe/Sylvia_casual_skirt/gothic_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual_skirt/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Camisole",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual_skirt/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_casual_skirt/soft_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual_skirt/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -1681,20 +1117,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/noir_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual/gothic_N00_004_01_Shoes_01_CLOTH.png",
@@ -1707,28 +1129,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/soft_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_011_03_Bottoms_01_CLOTH": [
           {
             "label": "Espresso · denim",
-            "map": "wardrobe/Sylvia_casual/catalog_N00_011_03_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/Sylvia_casual/painted_N00_011_03_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual/catalog_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/catalog_N00_011_03_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual/painted_N00_011_03_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.24,
@@ -1753,39 +1161,11 @@
             }
           },
           {
-            "label": "Noir · City shorts",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual/noir_N00_011_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/noir_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/noir_N00_011_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Wide leg",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual/gothic_N00_011_03_Bottoms_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual/gothic_N00_011_03_Bottoms_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual/gothic_N00_011_03_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Wide leg",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual/soft_N00_011_03_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/soft_N00_011_03_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/soft_N00_011_03_Bottoms_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -1805,9 +1185,9 @@
         "N00_003_01_Tops_01_CLOTH": [
           {
             "label": "Espresso · rib",
-            "map": "wardrobe/Sylvia_casual/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "map": "wardrobe/Sylvia_casual/painted_N00_003_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_casual/catalog_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/catalog_N00_003_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_casual/painted_N00_003_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.22,
@@ -1844,39 +1224,11 @@
             }
           },
           {
-            "label": "Noir · One shoulder",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_casual/noir_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/noir_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/noir_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · V-neck shell",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_casual/gothic_N00_003_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_casual/gothic_N00_003_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_casual/gothic_N00_003_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Boatneck",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_casual/soft_N00_003_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_casual/soft_N00_003_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_casual/soft_N00_003_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -1899,7 +1251,7 @@
       "textureVariants": {
         "N00_006_01_Shoes_01_CLOTH": [
           {
-            "label": "Blush · leather",
+            "label": "Champagne · leather",
             "map": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH.png",
@@ -1929,20 +1281,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_comfy/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_comfy/noir_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/noir_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_comfy/gothic_N00_006_01_Shoes_01_CLOTH.png",
@@ -1955,28 +1293,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_comfy/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_comfy/soft_N00_006_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/soft_N00_006_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
           {
-            "label": "Blush · satin",
-            "map": "wardrobe/Sylvia_comfy/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "label": "Champagne · satin",
+            "map": "wardrobe/Sylvia_comfy/coastal_N00_001_02_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_comfy/catalog_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/coastal_N00_001_02_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -2003,29 +1327,15 @@
             }
           },
           {
-            "label": "Petal bloomers",
+            "label": "Teal bloomers",
             "atelier": true,
-            "map": "wardrobe/Sylvia_comfy/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/shore/86.webp",
             "normalMap": "wardrobe/Sylvia_comfy/atelier_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/shore/86.webp",
             "sylToon": {
               "sylSpecStrength": 0.055,
               "sylRimStrength": 0.25,
               "sylSpecBaseColorInfluence": 0.9
-            }
-          },
-          {
-            "label": "Noir · Shorts",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_comfy/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_comfy/noir_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
             }
           },
           {
@@ -2041,28 +1351,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Shorts",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_comfy/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_comfy/soft_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_010_01_Onepiece_00_CLOTH_02": [
           {
-            "label": "Blush · cotton",
-            "map": "wardrobe/Sylvia_comfy/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "label": "Champagne · cotton",
+            "map": "wardrobe/Sylvia_comfy/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_comfy/catalog_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/catalog_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.22,
@@ -2087,39 +1383,11 @@
             }
           },
           {
-            "label": "Noir · Strappy cami",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_comfy/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_comfy/noir_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/noir_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Satin cami",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
             "normalMap": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Ivory cami",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_comfy/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_comfy/soft_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_comfy/soft_N00_010_01_Onepiece_00_CLOTH_02.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -2172,20 +1440,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_004_01_Shoes_01_CLOTH.png",
@@ -2198,28 +1452,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_01": [
           {
             "label": "Emerald · satin",
-            "map": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "map": "wardrobe/Sylvia_dress_jacket/painted_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "normalMap": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_01.png",
+            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/painted_N00_001_03_Bottoms_01_CLOTH_01.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -2246,20 +1486,6 @@
             }
           },
           {
-            "label": "Noir · Pleated skirt",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Pleated skirt",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_001_03_Bottoms_01_CLOTH_01.png",
@@ -2272,28 +1498,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Pleated skirt",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_01_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_01.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_03_Bottoms_01_CLOTH_02": [
           {
             "label": "Emerald · lace",
-            "map": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "map": "wardrobe/Sylvia_dress_jacket/painted_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "normalMap": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/catalog_N00_001_03_Bottoms_01_CLOTH_02.png",
+            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/painted_N00_001_03_Bottoms_01_CLOTH_02.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.35,
@@ -2318,20 +1530,6 @@
             }
           },
           {
-            "label": "Noir · Lace slip",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Lace slip",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_001_03_Bottoms_01_CLOTH_02.png",
@@ -2344,28 +1542,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Lace slip",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_02_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_001_03_Bottoms_01_CLOTH_02.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_010_01_Onepiece_00_CLOTH_03": [
           {
             "label": "Emerald · leather",
-            "map": "wardrobe/Sylvia_dress_jacket/catalog_N00_010_01_Onepiece_00_CLOTH_03.png",
+            "map": "wardrobe/Sylvia_dress_jacket/painted_N00_010_01_Onepiece_00_CLOTH_03.webp",
             "normalMap": "wardrobe/Sylvia_dress_jacket/catalog_N00_010_01_Onepiece_00_CLOTH_03_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/catalog_N00_010_01_Onepiece_00_CLOTH_03.png",
+            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/painted_N00_010_01_Onepiece_00_CLOTH_03.webp",
             "sylToon": {
               "sylSpecStrength": 0.14,
               "sylSpecSmoothness": 0.48,
@@ -2392,20 +1576,6 @@
             }
           },
           {
-            "label": "Noir · Satin ribbon",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_010_01_Onepiece_00_CLOTH_03.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_010_01_Onepiece_00_CLOTH_03_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_010_01_Onepiece_00_CLOTH_03.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Satin ribbon",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_010_01_Onepiece_00_CLOTH_03.png",
@@ -2418,28 +1588,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Satin ribbon",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_010_01_Onepiece_00_CLOTH_03.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_010_01_Onepiece_00_CLOTH_03_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_010_01_Onepiece_00_CLOTH_03.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_002_01_Tops_01_CLOTH": [
           {
             "label": "Emerald · satin",
-            "map": "wardrobe/Sylvia_dress_jacket/catalog_N00_002_01_Tops_01_CLOTH.png",
+            "map": "wardrobe/Sylvia_dress_jacket/painted_N00_002_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_dress_jacket/catalog_N00_002_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/catalog_N00_002_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/painted_N00_002_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.19,
               "sylSpecSmoothness": 0.65,
@@ -2466,20 +1622,6 @@
             }
           },
           {
-            "label": "Noir · Bustier",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_002_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_002_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_002_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · High collar",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_002_01_Tops_01_CLOTH.png",
@@ -2492,28 +1634,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Scoop blouse",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_002_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_002_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_002_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_005_01_Tops_01_CLOTH": [
           {
             "label": "Emerald · velvet",
-            "map": "wardrobe/Sylvia_dress_jacket/catalog_N00_005_01_Tops_01_CLOTH.png",
+            "map": "wardrobe/Sylvia_dress_jacket/painted_N00_005_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_dress_jacket/catalog_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/catalog_N00_005_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/painted_N00_005_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.05,
               "sylSpecSmoothness": 0.25,
@@ -2552,39 +1680,11 @@
             }
           },
           {
-            "label": "Noir · Bolero",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_dress_jacket/noir_N00_005_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/noir_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/noir_N00_005_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Bolero",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_dress_jacket/gothic_N00_005_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_dress_jacket/gothic_N00_005_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_dress_jacket/gothic_N00_005_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Bolero",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_dress_jacket/soft_N00_005_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_dress_jacket/soft_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_dress_jacket/soft_N00_005_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,
@@ -2607,7 +1707,7 @@
       "textureVariants": {
         "N00_004_01_Shoes_01_CLOTH": [
           {
-            "label": "After hours · leather",
+            "label": "Midnight sky · leather",
             "map": "wardrobe/Sylvia_hoodie/catalog_N00_004_01_Shoes_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_hoodie/catalog_N00_004_01_Shoes_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_hoodie/catalog_N00_004_01_Shoes_01_CLOTH.png",
@@ -2637,20 +1737,6 @@
             }
           },
           {
-            "label": "Noir · Leather",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_hoodie/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/noir_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/noir_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Leather",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_hoodie/gothic_N00_004_01_Shoes_01_CLOTH.png",
@@ -2663,28 +1749,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Leather",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_hoodie/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/soft_N00_004_01_Shoes_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/soft_N00_004_01_Shoes_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.13,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_001_02_Bottoms_01_CLOTH": [
           {
-            "label": "After hours · denim",
-            "map": "wardrobe/Sylvia_hoodie/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "label": "Midnight sky · denim",
+            "map": "wardrobe/Sylvia_hoodie/painted_N00_001_02_Bottoms_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_hoodie/catalog_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/catalog_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_hoodie/painted_N00_001_02_Bottoms_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.24,
@@ -2711,27 +1783,13 @@
           {
             "label": "Racing shorts",
             "atelier": true,
-            "map": "wardrobe/Sylvia_hoodie/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "map": "wardrobe/shore/118.webp",
             "normalMap": "wardrobe/Sylvia_hoodie/atelier_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/atelier_N00_001_02_Bottoms_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/shore/118.webp",
             "sylToon": {
               "sylSpecStrength": 0.055,
               "sylRimStrength": 0.25,
               "sylSpecBaseColorInfluence": 0.9
-            }
-          },
-          {
-            "label": "Noir · Shorts",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_hoodie/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/noir_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/noir_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
             }
           },
           {
@@ -2747,28 +1805,14 @@
               "sylRimBaseColorInfluence": 0.94,
               "sylShadeNormalStrength": 0.64
             }
-          },
-          {
-            "label": "Soft · Shorts",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_hoodie/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/soft_N00_001_02_Bottoms_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/soft_N00_001_02_Bottoms_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
           }
         ],
         "N00_005_01_Tops_01_CLOTH": [
           {
-            "label": "After hours · terry",
-            "map": "wardrobe/Sylvia_hoodie/catalog_N00_005_01_Tops_01_CLOTH.png",
+            "label": "Midnight sky · terry",
+            "map": "wardrobe/Sylvia_hoodie/coastal_N00_005_01_Tops_01_CLOTH.webp",
             "normalMap": "wardrobe/Sylvia_hoodie/catalog_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/catalog_N00_005_01_Tops_01_CLOTH.png",
+            "shadeMultiply": "wardrobe/Sylvia_hoodie/coastal_N00_005_01_Tops_01_CLOTH.webp",
             "sylToon": {
               "sylSpecStrength": 0.025,
               "sylSpecSmoothness": 0.22,
@@ -2793,39 +1837,11 @@
             }
           },
           {
-            "label": "Noir · Hooded knit",
-            "collection": "Noir",
-            "map": "wardrobe/Sylvia_hoodie/noir_N00_005_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/noir_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/noir_N00_005_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
             "label": "Gothic · Hooded knit",
             "collection": "Gothic",
             "map": "wardrobe/Sylvia_hoodie/gothic_N00_005_01_Tops_01_CLOTH.png",
             "normalMap": "wardrobe/Sylvia_hoodie/gothic_N00_005_01_Tops_01_CLOTH_nrm.png",
             "shadeMultiply": "wardrobe/Sylvia_hoodie/gothic_N00_005_01_Tops_01_CLOTH.png",
-            "sylToon": {
-              "sylSpecStrength": 0.044,
-              "sylSpecBaseColorInfluence": 0.9,
-              "sylRimStrength": 0.24,
-              "sylRimBaseColorInfluence": 0.94,
-              "sylShadeNormalStrength": 0.64
-            }
-          },
-          {
-            "label": "Soft · Hooded knit",
-            "collection": "Soft",
-            "map": "wardrobe/Sylvia_hoodie/soft_N00_005_01_Tops_01_CLOTH.png",
-            "normalMap": "wardrobe/Sylvia_hoodie/soft_N00_005_01_Tops_01_CLOTH_nrm.png",
-            "shadeMultiply": "wardrobe/Sylvia_hoodie/soft_N00_005_01_Tops_01_CLOTH.png",
             "sylToon": {
               "sylSpecStrength": 0.044,
               "sylSpecBaseColorInfluence": 0.9,

@@ -3,10 +3,10 @@ import {installFlatFace, updateFlatFace} from "./flatFace";
 import {syncHems} from "./hem.ts";
 import {backgroundControls} from "./background";
 import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} from "./looks.ts";
-import {finishModel,hdPath} from "./finishModel.ts";
+import {finishModel,hdPath,clothPreview} from "./finishModel.ts";
 import { loadFabrics, weave } from "./fabricDetail.ts";
 import { styleControls } from "./appearance.ts";
-import { runway, knitNames, raveNames, runwayNames } from "./runway.ts";
+import { clubLooks, runway, knitNames, runwayNames } from "./runway.ts";
 import * as THREE from "three";
 import { syncTailoring } from "./tailoring.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -603,7 +603,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
 });
 const mobileDisplay = window.matchMedia("(pointer: coarse)").matches;
-const pixelRatio = Math.min(window.devicePixelRatio || 1, mobileDisplay ? 1 : 1.5);
+const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1167,7 +1167,10 @@ function applyQuality(level) {
   bloomEl.dispatchEvent(new Event("input"));
 }
 
-qualityEl?.addEventListener("change", () => applyQuality(qualityEl.value));
+qualityEl?.addEventListener("change", () => {
+  applyQuality(qualityEl.value);
+  setLiveRatio(qualityEl.value === "fast" ? 1 : pixelRatio);
+});
 
 let autoExposureTimer = null;
 let lumaCanvas: HTMLCanvasElement | null = null;
@@ -1823,7 +1826,7 @@ function populateOutfitTextureControls(
     if (!casualTop || wearing) return false;
     const choice = activeTextureSelections.get(model+"::"+casualTop.material);
     const mode = choice?.startsWith("variant:") && casualTop.textureVariants[Number(choice.slice(8))]?.collection;
-    return mode === "Soft" || mode === "Gothic";
+    return mode === "Gothic";
   }
   function syncReplacements() {
     const selection = controller.getSelection();
@@ -1854,7 +1857,16 @@ function populateOutfitTextureControls(
     const modes = ["Originals"];
     if (catalog.length && catalog.every(v => v.label.includes(" · "))) modes.push(catalog[0].label.split(" · ")[0]);
     if (setItems.some(i => i.textureVariants.some(v => v.atelier))) modes.push("Atelier");
-    modes.push(...collections);
+    // Keep material tiles available even when a full look repeats another cut.
+    const omit:Record<string,string[]>={
+      "Sylvia.vrm":["Midnight"],
+      "Sylvia_casual_skirt.vrm":["Gothic"],
+      "Sylvia_casual.vrm":["Gothic"],
+      "Sylvia_comfy.vrm":["Midnight"],
+      "Sylvia_hoodie.vrm":["Midnight","Gothic"],
+    };
+    const visibleLook=(label:string)=>!omit[model]?.includes(label);
+    modes.push(...Array.from(collections).filter(visibleLook));
     for (const mode of modes) {
       const indexFor = (item: typeof items[number]) => {
         if (mode === "Originals") return -1;
@@ -1889,13 +1901,13 @@ function populateOutfitTextureControls(
       actions.appendChild(button);
     }
     const design = runwayNames[model.replace(/\.vrm$/i,"")];
-    if (design) for(const mode of ["Knits","Rave","Runway"]) {
+    if (design) for(const mode of ["Knits","Runway","Midnight",...Object.keys(clubLooks)].filter(visibleLook)) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn-secondary";
       const active=fittedMode.get(root)===mode;
       button.textContent = mode;
-      button.title = (mode==="Knits"?knitNames:mode==="Rave"?raveNames:runwayNames)[model.replace(/\.vrm$/i,"")];
+      button.title = clubLooks[mode] ?? (mode==="Midnight"?"Crossed halter and pleated mini":(mode==="Knits"?knitNames:runwayNames)[model.replace(/\.vrm$/i,"")]);
       button.setAttribute("aria-pressed",String(active));
       button.onclick = () => {
         runwayState.get(root)?.();
@@ -1915,7 +1927,7 @@ function populateOutfitTextureControls(
       actions.appendChild(button);
     }
     outfitTexturePiecesEl.appendChild(actions);
-    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop());
+    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop() || Object.hasOwn(clubLooks,fittedMode.get(root) ?? ""));
     if(wearing){
       const title=document.createElement("strong");
       title.textContent=actions.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.title || design;
@@ -2032,7 +2044,7 @@ function populateOutfitTextureControls(
     tileButton(originalPreview, "Original", active == null, () => selectTexture());
     variants.forEach((variant, index) => {
       const selection = `variant:${index}`;
-      tileButton(textureAssetUrl(variant.map), variant.label, active === selection, () => selectTexture(selection));
+      tileButton(textureAssetUrl(clothPreview(variant.map)), variant.label, active === selection, () => selectTexture(selection));
     });
     files.forEach((file, index) => {
       const url = textureFileUrls.get(file) ?? URL.createObjectURL(file);
@@ -2244,26 +2256,6 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
     previousStudio.dispose();
   }
   studio = nextStudio;
-  // Extend the clavicles on both rigs. The skin weights blend the shift
-  // into the chest and sleeves, leaving the neck and arm lengths alone.
-  if (!overrideUrl && selectedModel === "Sylvia_comfy.vrm") {
-    const rig = studio.vrm.humanoid;
-    for (const side of ["left","right"] as const) {
-      const joint = (side + "UpperArm") as "leftUpperArm" | "rightUpperArm";
-      for (const node of new Set([rig.getRawBoneNode(joint),rig.getNormalizedBoneNode(joint)])) {
-        if (node) node.position.x *= 1.17;
-      }
-    }
-    studio.vrm.scene.updateMatrixWorld(true);
-  }
-  // Scale each bust chain once at its root. Garments share the body rig.
-  if (!overrideUrl && Object.hasOwn(runwayNames, selectedModel.replace(/\.vrm$/i, ""))) {
-    for (const side of ["L", "R"]) {
-      const bone = studio.vrm.scene.getObjectByName("J_Sec_" + side + "_Bust1");
-      bone?.scale.multiplyScalar(0.8);
-    }
-    studio.vrm.scene.updateMatrixWorld(true);
-  }
   currentModelFile = overrideUrl ? currentModelFile : selectedModel;
   populateOutfitControls(modelFiles, selectedModel, Boolean(overrideUrl));
   studio.setSpeed(animSpeedEl?.value ?? 1);
@@ -2544,7 +2536,7 @@ let liveRatio = pixelRatio;
 let healthySince = 0;
 
 function setLiveRatio(next) {
-  const ratio = Math.max(1, Math.min(pixelRatio, next));
+  const ratio = Math.min(pixelRatio, Math.max(1, next));
   if (ratio === liveRatio) return;
   liveRatio = ratio;
   renderer.setPixelRatio(ratio);
@@ -2564,11 +2556,11 @@ function tunePerformance(fps) {
   const now = performance.now();
   if (fps < 30) {
     healthySince = 0;
-    setLiveRatio(liveRatio - 1);
+    setLiveRatio(liveRatio - .25);
   } else if (fps >= 55) {
     if (!healthySince) healthySince = now;
     else if (now - healthySince > 4000) {
-      setLiveRatio(liveRatio + 1);
+      setLiveRatio(liveRatio + .25);
       healthySince = now;
     }
   } else {
