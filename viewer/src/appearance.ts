@@ -21,6 +21,20 @@ try {
 } catch {}
 const saved=new WeakMap<T.Object3D,ReturnType<typeof setup>>();
 
+export function getAppearanceSettings(){
+  return {...settings};
+}
+
+export function applyAppearanceSettings(savedSettings:Record<string,unknown>){
+  if(!savedSettings||typeof savedSettings!=="object")return;
+  const target=settings as Record<string,string>;
+  for(const key of Object.keys(settings)){
+    const value=savedSettings[key];
+    if(typeof value==="string")target[key]=value;
+  }
+  try{localStorage.setItem(storageKey,JSON.stringify({...settings,featheredAvailable:true}))}catch{}
+}
+
 function glasses(body:T.SkinnedMesh,style:string){
   const index=body.skeleton.bones.findIndex(b=>b.name==="J_Bip_C_Head");
   const head=body.skeleton.bones[index];
