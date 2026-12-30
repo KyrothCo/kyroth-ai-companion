@@ -18,6 +18,10 @@
     "./settings": {
       "types": "./src/settings.ts",
       "default": "./src/settings.ts"
+    },
+    "./appearance": {
+      "types": "./src/appearance.ts",
+      "default": "./src/appearance.ts"
     }
   },
   "scripts": {
