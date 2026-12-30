@@ -22,6 +22,22 @@
     "./appearance": {
       "types": "./src/appearance.ts",
       "default": "./src/appearance.ts"
+    },
+    "./syltoon": {
+      "types": "./src/syltoon/SylToonMaterial.ts",
+      "default": "./src/syltoon/SylToonMaterial.ts"
+    },
+    "./cel-light": {
+      "types": "./src/syltoon/celLight.ts",
+      "default": "./src/syltoon/celLight.ts"
+    },
+    "./flat-face": {
+      "types": "./src/flatFace.ts",
+      "default": "./src/flatFace.ts"
+    },
+    "./post": {
+      "types": "./src/post/mobile.ts",
+      "default": "./src/post/mobile.ts"
     }
   },
   "scripts": {
