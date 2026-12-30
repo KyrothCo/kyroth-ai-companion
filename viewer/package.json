@@ -38,6 +38,10 @@
     "./post": {
       "types": "./src/post/mobile.ts",
       "default": "./src/post/mobile.ts"
+    },
+    "./finish-model": {
+      "types": "./src/finishModel.ts",
+      "default": "./src/finishModel.ts"
     }
   },
   "scripts": {
