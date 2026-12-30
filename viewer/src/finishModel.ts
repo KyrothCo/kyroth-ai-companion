@@ -19,26 +19,51 @@ function portraitFile(name:string){
   if(name.includes('_HairBack_00_HAIR'))return 'cap-Original';
   return name.match(/_(FaceMouth|EyeIris|EyeHighlight|Face|EyeWhite|FaceBrow|FaceEyelash|FaceEyeline|GlassesLowFrame|GlassesLowLens)_/)?.[1];
 }
-export function prepareHairCuts(root:T.Object3D,file:string){
+export async function prepareHairCuts(root:T.Object3D,file:string,url:(key:string)=>string){
+  const images=new Map<string,Promise<HTMLImageElement>>();
+  const pending:Promise<void>[]=[];
+  const seen=new Set<T.Texture>();
   root.traverse(obj=>{
     const mesh=obj as T.SkinnedMesh;
     if(!mesh.isSkinnedMesh||!mesh.geometry.index)return;
     const materials=[mesh.material].flat() as any[];
     const name=materials[0]?.name?.split(' ')[0]??"";
-    if(!name.startsWith("N00_000_Hair_00_HAIR"))return;
     const source=file==="Sylvia_bust.vrm"?'Sylvia_comfy.vrm':file;
     const key=source+'/'+name;
-    if(!(key in catalog))return;
-    const original=mesh.geometry;
-    const scale=root.userData.sylviaBody===175?1.02:1;
-    const template=scale===1?original:scaleHair(original.clone(),1/scale);
-    const fringe=layerBangs(template);
-    const fitted=fringe&&scale!==1?scaleHair(template.clone(),scale):original;
-    const next=refine(fitted,.67,false);
-    if(fringe)featheredSources.set(next,{template,scale});
-    mesh.geometry=next;
-    if(next!==original)original.dispose();
+    if(name.startsWith("N00_000_Hair_00_HAIR")&&key in catalog){
+      const original=mesh.geometry;
+      const scale=root.userData.sylviaBody===175?1.02:1;
+      const template=scale===1?original:scaleHair(original.clone(),1/scale);
+      const fringe=layerBangs(template);
+      const fitted=fringe&&scale!==1?scaleHair(template.clone(),scale):original;
+      const next=refine(fitted,.67,false);
+      if(fringe)featheredSources.set(next,{template,scale});
+      mesh.geometry=next;
+      if(next!==original)original.dispose();
+    }
+    const portrait=portraitFile(name);
+    if(portrait!=="hair-Original"&&portrait!=="cap-Original")return;
+    const path="portrait/"+portrait+".webp";
+    if(!images.has(path))images.set(path,new T.ImageLoader().loadAsync(url(path)));
+    for(const mat of materials){
+      const map=mat.map as T.Texture|undefined;
+      if(!map||seen.has(map))continue;
+      seen.add(map);
+      pending.push(images.get(path)!.then(img=>{
+        if(portrait==="hair-Original"){
+          map.wrapS=T.MirroredRepeatWrapping;
+          map.anisotropy=4;
+        }
+        map.image=img;
+        map.needsUpdate=true;
+        if(mat.shadeMultiplyTexture&&mat.shadeMultiplyTexture!==map){
+          mat.shadeMultiplyTexture.image=img;
+          mat.shadeMultiplyTexture.needsUpdate=true;
+        }
+      }).catch(()=>{}));
+    }
   });
+  await Promise.all(pending);
 }
 
 export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>string){
