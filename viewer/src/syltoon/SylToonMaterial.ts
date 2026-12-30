@@ -491,8 +491,6 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
       shader.vertexShader = `${defines}\n${shader.vertexShader}`;
     }
     if (options.celOnly) {
-      if(defines.includes("SYL_IRIS")){
-      }
       if(defines.includes("SYL_FIBER")) {
         shader.uniforms.sylHairSheen=mtoonMaterial.userData.hairSheen ??= {value:1};
       }

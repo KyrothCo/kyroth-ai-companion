@@ -1,3 +1,4 @@
+import {springManagers} from "./emberRig.ts";
 import { standingIdle } from "./standingIdle.ts";
 import { armClearance } from "./armClearance.ts";
 import { faceBeat, smoothMotion, closeLoop } from "./motion.ts";
@@ -150,7 +151,10 @@ export async function createStudio(options: StudioOptions) {
   const modelName = decodeURIComponent(vrmUrl.split(/[?#]/, 1)[0].split("/").pop() ?? "");
   const sourceWardrobe = await wardrobePromise;
   if (!sourceWardrobe?.discoveryPattern) throw new Error("createStudio: wardrobe discovery configuration is missing");
-  const modelWardrobe = sourceWardrobe.models?.[modelName] ?? {};
+  // The bust retains Comfy's top UVs. Discovery filters out removed garments.
+  const modelWardrobe = sourceWardrobe.models?.[modelName]
+    ?? (modelName === "Sylvia_bust.vrm" ? sourceWardrobe.models?.["Sylvia_comfy.vrm"] : undefined)
+    ?? {};
   const wardrobe = discoverWardrobe(vrm, sourceWardrobe.discoveryPattern, {
     ...modelWardrobe,
     hiddenPattern: sourceWardrobe.hiddenPattern,
@@ -330,6 +334,7 @@ export async function createStudio(options: StudioOptions) {
     }
   }
 
+  if(vrm.springBoneManager)springManagers.set(vrm.scene,vrm.springBoneManager);
   vrm.scene.userData.sylviaBody = gltf.asset.extras?.sylviaBody;
   const arms = armClearance(vrm);
   const stance = vrm.meta.metaVersion === "1" && (vrm.meta.name === "Sylvia 175" || vrm.scene.userData.sylviaBody === 175) ? standingIdle(vrm) : null;

@@ -48,13 +48,20 @@ async function map(src,i,name){
     for(let j=0;j<w*h;j++)out[4*j+3]=alpha[j];
     await save(sharp(out,{raw:{width:w,height:h,channels:4}}),name);
   }else if(i===2){
-    await save(sharp(src).resize(w,h,{fit:'fill'}),name);
+    // The highlight is painted on black. Convert its matte to straight alpha.
+    const data=await sharp(src).ensureAlpha().resize(w,h,{fit:'fill'}).raw().toBuffer();
+    for(let k=0;k<data.length;k+=4){
+      const peak=Math.max(data[k],data[k+1],data[k+2]);
+      data[k+3]=Math.round(data[k+3]*Math.max(0,peak-24)/231);
+      if(peak)for(let j=k;j<k+3;j++)data[j]=Math.round(255*data[j]/peak);
+    }
+    await save(sharp(data,{raw:{width:w,height:h,channels:4}}),name);
   }else{
     const rgb=await sharp(src).removeAlpha().resize(w,h,{fit:'fill'}).raw().toBuffer();
     await save(sharp(rgb,{raw:{width:w,height:h,channels:3}}).joinChannel(alpha,{raw:{width:w,height:h,channels:1}}),name);
   }
 }
-for(const file of fs.readdirSync(art).filter(f=>f.endsWith('.png'))){
+for(const file of fs.readdirSync(art).filter(f=>f.endsWith('.png')&&(!process.argv[2]||f===process.argv[2]+'.png'))){
   const src=art+file,id=file.replace('.png','');
   if(id.startsWith('hair-')){
     const image=await sharp(src).resize(1536,1024,{fit:'fill'}).png().toBuffer();

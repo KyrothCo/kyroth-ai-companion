@@ -1859,6 +1859,85 @@
           }
         ]
       }
+    },
+    "Sylvia_bust.vrm": {
+      "textureVariants": {
+        "N00_010_01_Onepiece_00_CLOTH_02": [
+          {
+            "label": "Champagne · cotton",
+            "map": "wardrobe/Sylvia_comfy/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
+            "normalMap": "wardrobe/Sylvia_comfy/catalog_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/coastal_N00_010_01_Onepiece_00_CLOTH_02.webp",
+            "sylToon": {
+              "sylSpecStrength": 0.025,
+              "sylSpecSmoothness": 0.22,
+              "sylRimStrength": 0.28,
+              "sylShadeNormalStrength": 0.68,
+              "sylRimBaseColorInfluence": 0.92,
+              "sylSpecBaseColorInfluence": 0.85
+            }
+          },
+          {
+            "label": "Seoul · Cami",
+            "collection": "Seoul",
+            "map": "wardrobe/Sylvia_comfy/seoul_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "normalMap": "wardrobe/Sylvia_comfy/seoul_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/seoul_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "sylToon": {
+              "sylSpecStrength": 0.035,
+              "sylSpecBaseColorInfluence": 0.9,
+              "sylRimStrength": 0.24,
+              "sylRimBaseColorInfluence": 0.94,
+              "sylShadeNormalStrength": 0.64
+            }
+          },
+          {
+            "label": "Gothic · Satin cami",
+            "collection": "Gothic",
+            "map": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "normalMap": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/gothic_N00_010_01_Onepiece_00_CLOTH_02.png",
+            "sylToon": {
+              "sylSpecStrength": 0.044,
+              "sylSpecBaseColorInfluence": 0.9,
+              "sylRimStrength": 0.24,
+              "sylRimBaseColorInfluence": 0.94,
+              "sylShadeNormalStrength": 0.64
+            }
+          },
+          {
+            "label": "Midnight rib",
+            "collection": "Autumn",
+            "default": true,
+            "map": "autumn/midnight.webp",
+            "shadeMultiply": "autumn/midnight.webp"
+          },
+          {
+            "label": "Coquette",
+            "collection": "Coquette",
+            "map": "autumn/Coquette.webp",
+            "shadeMultiply": "autumn/Coquette.webp"
+          },
+          {
+            "label": "Bonbon",
+            "collection": "Bonbon",
+            "map": "autumn/Bonbon.webp",
+            "shadeMultiply": "autumn/Bonbon.webp"
+          },
+          {
+            "label": "Bluebell",
+            "collection": "Bluebell",
+            "map": "autumn/Bluebell.webp",
+            "shadeMultiply": "autumn/Bluebell.webp"
+          },
+          {
+            "label": "Lagoon",
+            "collection": "Lagoon",
+            "map": "autumn/Lagoon.webp",
+            "shadeMultiply": "autumn/Lagoon.webp"
+          }
+        ]
+      }
     }
   }
 }

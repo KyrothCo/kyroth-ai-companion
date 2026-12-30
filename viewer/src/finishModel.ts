@@ -29,7 +29,9 @@ export async function finishModel(root:T.Object3D,file:string,url:(key:string)=>
     if(!mesh.isSkinnedMesh||!mesh.geometry.index)return;
     const materials=[mesh.material].flat() as any[];
     const name=materials[0].name.split(' ')[0];
-    const key=file+'/'+name;
+    // The bust keeps Comfy's hair vertex order and skin UVs.
+    const source=file==="Sylvia_bust.vrm"&&!name.includes("_CLOTH")?"Sylvia_comfy.vrm":file;
+    const key=source+'/'+name;
     const portrait=portraitFile(name);
     if(!portrait&&!(key in catalog))return;
     const cloth=/_CLOTH/.test(name);

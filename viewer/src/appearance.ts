@@ -1,3 +1,5 @@
+import {attachEmber} from "./emberRig.ts";
+import {sweepBob} from "./sweepBob.ts";
 import { featheredBob, layeredCuts } from "./finishModel";
 import {installPortraitMaterial} from "./flatFace";
 import { faceColors, facePainter } from './faceColors.ts';
@@ -141,6 +143,9 @@ function paintSelector(materials:Iterable<any>,base:string,kind:(name:string)=>s
     }
   };
 }
+function placementFor(model:string){
+  return model==="Sylvia_bust"&&settings.placement!=="Back"?"Collarbone":settings.placement;
+}
 function setup(root:T.Object3D,model:string,baseUrl:string){
   let body:T.SkinnedMesh,hair:T.SkinnedMesh;
   const eyes=new Set<any>();
@@ -162,17 +167,20 @@ function setup(root:T.Object3D,model:string,baseUrl:string){
   const paintHair=paintSelector(hairs,baseUrl,n=>n.includes('_HairBack_')?'cap':'hair');
   const paintEyes=paintSelector(eyes,baseUrl,()=>'iris');
   const paintFace=facePainter(root);
+  let detachEmber:(()=>void)|undefined;
+  const stockHair=hair.material;
+  let emberMaterial:T.MeshBasicMaterial|undefined;
   const cuts=new Map<string,T.BufferGeometry>();
   const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
   let activeMask:T.Texture,active:T.Texture,removeFrames:()=>void,prevBase="",prevFrames="";
   function update(base:string,source:string,bra=settings.bra){
-    const signature=[base,bra,settings.brief,settings.tattoo,settings.placement,settings.stock].join("/");
+    const signature=[base,bra,settings.brief,settings.tattoo,placementFor(model),settings.stock].join("/");
     if(prevBase!==signature){
       prevBase=signature;
       const swap=(clean?:HTMLImageElement[])=>{
         if(prevBase!==signature)return;
         const prev=active;
-        const baked=clean||shades[base]?dye(original,shades[base],model,clean,{...settings,bra}):null;
+        const baked=clean||shades[base]?dye(original,shades[base],model,clean,{...settings,bra,placement:placementFor(model)}):null;
         active=baked?.result;
         setLayerMask(mat,baked?.mask??null);
         activeMask?.dispose();activeMask=baked?.mask;
@@ -185,7 +193,16 @@ function setup(root:T.Object3D,model:string,baseUrl:string){
       if(bra==="Original"&&Object.keys(layerOptions).every(k=>settings[k]==="Original"))swap();
       else Promise.all([source,layersUrl,source.replace("Sylvia_comfy/images","Sylvia/images")].map(skinSource).concat(tattooArt(settings.tattoo))).then(swap).catch(e=>{prevBase="";console.error(e)});
     }
-    const cut=layeredCuts.find(style=>style===settings.cut);
+    const ember=settings.cut==="Ember Bob";
+    if(ember){
+      emberMaterial??=new T.MeshBasicMaterial({name:"Ember Bob",vertexColors:true,side:T.DoubleSide});
+      hair.material=emberMaterial;
+      detachEmber??=attachEmber(hair,root,long.attributes.skinIndex.getX(354));
+    }else{
+      detachEmber?.();detachEmber=undefined;
+      hair.material=stockHair;
+    }
+    const cut=settings.cut==="Sweep Bob"?"Sweep Bob":layeredCuts.find(style=>style===settings.cut);
     if(cut){
       if(!cuts.has(cut)){
         // Bound the GPU cache when browsing the full hairstyle gallery.
@@ -195,11 +212,12 @@ function setup(root:T.Object3D,model:string,baseUrl:string){
           if(previous!==long)previous?.dispose();
           cuts.delete(oldest);
         }
-        cuts.set(cut,featheredBob(long,cut)??long);
+        const joint=long.attributes.skinIndex.getX(354);
+        cuts.set(cut,cut==="Sweep Bob"?sweepBob(joint):featheredBob(long,cut)??long);
       }
       hair.geometry=cuts.get(cut)!;
-    }else hair.geometry=settings.cut==="Bob"&&short?short:long;
-    void paintHair(settings.hair);
+    }else if(!ember)hair.geometry=settings.cut==="Bob"&&short?short:long;
+    void paintHair(ember?"Onyx":settings.hair);
     void paintEyes(settings.iris);
     for(const m of hairs) (m.userData.hairSheen ??= {value:1}).value=highlights.indexOf(settings.highlight);
     paintFace(settings);
@@ -215,7 +233,8 @@ function setup(root:T.Object3D,model:string,baseUrl:string){
 
 export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:string,textureBase:string,ivoryTop=false){
   const model=file.replace(/\.vrm$/i,"");
-  if(!runway[model])return;
+  const bust=model==="Sylvia_bust";
+  if(!bust&&!runway[model])return;
   if(!saved.has(root))saved.set(root,setup(root,model,textureBase.replace(/\/?$/, "/")+"portrait/"));
   const state=saved.get(root)!;
   const match=mode==="Runway"?runway[model]:mode==="Originals"?"Original":mode==="Seoul"?"Mocha":mode==="Atelier"?"Mocha":"Ink";
@@ -225,7 +244,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   const box=document.createElement("div");box.className="style-options";
   const tiles: Array<() => void> = [];
   function field(key:keyof typeof settings,title:string,options:string[]){
-    if(!options.includes(settings[key]))settings[key]=options[0];
+    if(!options.includes(settings[key])&&!(bust&&key==="placement"))settings[key]=options[0];
     const group=document.createElement("section");
     group.setAttribute("aria-label",title);
     const heading=document.createElement("strong");
@@ -245,7 +264,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
       preview.setAttribute("aria-hidden","true");
       tile.append(preview,label);
       tiles.push(()=>{
-        const active=(key==="bra"?effectiveBra():settings[key])===text;
+        const active=(key==="bra"?effectiveBra():key==="placement"?placementFor(model):settings[key])===text;
         tile.classList.toggle("is-selected",active);
         tile.setAttribute("aria-pressed",String(active));
         const shade=text==="Match outfit"?match:text;
@@ -287,6 +306,9 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
       };
       gallery.append(tile);
     }
+    if(key==="hair"||key==="highlight")tiles.push(()=>{
+      group.hidden=settings.cut==="Ember Bob";
+    });
     group.append(heading,gallery);
     box.append(group);
   }
@@ -302,10 +324,10 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   box.append(reset);
   field("base","Underwear",["Match outfit","Original",...Object.keys(shades)]);
   if(model!=="Sylvia_hoodie")field("bra","Bra",["Original","Braless",...layerOptions.bra]);
-  field("brief","Bottoms",["Original",...layerOptions.brief]);
+  if(!bust)field("brief","Bottoms",["Original",...layerOptions.brief]);
   field("tattoo","Tattoo",["Original",...layerOptions.tattoo]);
-  field("placement","Tattoo placement",placements);
-  field("stock","Stockings",["Original",...layerOptions.stock]);
+  field("placement","Tattoo placement",bust?["Collarbone","Back"]:placements);
+  if(!bust)field("stock","Stockings",["Original",...layerOptions.stock]);
   field("makeup","Makeup",["Original",...Object.keys(faceColors.makeup)]);
   field("iris","Eye color",["Original",...Object.keys(faceColors.iris)]);
   field("brow","Eyebrows",["Original",...Object.keys(faceColors.brow)]);
@@ -313,7 +335,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   field("lips","Lip color",["Original",...Object.keys(faceColors.lips)]);
   field("hair","Hair color",["Original",...Object.keys(colors)]);
   field("highlight","Hair highlights",highlights);
-  field("cut","Hair style",["Original",...(state.short?["Bob"]:[]),...layeredCuts]);
+  field("cut","Hair style",["Original",...(state.short?["Bob"]:[]),...layeredCuts,"Sweep Bob","Ember Bob"]);
   field("frames","Glasses",["Original","None","Gold round","Cat eye"]);
   host.append(box);tiles.forEach(update=>update());refresh();
 }
@@ -322,6 +344,8 @@ function styleIcon(style:string){
   const art:Record<string,string>={
     Long:'<path fill="var(--tint)" d="M20 52Q26 44 25 22C24 -2 56 -2 55 22Q54 44 60 52L48 48L46 35L44 51H35L32 35L31 48Z"/><path fill="#22242c" d="M29 22Q39 20 43 12L51 23Q40 48 29 22"/>',
     "Short Wolf":'<path fill="var(--tint)" d="M40 7Q27 0 21 17L14 28L20 26L15 35L24 31L22 44L32 39L28 24L40 14L52 24L48 39L58 44L56 31L65 35L60 26L66 28L59 16Q52 0 40 7Z"/>',
+    "Ember Bob":'<path fill="#db394d" d="M19 34H58L61 43L18 45Z"/><path fill="#38323c" d="M20 37Q6 5 40 5Q71 6 56 47L50 23L31 22L27 17Z"/>',
+    "Sweep Bob":'<path fill="var(--tint)" d="M19 40Q9 5 42 5Q67 4 61 45L52 39L48 22L43 14Q32 30 24 29L28 40Z"/>',
     "Slant Bob":'<path fill="var(--tint)" d="M19 36Q14 4 37 5Q63 3 60 46L48 42L46 25L36 13Q32 22 29 24L30 36Z"/>',
     Tucked:'<path fill="var(--tint)" d="M29 35Q19 31 20 20Q21 5 39 5Q63 4 60 32L55 40L47 36L52 23L42 13Q35 20 25 22L32 32Z"/>',
     Curtain:'<path fill="#b67481" d="M40 8C26 0 17 15 21 29L15 47L32 44L28 28Q39 20 40 11Q42 21 52 28L48 44L65 47L59 29C63 15 54 0 40 8Z"/>',
