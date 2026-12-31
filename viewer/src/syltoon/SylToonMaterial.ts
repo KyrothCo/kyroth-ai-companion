@@ -11,6 +11,8 @@ type MaterialLike = Material & Record<string, any>;
 
 export type SylToonOptions = {
   celOnly?: boolean;
+  skinEffects?: { sweat: Uniform; blush: Uniform };
+  bustShading?: boolean;
   values?: Record<string, any>;
   faceSdfMap?: Texture | null;
   specMap?: Texture | string | null;
@@ -438,6 +440,7 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
   const { uniforms, face, glitter, specMap } = buildUniforms(mtoonMaterial, options);
   const defines = [
     "#define SYL_MATCAP 1",
+    options.bustShading && /_Body_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_BUST 1" : "",
     mtoonMaterial.userData.skinGloss ? "#define SYL_GLOSS_MASK 1" : "",
     /_Face(Eyeline|Eyelash|Brow)_/i.test(mtoonMaterial.name) ? "#define SYL_INK_DETAIL 1" : "",
     /_HAIR(?:_|\b)/i.test(mtoonMaterial.name) ? "#define SYL_FIBER 1" : "",
@@ -482,6 +485,8 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
           sylHead = position - vec3(0.0, sylHeadY, 0.0);`);
       shader.fragmentShader = "varying vec3 sylHead;\n" + shader.fragmentShader;
       if (defines.includes("SYL_PORCELAIN")) {
+        shader.uniforms.sylSweat = options.skinEffects?.sweat ?? { value: 0 };
+        shader.uniforms.sylBlush = options.skinEffects?.blush ?? { value: 0 };
         shader.uniforms.sylCheekTint = mtoonMaterial.userData.cheekTint ?? { value: 0 };
         shader.fragmentShader = "uniform float sylCheekTint;\nvarying float vJawBlend;\n" + shader.fragmentShader;
       }

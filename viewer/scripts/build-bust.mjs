@@ -429,6 +429,91 @@ if(ember){
   }
 }
 
+// Add projection to the upper cups, easing the inner slopes into the neckline.
+function projection(x,y,z,skinSurface){
+  const front=smooth(.055,.098,z);
+  const volume=.0065*Math.exp(-((x/.093)**2+((y-1.346)/.058)**2));
+  const inset=skinSurface ? (.008+.013*smooth(1.294,1.353,y))*Math.exp(-((x/.021)**2+((y-1.338)/.054)**2)):0;
+  // Increase cup projection symmetrically without widening the ribcage.
+  const radius=Math.hypot((Math.abs(x)-.078)*1.08,y-1.315);
+  const cup=Math.exp(-(((Math.abs(x)-.060)/.070)**2+((y-1.329)/.060)**2));
+  const contour=skinSurface
+    ? .0017*Math.exp(-((radius/.016)**2))+.0022/(1+(radius/.0058)**3)
+    : .005*Math.exp(-((radius/.034)**2));
+  // Soften the short flat ledge below the neckline at the midline.
+  const valley=.007*Math.exp(-((x/.012)**2+((y-1.311)/.035)**2));
+  const inner=.004*Math.exp(-(((Math.abs(x)-.030)/.022)**2+((y-1.31)/.04)**2));
+  return front*(volume+inset+.014*cup+contour+inner-valley);
+}
+
+// Distribute fullness below the apex. The fold rolls back into the torso
+// as depth decreases, leaving the ribcage and shoulder anchors fixed.
+function lowerCup(x,y,z){
+  const lateral=Math.exp(-(((x*x-.059**2)/.010)**2));
+  const weight=lateral*smooth(.078,.133,z)*smooth(1.235,1.279,y);
+  const down=-.009*weight*Math.exp(-(((y-1.291)/.046)**2));
+  const out=.013*weight*Math.exp(-(((y-1.305)/.052)**2));
+  // Round the lower arc, fading to zero above the apex and at the ribs.
+  const roll=weight*Math.exp(-(((y-1.292)/.027)**2));
+  // Carry the outer arc around the flank rather than concentrating
+  // all the added projection near the front of the cup.
+  const flank=smooth(.034,.102,Math.abs(x))*(1-smooth(.106,.148,Math.abs(x)));
+  const wrap=.011*flank*smooth(.045,.110,z)*Math.exp(-(((y-1.310)/.051)**2));
+  return [down-.006*roll,out+.0045*roll+wrap];
+}
+// Round the outer silhouette in the projected frame. Leave the inner
+// neckline and the arm sockets fixed, tapering back towards the apex.
+function sideArc(x,y,z){
+  const side=smooth(.054,.096,Math.abs(x))*(1-smooth(.134,.161,Math.abs(x)));
+  const arc=Math.exp(-(((z-.160)/.038)**2+((y-1.310)/.054)**2));
+  return Math.sign(x)*.011*side*arc*smooth(.062,.103,z);
+}
+// Garments share the broad increase only. Transform normals by the inverse
+// transpose of the local deformation so UV seams keep their original shading.
+const shaped=new Set();
+for(const {attributes:a} of torso.primitives){
+  if(shaped.has(a.POSITION))continue;
+  shaped.add(a.POSITION);
+  const points=read(a.POSITION),directions=read(a.NORMAL);
+  function delta(x,y,z){
+    const [down,out]=lowerCup(x,y,z);
+    const taper=.0035*smooth(.061,.084,Math.abs(x))*smooth(.118,.149,z)
+      *Math.exp(-(((y-1.320)/.036)**2));
+    return [down,out+projection(x,y,z,a.POSITION===skin)-taper];
+  }
+  let changed=false;
+  points.forEach(([x,y,z],i)=>{
+    const [down,out]=delta(x,y,z);
+    const Y=y+down,Z=z+out,side=sideArc(x,Y,Z);
+    if(Math.abs(out)+Math.abs(down)+Math.abs(side)<1e-7)return;
+    changed=true;
+    const h=.00001;
+    function derivative(dx,dy,dz){
+      const plus=delta(x+dx,y+dy,z+dz),minus=delta(x-dx,y-dy,z-dz);
+      return plus.map((d,k)=>(d-minus[k])/(2*h));
+    }
+    const [yx,zx]=derivative(h,0,0);
+    const [yy,zy]=derivative(0,h,0);
+    const [yz,zz]=derivative(0,0,h);
+    const det=(1+yy)*(1+zz)-yz*zy;
+    if(!(det>0))throw Error('Folded bust deformation at '+points[i]);
+    const [u,v,w]=directions[i];
+    const ny=((1+zz)*v-zy*w)/det,nz=((1+yy)*w-yz*v)/det;
+    // Apply the second inverse transpose in the new coordinate frame.
+    const xx=(sideArc(x+h,Y,Z)-sideArc(x-h,Y,Z))/(2*h);
+    const xy=(sideArc(x,Y+h,Z)-sideArc(x,Y-h,Z))/(2*h);
+    const xz=(sideArc(x,Y,Z+h)-sideArc(x,Y,Z-h))/(2*h);
+    if(!(1+xx>0))throw Error('Folded side arc at '+points[i]);
+    const nx=(u-ny*yx-nz*zx)/(1+xx);
+    const n=[nx,ny-nx*xy,nz-nx*xz],len=Math.hypot(...n);
+    points[i][0]+=side;
+    if(len)directions[i]=n.map(c=>c/len);
+    points[i][1]+=down;
+    points[i][2]+=out;
+  });
+  if(changed){write(a.POSITION,points);write(a.NORMAL,directions)}
+}
+
 // Retain the humanoid skeleton and facial morph bindings. Drop unused binary geometry.
 const access=new Set();
 for(const mesh of doc.meshes)for(const p of mesh.primitives){

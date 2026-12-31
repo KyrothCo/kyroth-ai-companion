@@ -482,6 +482,18 @@ const expressionApplyEl = byId("expression-apply");
 const expressionReleaseEl = byId("expression-release");
 const flatFaceEl = byId("flat-face");
 const skinGlossEl = byId("skin-gloss");
+function skinSwitch(id: string) {
+  const input = byId(id) as HTMLInputElement;
+  const key = "sylvia." + id;
+  try { input.checked = localStorage.getItem(key) === "on"; } catch {}
+  const uniform = { value: Number(input.checked) };
+  input.addEventListener("change", () => {
+    uniform.value = Number(input.checked);
+    try { localStorage.setItem(key, input.checked ? "on" : "off"); } catch {}
+  });
+  return uniform;
+}
+const skinEffects = { sweat: skinSwitch("sweat-skin"), blush: skinSwitch("face-blush") };
 const sidebarEl = byId("sidebar");
 const sidebarToggle = byId("sidebar-toggle");
 const asciiModeEl = byId("ascii-mode");
@@ -2309,7 +2321,7 @@ function applyShader() {
   if (!studio) return;
   removeSylToon(studio.vrm.scene);
   installFlatFace(studio.vrm.scene);
-  applySylToon(studio.vrm.scene, { config: studio.syltoonConfig, celOnly: true });
+  applySylToon(studio.vrm.scene, { config: studio.syltoonConfig, celOnly: true, skinEffects, bustShading: currentModelFile === "Sylvia_bust.vrm" });
 }
 
 function mountSylToonPanel(root) {

@@ -138,6 +138,37 @@ export function preview(key:string,text:string,color:string){
   return cv;
 }
 
+// The Comfy atlas has two hard red brush lines inside the lower cup
+// shadows. Interpolate across each stroke before applying clothes or ink.
+export function softenBustCreases(ctx:CanvasRenderingContext2D,w:number,h:number){
+  const sx=w/2200,sy=h/2200;
+  const left=Math.floor(990*sx),top=Math.floor(548*sy);
+  const patch=ctx.getImageData(left,top,Math.ceil(220*sx),Math.ceil(120*sy));
+  const {data,width,height}=patch;
+  const original=data.slice();
+  for(let row=0;row<height;row++){
+    const y=(row+top+.5)/sy-575;
+    const fade=Math.min(1,Math.max(0,(y+22)/24),Math.max(0,(88-y)/28));
+    if(!fade)continue;
+    const center=13+.31*y+.0045*y*y;
+    const radius=12+.09*Math.max(y,0);
+    for(const side of [-1,1]){
+      const x=(1100+side*center)*sx-left;
+      const a=Math.max(0,Math.round(x-radius*sx)),b=Math.min(width-1,Math.round(x+radius*sx));
+      for(let j=a+1;j<b;j++){
+        if(original[4*(row*width+j)]<180||original[4*(row*width+a)]<180||original[4*(row*width+b)]<180)continue;
+        const t=(j-a)/(b-a),weight=fade*Math.sin(Math.PI*t)**.7;
+        for(let c=0;c<3;c++){
+          const i=4*row*width+c;
+          const smooth=original[i+4*a]*(1-t)+original[i+4*b]*t;
+          data[i+4*j]+=weight*(smooth-original[i+4*j]);
+        }
+      }
+    }
+  }
+  ctx.putImageData(patch,left,top);
+}
+
 export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],settings:Choice,color:string,model:string,before:ImageData){
   const [clean,atlas,nylon]=images;
   const c=canvas.getContext('2d')!,w=canvas.width,h=canvas.height;
@@ -155,6 +186,7 @@ export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],s
   }
   if(customBra){
     copy(131.5,50,287,model==='Sylvia_dress_jacket'?167:147);
+    if(model==='Sylvia_bust')softenBustCreases(c,w,h);
     // The original straps cross onto both shoulder islands above the arm UVs.
     for(const x of [0,418.5])copy(x,0,131.5,30);
   }

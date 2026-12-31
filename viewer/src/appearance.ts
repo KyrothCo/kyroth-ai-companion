@@ -1,3 +1,4 @@
+import {createJewelry,chokers,necklaces,jewelryIcon} from "./jewelry.ts";
 import {attachEmber} from "./emberRig.ts";
 import {sweepBob} from "./sweepBob.ts";
 import { featheredBob, layeredCuts } from "./finishModel";
@@ -5,14 +6,14 @@ import {installPortraitMaterial} from "./flatFace";
 import { faceColors, facePainter } from './faceColors.ts';
 import { setLayerMask } from "./skinGloss.ts";
 import layersUrl from "../../src/assets/images/sylvia-layers.png";
-import { applyLayers, placements, layerOptions, preview as previewCanvas, skinSource, tattooArt } from "./baseLayers.ts";
+import { softenBustCreases, applyLayers, placements, layerOptions, preview as previewCanvas, skinSource, tattooArt } from "./baseLayers.ts";
 import * as T from "three";
 
 const shades = {Ink:"#302b3d", Ivory:"#ede1ce", Plum:"#715574", Sage:"#94a890", Navy:"#414267", Mocha:"#806151"};
 const runway:Record<string,string>={Sylvia:"Ink",Sylvia_bodysuit_pants:"Ink",Sylvia_bodysuit_skirt:"Sage",Sylvia_casual_short:"Navy",Sylvia_casual_skirt:"Ivory",Sylvia_casual:"Ink",Sylvia_comfy:"Sage",Sylvia_dress_jacket:"Ink",Sylvia_hoodie:"Navy"};
 const colors = {Onyx:"#251e22",Black:"#131217",Midnight:"#202134",Espresso:"#583931",Raven:"#292534",Honey:"#d89f62",Rose:"#de93aa",Lilac:"#a790de",Silver:"#adbbd6",Pearl:"#f5e9e6",Sakura:"#f1a3b8",Copper:"#be684d",Merlot:"#87344e",Denim:"#607ba4",Mint:"#8ac4b8"};
 const highlights=["Matte","Silk","Pearl","Rose gold"];
-const settings = {highlight:"Silk",makeup:"Original",iris:"Original",brow:"Original",liner:"Original",lips:"Original",placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Onyx",cut:"Feathered",frames:"Original"};
+const settings = {choker:"Original",necklace:"None",highlight:"Silk",makeup:"Original",iris:"Original",brow:"Original",liner:"Original",lips:"Original",placement:"Waist",bra:"Original",brief:"Original",tattoo:"Original",stock:"Original",base:"Match outfit",hair:"Onyx",cut:"Feathered",frames:"Original"};
 const storageKey="sylvia.appearance.v1";
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey)??"{}");
@@ -95,6 +96,7 @@ function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[],lay
   const w=canvas.width=image.width,h=canvas.height=image.height;
   const ctx=canvas.getContext("2d")!;
   ctx.drawImage(image,0,0);
+  if(model==="Sylvia_bust"&&layers.bra==="Original")softenBustCreases(ctx,w,h);
   const raw=ctx.getImageData(0,0,w,h), data=raw.data;
   const tint=[1,3,5].map(i=>parseInt((hex??"#302b3d").slice(i,i+2),16));
   const hoodie=model==="Sylvia_hoodie";
@@ -187,14 +189,16 @@ function setup(root:T.Object3D,model:string,baseUrl:string){
   const cuts=new Map<string,T.BufferGeometry>();
   const long=hair.geometry,short=model==="Sylvia_hoodie"?null:bob(long);
   let activeMask:T.Texture,active:T.Texture,removeFrames:()=>void,prevBase="",prevFrames="";
+  const jewelry=model==="Sylvia_bust"?createJewelry(body):null;
   function update(base:string,source:string,bra=settings.bra){
+    jewelry?.(settings.choker,settings.necklace);
     const signature=[base,bra,settings.brief,settings.tattoo,placementFor(model),settings.stock].join("/");
     if(prevBase!==signature){
       prevBase=signature;
       const swap=(clean?:HTMLImageElement[])=>{
         if(prevBase!==signature)return;
         const prev=active;
-        const baked=clean||shades[base]?dye(original,shades[base],model,clean,{...settings,bra,placement:placementFor(model)}):null;
+        const baked=clean||shades[base]||model==="Sylvia_bust"?dye(original,shades[base],model,clean,{...settings,bra,placement:placementFor(model)}):null;
         active=baked?.result;
         setLayerMask(mat,baked?.mask??null);
         activeMask?.dispose();activeMask=baked?.mask;
@@ -283,7 +287,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
         tile.setAttribute("aria-pressed",String(active));
         const shade=text==="Match outfit"?match:text;
         tile.title=text==="Match outfit"?text+" · "+match:text;
-        if(key==="placement"){
+        if(key==="choker"||key==="necklace"){preview.innerHTML=jewelryIcon(key,text)}else if(key==="placement"){
           preview.innerHTML=placementIcon(text);
         }else if(key in layerOptions){
           const dye=shades[pigment()]??shades.Ink;
@@ -338,6 +342,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   box.append(reset);
   field("base","Underwear",["Match outfit","Original",...Object.keys(shades)]);
   if(model!=="Sylvia_hoodie")field("bra","Bra",["Original","Braless",...layerOptions.bra]);
+  if(bust){field("choker","Choker",chokers);field("necklace","Necklace",necklaces)}
   if(!bust)field("brief","Bottoms",["Original",...layerOptions.brief]);
   field("tattoo","Tattoo",["Original",...layerOptions.tattoo]);
   field("placement","Tattoo placement",bust?["Collarbone","Back"]:placements);
