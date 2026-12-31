@@ -66,8 +66,9 @@ function trim(primitives,planes){
 const torso=doc.meshes[1];
 // Keep the full arms and hands on the body skin and carry the torso cut to
 // upper-thigh level so the hands stay above the framing crop.
-const bodyPlanes=[([,y])=>y-.74];
-const clothesPlanes=[([,y])=>y-1.08,([x])=>.42-x,([x])=>.42+x];
+const BUST_CUT=.74;
+const bodyPlanes=[([,y])=>y-BUST_CUT];
+const clothesPlanes=[([,y])=>y-BUST_CUT,([x])=>.42-x,([x])=>.42+x];
 torso.primitives=[...trim(torso.primitives.slice(0,1),bodyPlanes),...trim(torso.primitives.slice(1),clothesPlanes)];
 // Keep the original tapered ends, compressing the length below the nape.
 const hair=doc.meshes[2].primitives[0].attributes.POSITION;
@@ -318,7 +319,7 @@ if(ember){
   const unit=(v)=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   const garmentPlanes=[
-    p=>p[1]-1.08,
+    p=>p[1]-BUST_CUT,
     p=>.42-p[0],
     p=>.42+p[0],
   ];
