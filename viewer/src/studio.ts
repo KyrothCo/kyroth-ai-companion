@@ -151,9 +151,13 @@ export async function createStudio(options: StudioOptions) {
   const modelName = decodeURIComponent(vrmUrl.split(/[?#]/, 1)[0].split("/").pop() ?? "");
   const sourceWardrobe = await wardrobePromise;
   if (!sourceWardrobe?.discoveryPattern) throw new Error("createStudio: wardrobe discovery configuration is missing");
-  // The bust retains Comfy's top UVs. Discovery filters out removed garments.
+  // Staged or renamed files still resolve by the VRM's own model name.
+  const metaName = String((vrm.meta as { name?: string } | undefined)?.name ?? "").replace(/[_-]+/g, " ").toLowerCase();
   const modelWardrobe = sourceWardrobe.models?.[modelName]
     ?? (modelName === "Sylvia_bust.vrm" ? sourceWardrobe.models?.["Sylvia_comfy.vrm"] : undefined)
+    ?? Object.entries(sourceWardrobe.models ?? {}).find(([file]) =>
+      file.replace(/\.vrm$/i, "").replace(/[_-]+/g, " ").toLowerCase() === metaName
+    )?.[1]
     ?? {};
   const wardrobe = discoverWardrobe(vrm, sourceWardrobe.discoveryPattern, {
     ...modelWardrobe,

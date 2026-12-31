@@ -1,0 +1,186 @@
+{
+  "model": "Sylvia.vrm",
+  "items": [
+    {
+      "source": "N00_002_01_Tops_01_CLOTH_01",
+      "name": "N00_101_01_Tops_Cable_Knit_CLOTH",
+      "label": "Cable-knit sweater",
+      "category": "Tops",
+      "fallbackMap": null,
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Oat · velvet",
+          "map": "wardrobe/Sylvia/coastal_N00_002_01_Tops_01_CLOTH_01.webp",
+          "normalMap": "wardrobe/Sylvia/catalog_N00_002_01_Tops_01_CLOTH_01_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/coastal_N00_002_01_Tops_01_CLOTH_01.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.05,
+            "sylSpecSmoothness": 0.25,
+            "sylRimStrength": 0.45,
+            "sylRimFresnel": 2.3,
+            "sylRimBlur": 0.72,
+            "sylRimBaseColorInfluence": 0.92,
+            "sylShadeNormalStrength": 0.68,
+            "sylSpecBaseColorInfluence": 0.85
+          }
+        },
+        {
+          "label": "Honey cable knit",
+          "collection": "Autumn",
+          "default": true,
+          "map": "wardrobe/shore/0.webp",
+          "shadeMultiply": "wardrobe/shore/0.webp"
+        }
+      ]
+    },
+    {
+      "source": "N00_003_01_Tops_01_CLOTH",
+      "name": "N00_102_01_Tops_Point_Bodice_CLOTH",
+      "label": "Fitted crop top",
+      "category": "Tops",
+      "fallbackMap": "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH.png",
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Seoul · Bias knit",
+          "collection": "Seoul",
+          "map": "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.035,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          },
+          "default": true
+        },
+        {
+          "label": "Gothic · Pointed bodice",
+          "collection": "Gothic",
+          "map": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/gothic_N00_003_01_Tops_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.044,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        }
+      ]
+    },
+    {
+      "source": "N00_004_01_Tops_01_CLOTH",
+      "name": "N00_103_01_Tops_Capelet_Bolero_CLOTH",
+      "label": "Ivory bolero",
+      "category": "Tops",
+      "fallbackMap": "wardrobe/Sylvia/atelier_N00_004_01_Tops_01_CLOTH.png",
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Ivory bolero",
+          "atelier": true,
+          "map": "wardrobe/Sylvia/atelier_N00_004_01_Tops_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia/atelier_N00_004_01_Tops_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/atelier_N00_004_01_Tops_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.055,
+            "sylRimStrength": 0.25,
+            "sylSpecBaseColorInfluence": 0.9
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "source": "N00_003_01_Bottoms_01_CLOTH",
+      "name": "N00_202_01_Bottoms_Wrap_Mini_CLOTH",
+      "label": "Wrap mini skirt",
+      "category": "Bottoms",
+      "fallbackMap": null,
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Oat · satin",
+          "map": "wardrobe/Sylvia/coastal_N00_003_01_Bottoms_01_CLOTH.webp",
+          "normalMap": "wardrobe/Sylvia/catalog_N00_003_01_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/coastal_N00_003_01_Bottoms_01_CLOTH.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.19,
+            "sylSpecSmoothness": 0.65,
+            "sylSpecThreshold": 0.42,
+            "sylSpecSoftness": 0.2,
+            "sylSpecBaseColorInfluence": 0.85,
+            "sylRimStrength": 0.28,
+            "sylShadeNormalStrength": 0.68,
+            "sylRimBaseColorInfluence": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "source": "N00_001_03_Bottoms_01_CLOTH",
+      "name": "N00_203_01_Bottoms_Pleated_Mini_CLOTH",
+      "label": "Pleated mini skirt",
+      "category": "Bottoms",
+      "fallbackMap": "wardrobe/Sylvia/seoul_N00_001_03_Bottoms_01_CLOTH.png",
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Seoul · Wrap mini",
+          "collection": "Seoul",
+          "map": "wardrobe/Sylvia/seoul_N00_001_03_Bottoms_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia/seoul_N00_001_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/seoul_N00_001_03_Bottoms_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.035,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          },
+          "default": true
+        },
+        {
+          "label": "Gilded scallop skirt",
+          "atelier": true,
+          "map": "wardrobe/shore/2.webp",
+          "normalMap": "wardrobe/Sylvia/atelier_N00_001_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/shore/2.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.055,
+            "sylRimStrength": 0.25,
+            "sylSpecBaseColorInfluence": 0.9
+          }
+        },
+        {
+          "label": "Gothic · Pleated skirt",
+          "collection": "Gothic",
+          "map": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia/gothic_N00_001_03_Bottoms_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.044,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        }
+      ]
+    },
+    {
+      "source": "N00_001_02_Tops_01_CLOTH",
+      "name": "N00_201_01_Tops_Inner_Shell_CLOTH",
+      "label": "Inner cloth shell",
+      "category": "Tops",
+      "fallbackMap": "wardrobe/Sylvia/seoul_N00_003_01_Tops_01_CLOTH.png",
+      "defaultHidden": true,
+      "variants": []
+    }
+  ]
+}

@@ -23,6 +23,8 @@ export type WardrobeModelConfig = {
   hiddenMaterials?: string[];
   defaultHiddenMaterials?: string[];
   textureVariants?: Record<string, WardrobeTextureVariant[]>;
+  labels?: Record<string, string>;
+  categories?: Record<string, string>;
 };
 export type WardrobeSlot = {
   label?: string;
@@ -98,8 +100,8 @@ export function discoverWardrobe(
   for (const [name, material] of materials) {
     const id = `material:${name}`;
     slots[id] = {
-      label: materialLabel(name),
-      category: materialCategory(name),
+      label: options.labels?.[name] ?? materialLabel(name),
+      category: options.categories?.[name] ?? materialCategory(name),
       textureVariants: options.textureVariants?.[name] ?? [],
       control: "toggle",
       enabledValue: "visible",

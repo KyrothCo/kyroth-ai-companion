@@ -1,0 +1,155 @@
+{
+  "model": "Sylvia_bodysuit_pants.vrm",
+  "items": [
+    {
+      "source": "N00_010_01_Onepiece_00_CLOTH",
+      "name": "N00_111_01_Tops_Bustier_CLOTH",
+      "label": "Bustier bodysuit",
+      "category": "Tops",
+      "fallbackMap": null,
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Gunmetal · satin",
+          "map": "wardrobe/Sylvia_bodysuit_pants/painted_N00_010_01_Onepiece_00_CLOTH.webp",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_010_01_Onepiece_00_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/painted_N00_010_01_Onepiece_00_CLOTH.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.19,
+            "sylSpecSmoothness": 0.65,
+            "sylSpecThreshold": 0.42,
+            "sylSpecSoftness": 0.2,
+            "sylSpecBaseColorInfluence": 0.85,
+            "sylRimStrength": 0.28,
+            "sylShadeNormalStrength": 0.68,
+            "sylRimBaseColorInfluence": 0.92
+          }
+        },
+        {
+          "label": "Seoul · Satin body",
+          "collection": "Seoul",
+          "map": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_010_01_Onepiece_00_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_010_01_Onepiece_00_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_010_01_Onepiece_00_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.14,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        },
+        {
+          "label": "Gothic · Bodysuit",
+          "collection": "Gothic",
+          "map": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_010_01_Onepiece_00_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_010_01_Onepiece_00_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_010_01_Onepiece_00_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.044,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        },
+        {
+          "label": "Black merino",
+          "collection": "Autumn",
+          "default": true,
+          "map": "autumn/merino.webp",
+          "shadeMultiply": "autumn/merino.webp"
+        },
+        {
+          "label": "Seafoam · satin",
+          "map": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_010_01_Onepiece_00_CLOTH.webp",
+          "normalMap": "wardrobe/Sylvia_bodysuit_skirt/catalog_N00_010_01_Onepiece_00_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_skirt/coastal_N00_010_01_Onepiece_00_CLOTH.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.19,
+            "sylSpecSmoothness": 0.65,
+            "sylSpecThreshold": 0.42,
+            "sylSpecSoftness": 0.2,
+            "sylSpecBaseColorInfluence": 0.85,
+            "sylRimStrength": 0.28,
+            "sylShadeNormalStrength": 0.68,
+            "sylRimBaseColorInfluence": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "source": "N00_011_03_Bottoms_01_CLOTH",
+      "name": "N00_221_01_Bottoms_Tailored_Pants_CLOTH",
+      "label": "Tailored pants",
+      "category": "Bottoms",
+      "fallbackMap": null,
+      "defaultHidden": true,
+      "variants": [
+        {
+          "label": "Gunmetal · leather",
+          "map": "wardrobe/Sylvia_bodysuit_pants/painted_N00_011_03_Bottoms_01_CLOTH.webp",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/catalog_N00_011_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/painted_N00_011_03_Bottoms_01_CLOTH.webp",
+          "sylToon": {
+            "sylSpecStrength": 0.14,
+            "sylSpecSmoothness": 0.48,
+            "sylSpecThreshold": 0.45,
+            "sylSpecSoftness": 0.18,
+            "sylSpecBaseColorInfluence": 0.85,
+            "sylShadeNormalStrength": 0.68,
+            "sylRimStrength": 0.28,
+            "sylRimBaseColorInfluence": 0.92
+          }
+        },
+        {
+          "label": "Seoul · Suit trousers",
+          "collection": "Seoul",
+          "map": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_011_03_Bottoms_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_011_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/seoul_N00_011_03_Bottoms_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.035,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        },
+        {
+          "label": "Cargo track trousers",
+          "atelier": true,
+          "map": "wardrobe/Sylvia_bodysuit_pants/atelier_N00_011_03_Bottoms_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/atelier_N00_011_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/atelier_N00_011_03_Bottoms_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.055,
+            "sylRimStrength": 0.25,
+            "sylSpecBaseColorInfluence": 0.9
+          }
+        },
+        {
+          "label": "Gothic · Wide leg",
+          "collection": "Gothic",
+          "map": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH.png",
+          "normalMap": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH_nrm.png",
+          "shadeMultiply": "wardrobe/Sylvia_bodysuit_pants/gothic_N00_011_03_Bottoms_01_CLOTH.png",
+          "sylToon": {
+            "sylSpecStrength": 0.044,
+            "sylSpecBaseColorInfluence": 0.9,
+            "sylRimStrength": 0.24,
+            "sylRimBaseColorInfluence": 0.94,
+            "sylShadeNormalStrength": 0.64
+          }
+        },
+        {
+          "label": "Faded denim",
+          "collection": "Autumn",
+          "default": true,
+          "map": "autumn/denim.webp",
+          "shadeMultiply": "autumn/denim.webp"
+        }
+      ]
+    }
+  ]
+}

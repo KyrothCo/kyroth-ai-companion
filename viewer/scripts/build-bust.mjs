@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import sharp from 'sharp';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'../..');
@@ -62,8 +63,12 @@ function trim(primitives,planes){
   for(const [key,id] of Object.entries(attrs))write(id,[...used.keys()].map(v=>v[key]));
   return kept;
 }
-const torso=doc.meshes[1],planes=[([,y])=>y-1.14,([x])=>.42-x,([x])=>.42+x];
-torso.primitives=[...trim(torso.primitives.slice(0,1),planes),...trim(torso.primitives.slice(1),planes)];
+const torso=doc.meshes[1];
+// Keep the full arms and hands on the body skin and carry the torso cut to
+// upper-thigh level so the hands stay above the framing crop.
+const bodyPlanes=[([,y])=>y-.74];
+const clothesPlanes=[([,y])=>y-1.08,([x])=>.42-x,([x])=>.42+x];
+torso.primitives=[...trim(torso.primitives.slice(0,1),bodyPlanes),...trim(torso.primitives.slice(1),clothesPlanes)];
 // Keep the original tapered ends, compressing the length below the nape.
 const hair=doc.meshes[2].primitives[0].attributes.POSITION;
 write(hair,read(hair).map(([x,y,z])=>[x,y<1.51?1.51+(y-1.51)*.38:y,z]));
@@ -222,6 +227,208 @@ if(ember){
   capImage.mimeType='image/png';
   doc.extensions.VRMC_vrm.meta.name='Sylvia Bust Ember';
 }
+
+// Port upper-body garments from the sibling VRMs. Each shares the 175 rig and
+// base body; remap joints by bone name, trim to the bust volume and copy the
+// garment material with its embedded maps.
+{
+  const garmentDir=root+'/viewer/scripts/garments';
+  const garments=fs.readdirSync(garmentDir).filter(f=>f.endsWith('.json')).sort().flatMap(f=>{
+    const spec=JSON.parse(fs.readFileSync(garmentDir+'/'+f,'utf8'));
+    return (spec.items||[]).map(item=>({...item,model:spec.model}));
+  });
+  const Typed={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
+  const Width={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+  const srcCache=new Map(),samplerCache=new Map();
+  const albedoMaps=JSON.parse(fs.readFileSync(root+'/textures/albedo4k/index.json','utf8'));
+  function loadSource(file){
+    if(srcCache.has(file))return srcCache.get(file);
+    const raw=fs.readFileSync(root+'/model/'+file);
+    const size=raw.readUInt32LE(12),srcDoc=JSON.parse(raw.subarray(20,20+size).toString('utf8'));
+    const base=28+size;
+    const srcBlocks=srcDoc.bufferViews.map(v=>raw.subarray(base+(v.byteOffset||0),base+(v.byteOffset||0)+v.byteLength));
+    const src={doc:srcDoc,blocks:srcBlocks,texMap:new Map()};
+    srcCache.set(file,src);
+    return src;
+  }
+  function srcRead(src,id){
+    const a=src.doc.accessors[id],n=Width[a.type],T=Typed[a.componentType];
+    const block=src.blocks[a.bufferView];
+    const bytes=a.count*n*T.BYTES_PER_ELEMENT;
+    const copy=Buffer.alloc(bytes);
+    block.copy(copy,0,a.byteOffset||0,(a.byteOffset||0)+bytes);
+    const view=new T(copy.buffer,copy.byteOffset,a.count*n);
+    return Array.from({length:a.count},(_,i)=>Array.from(view.subarray(i*n,(i+1)*n)));
+  }
+  const bustSkin=doc.skins[doc.nodes.find(n=>n.mesh===1).skin];
+  const bustSlot=new Map(bustSkin.joints.map((node,slot)=>[doc.nodes[node].name||'',slot]));
+  const hipsSlot=bustSlot.get('J_Bip_C_Hips')??0;
+  function jointMapFor(src){
+    const skin=src.doc.skins[src.doc.nodes.find(n=>n.mesh===1).skin];
+    const parent=new Map();
+    src.doc.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>parent.set(c,i)));
+    return skin.joints.map(node=>{
+      let cur=node;
+      while(cur!==undefined){
+        const name=src.doc.nodes[cur].name;
+        if(name&&bustSlot.has(name))return bustSlot.get(name);
+        cur=parent.get(cur);
+      }
+      return hipsSlot;
+    });
+  }
+  function importTexture(src,index,label,override){
+    if(src.texMap.has(index))return src.texMap.get(index);
+    const tex=src.doc.textures[index];
+    const image=src.doc.images[tex.source];
+    const bytes=override?Buffer.from(override.bytes):Buffer.from(src.blocks[image.bufferView]);
+    const bufferView=blocks.push(bytes)-1;
+    doc.bufferViews.push({buffer:0,byteOffset:0,byteLength:bytes.length});
+    const imageIndex=doc.images.push({name:label,mimeType:override?override.mimeType:(image.mimeType??'image/png'),bufferView})-1;
+    let samplerIndex=0;
+    if(tex.sampler!==undefined&&src.doc.samplers?.[tex.sampler]){
+      const key=JSON.stringify(src.doc.samplers[tex.sampler]);
+      if(!samplerCache.has(key))samplerCache.set(key,doc.samplers.push({...src.doc.samplers[tex.sampler]})-1);
+      samplerIndex=samplerCache.get(key);
+    }
+    const newIndex=doc.textures.push({sampler:samplerIndex,source:imageIndex,name:label})-1;
+    src.texMap.set(index,newIndex);
+    return newIndex;
+  }
+  function importMaterial(src,index,name,override){
+    const clone=JSON.parse(JSON.stringify(src.doc.materials[index]));
+    clone.name=name+' (Instance)';
+    const baseTex=clone.pbrMetallicRoughness?.baseColorTexture?.index;
+    (function remap(node){
+      if(!node||typeof node!=='object')return;
+      if(!Array.isArray(node)&&typeof node.index==='number'){
+        node.index=importTexture(src,node.index,name+'_'+node.index,node.index===baseTex?override:null);
+      }
+      for(const v of Object.values(node))if(v&&typeof v==='object')remap(v);
+    })(clone);
+    return doc.materials.push(clone)-1;
+  }
+  function addAccessor(rows,type,componentType,minmax){
+    const a={type,componentType,count:rows.length};
+    if(minmax){a.min=[];a.max=[];}
+    const id=doc.accessors.push(a)-1;
+    write(id,rows);
+    return id;
+  }
+  const unit=(v)=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  const garmentPlanes=[
+    p=>p[1]-1.08,
+    p=>.42-p[0],
+    p=>.42+p[0],
+  ];
+  const seenGeometry=new Set();
+  for(const item of garments){
+    const model=item.model,sourceMat=item.source,targetName=item.name;
+    const src=loadSource(model);
+    let prim=null,matIndex=-1;
+    for(const mesh of src.doc.meshes)for(const p of mesh.primitives){
+      const nm=(src.doc.materials[p.material].name||'').replace(/\s*\(Instance\)\s*$/,'');
+      if(nm===sourceMat){prim=p;matIndex=p.material;break;}
+    }
+    if(!prim)throw Error('Missing garment source '+model+' '+sourceMat);
+    const rawIndex=srcRead(src,prim.indices).map(r=>r[0]);
+    const rawPos=srcRead(src,prim.attributes.POSITION);
+    const geoKey=crypto.createHash('md5').update(JSON.stringify([rawPos,rawIndex])).digest('hex');
+    if(seenGeometry.has(geoKey))continue;
+    seenGeometry.add(geoKey);
+    const jointMap=jointMapFor(src);
+    const pos=srcRead(src,prim.attributes.POSITION),nor=srcRead(src,prim.attributes.NORMAL),uv=srcRead(src,prim.attributes.TEXCOORD_0);
+    const ji=srcRead(src,prim.attributes.JOINTS_0),jw=srcRead(src,prim.attributes.WEIGHTS_0);
+    const indices=rawIndex;
+    let nextId=0;
+    const vcache=new Map();
+    function vertex(data){data.id=nextId++;return data;}
+    const verts=pos.map((p,i)=>{
+      const acc=new Map();
+      for(let k=0;k<4;k++){
+        const slot=jointMap[ji[i][k]]??hipsSlot;
+        acc.set(slot,(acc.get(slot)||0)+jw[i][k]);
+      }
+      const top=[...acc].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const total=top.reduce((sum,x)=>sum+x[1],0)||1;
+      const j=[0,0,0,0],w=[0,0,0,0];
+      top.forEach((x,k)=>{j[k]=x[0];w[k]=x[1]/total});
+      return vertex({p,n:unit(nor[i]),uv:uv[i],j,w});
+    });
+    function blend(a,b,t){
+      const acc=new Map();
+      for(let k=0;k<4;k++)if(a.w[k]>0)acc.set(a.j[k],(acc.get(a.j[k])||0)+a.w[k]*(1-t));
+      for(let k=0;k<4;k++)if(b.w[k]>0)acc.set(b.j[k],(acc.get(b.j[k])||0)+b.w[k]*t);
+      const top=[...acc].filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,4);
+      const total=top.reduce((sum,x)=>sum+x[1],0)||1;
+      const j=[0,0,0,0],w=[0,0,0,0];
+      top.forEach((x,k)=>{j[k]=x[0];w[k]=x[1]/total});
+      return {p:mix(a.p,b.p,t),n:unit(mix(a.n,b.n,t)),uv:mix(a.uv,b.uv,t),j,w};
+    }
+    function split(a,b,t){
+      const flip=a.id>b.id;
+      const key=(flip?`${b.id}:${a.id}:${(1-t).toFixed(6)}`:`${a.id}:${b.id}:${t.toFixed(6)}`);
+      if(vcache.has(key))return vcache.get(key);
+      const v=vertex(flip?blend(b,a,1-t):blend(a,b,t));
+      vcache.set(key,v);
+      return v;
+    }
+    const outVerts=[],outIndex=[],outMap=new Map();
+    function push(v){
+      if(outMap.has(v.id))return outMap.get(v.id);
+      const id=outMap.size;
+      outMap.set(v.id,id);
+      outVerts.push(v);
+      return id;
+    }
+    for(let i=0;i<indices.length;i+=3){
+      let poly=[verts[indices[i]],verts[indices[i+1]],verts[indices[i+2]]];
+      for(const plane of garmentPlanes){
+        const next=[];
+        for(let k=0;k<poly.length;k++){
+          const a=poly[k],b=poly[(k+1)%poly.length];
+          const da=plane(a.p),db=plane(b.p);
+          if(da>=0)next.push(a);
+          if(da*db<0)next.push(split(a,b,da/(da-db)));
+        }
+        poly=next;
+        if(poly.length<3)break;
+      }
+      if(poly.length<3)continue;
+      for(let k=2;k<poly.length;k++)outIndex.push(push(poly[0]),push(poly[k-1]),push(poly[k]));
+    }
+    if(!outIndex.length)continue;
+    const rows={
+      POSITION:outVerts.map(v=>{const p=liftShoulders(shoulder(v.p));return p}),
+      NORMAL:outVerts.map(v=>v.n),
+      TEXCOORD_0:outVerts.map(v=>v.uv),
+      JOINTS_0:outVerts.map(v=>v.j),
+      WEIGHTS_0:outVerts.map(v=>v.w),
+    };
+    let override=null;
+    const baked=albedoMaps[model+'/'+sourceMat];
+    const fallback=item.fallbackMap||null;
+    const file=fallback?root+'/textures/'+fallback:(baked?root+'/textures/albedo4k/'+baked:null);
+    if(file&&fs.existsSync(file)){
+      const bytes=await sharp(file).resize(1024,1024,{fit:'inside',withoutEnlargement:true}).webp({quality:82,alphaQuality:90}).toBuffer();
+      override={bytes,mimeType:'image/webp'};
+    }
+    const material=importMaterial(src,matIndex,targetName,override);
+    doc.meshes[1].primitives.push({
+      attributes:{
+        POSITION:addAccessor(rows.POSITION,'VEC3',5126,true),
+        NORMAL:addAccessor(rows.NORMAL,'VEC3',5126,false),
+        TEXCOORD_0:addAccessor(rows.TEXCOORD_0,'VEC2',5126,false),
+        JOINTS_0:addAccessor(rows.JOINTS_0,'VEC4',5123,false),
+        WEIGHTS_0:addAccessor(rows.WEIGHTS_0,'VEC4',5126,false),
+      },
+      indices:addAccessor(outIndex.map(i=>[i]),'SCALAR',5125,false),
+      material,
+    });
+  }
+}
+
 // Retain the humanoid skeleton and facial morph bindings. Drop unused binary geometry.
 const access=new Set();
 for(const mesh of doc.meshes)for(const p of mesh.primitives){
