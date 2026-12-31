@@ -8,12 +8,12 @@ VRMA animation, cinematic lighting, and stylised output passes.
 ## Quick start
 
 ```powershell
-cd viewer
+cd E:\kyroth\sylvia
 npm install
-npm run dev
+npm run dev     # vite --host 0.0.0.0 --port 3000
 ```
 
-Open the URL Vite prints (usually `http://127.0.0.1:5173`).
+Open the URL Vite prints (default `http://127.0.0.1:3000`).
 Serve it through Vite — never open `index.html` from disk.
 
 ## The sidebar

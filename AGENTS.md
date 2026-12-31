@@ -11,7 +11,7 @@ Local WebGL renderer for **Sylvia** (`model/Sylvia.vrm`) and imported VRM varian
 ## Run / verify
 
 ```powershell
-cd E:\sylvia\viewer
+cd E:\kyroth\sylvia
 npm install
 npm run dev
 ```
@@ -41,7 +41,7 @@ After shader changes: `npm run build` and `npm run shader:shots -- --check` from
 | Glyph output | `viewer/src/glyph/GlyphPass.ts` | afterglyph port (MIT): shared GPU cell analysis (AsciiPass ANALYSIS_A/B) → CPU compose (structure-tensor decision tree, procedural 7×9 atlas, palettes/charsets/16 looks) → glyph atlas pass → 4-level blur → composite (glow/fringe/scan/grain/curve/glitch/paper). Scene → Output: Glyph with look/density/glow/strokes/palette/characters; density is world-locked by default (glyph size constant on the model when zooming out past the startup camera distance; zooming in stays at slider density). |
 | Companion + speech | `viewer/src/speech.ts` (viseme timeline), `main.js` | Standalone 1:1 view on the Companion sidebar tab (tab persisted via `sylvia.tab.v1`, or `?view=companion`): centered square stage left of the sidebar rendered through a head-tracking face camera, composer/Output passes bypassed; Speech textarea + Speak/Stop (Ctrl+Enter), Voice toggle, browser TTS (`speechSynthesis`) resynced via boundary events, caption inside the frame. Mouth driven in `studio.update` via `aa/ih/ou/ee/oh` expressions; animates on the estimated timeline even without TTS voices. |
 | Post FX | `viewer/src/post/ColorGradePass.ts`, `SharpenPass.js`, `HalftonePass.js`, `PalettePass.js` | Grade (Look presets + saturation/contrast/vibrance) after OutputPass, auto exposure, unsharp after ASCII, Halftone and dithered Palette output modes; Render controls. ASCII edges use the structure tensor + composer depth mask. MSAA is skipped while a stylised pass is active. |
-| Vite | `viewer/vite.config.js` | Serves `/model`, `/textures`, `/wardrobe.json`, `/animations`, and dynamic model/animation indexes. Dev URL `http://127.0.0.1:5173`. |
+| Vite | `viewer/vite.config.js` | Serves `/model`, `/textures`, `/wardrobe.json`, `/animations`, and dynamic model/animation indexes. Dev URL `http://127.0.0.1:3000` (`--host 0.0.0.0 --port 3000`). |
 | Desktop | `src-tauri/` | Tauri 2. Rust module `studio.rs` (`find_studio_root`, `resolve_asset`, `list_animation_files`). Host command `studio_layout` and `http://sylvia.localhost/` asset protocol. `npm run dev` from repo root. |
 
 ## Texture pipeline (Node)
@@ -85,7 +85,7 @@ node scripts/uv-texture.mjs audit      # every wardrobe.json map
 
 ## Not in repo / ignore
 
-- `viewer/node_modules/`, `viewer/dist/` — `.gitignore`
+- `node_modules/`, `viewer/node_modules/`, `viewer/dist/` — `.gitignore`
 - `_ref/VRMEditorTools/` — local reference clone; untracked
 - `vroid-top-map.json` — untracked if present
 

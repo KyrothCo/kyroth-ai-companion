@@ -7,7 +7,7 @@ dev dependency.
 
 ## Prerequisites
 
-- `cd viewer && npm run dev` (default `http://127.0.0.1:5173/`)
+- `cd viewer && npm run dev` (default `http://127.0.0.1:3000/`)
 - Chrome or Edge installed, or `CHROME_PATH` set
 
 `SYLVIA_APP` overrides the URL; `SYLVIA_TIMEOUT` overrides the 300 s tool timeout.
@@ -21,7 +21,7 @@ OpenCode (`opencode.json`):
   "mcp": {
     "sylvia": {
       "type": "local",
-      "command": ["node", "E:/sylvia/viewer/mcp/sylvia-mcp.mjs"],
+      "command": ["node", "E:/kyroth/sylvia/viewer/mcp/sylvia-mcp.mjs"],
       "enabled": true
     }
   }
@@ -35,7 +35,7 @@ Claude Desktop / generic stdio config:
   "mcpServers": {
     "sylvia": {
       "command": "node",
-      "args": ["E:/sylvia/viewer/mcp/sylvia-mcp.mjs"]
+      "args": ["E:/kyroth/sylvia/viewer/mcp/sylvia-mcp.mjs"]
     }
   }
 }
