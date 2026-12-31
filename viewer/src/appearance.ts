@@ -6,7 +6,7 @@ import {installPortraitMaterial} from "./flatFace";
 import { faceColors, facePainter } from './faceColors.ts';
 import { setLayerMask } from "./skinGloss.ts";
 import layersUrl from "../../src/assets/images/sylvia-layers.png";
-import { softenBustCreases, applyLayers, placements, layerOptions, preview as previewCanvas, skinSource, tattooArt } from "./baseLayers.ts";
+import { contourBody, softenBustCreases, applyLayers, placements, layerOptions, preview as previewCanvas, skinSource, tattooArt } from "./baseLayers.ts";
 import * as T from "three";
 
 const shades = {Ink:"#302b3d", Ivory:"#ede1ce", Plum:"#715574", Sage:"#94a890", Navy:"#414267", Mocha:"#806151"};
@@ -113,6 +113,7 @@ function dye(map:T.Texture,hex:string,model:string,clean?:HTMLImageElement[],lay
     const gain=hoodie?lum/162:0.76+lum/155;
     for(let c=0;c<3;c++)data[i+c]=tint[c]*gain;
   }
+  if(model==="Sylvia_bust"&&!clean)contourBody(raw);
   ctx.putImageData(raw,0,0);
   const mask=clean?new T.CanvasTexture(applyLayers(canvas,clean,layers,hex??shades.Ink,model,raw)):null;
   if(mask)mask.flipY=map.flipY;

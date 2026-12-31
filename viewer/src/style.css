@@ -1251,3 +1251,9 @@ button:disabled {
   #sidebar-toggle { transform: rotate(-90deg); }
   #sidebar.collapsed #sidebar-toggle { transform: rotate(90deg); }
 }
+
+.shader-slots { display:grid; gap:8px; margin:12px 2px; padding:10px; border:1px solid #393c46; border-radius:10px; min-width:0; }
+.shader-slots legend { font-size:12px; color:#bec4d6; }
+.shader-slots :is(input,select) { min-width:0; width:100%; }
+.shader-slots button { flex:1; }
+#shader-note:empty { display:none; }

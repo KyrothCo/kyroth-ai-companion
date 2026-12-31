@@ -48,17 +48,29 @@ function recolor(source:T.Texture,part:Region,hex:string,eyeline:boolean,makeup?
     }
   }
   if(hex)ctx.putImageData(raw,left,top);
-  if(lip&&makeup){
+  if(lip){
     ctx.save();
     ctx.scale(w/480,h/480);
-    function wash(x:number,y:number,rx:number,ry:number,color:string,opacity:number){
+    ctx.globalCompositeOperation='source-atop';
+    function wash(x:number,y:number,rx:number,ry:number,color:string,opacity:number,angle=0){
       ctx.save();
-      ctx.translate(x,y);ctx.scale(rx,ry);
+      ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
       const fade=ctx.createRadialGradient(0,0,0,0,0,1);
       fade.addColorStop(0,color);fade.addColorStop(1,color+"00");
       ctx.globalAlpha=opacity;ctx.fillStyle=fade;ctx.fillRect(-1,-1,2,2);
       ctx.restore();
     }
+    // Bake soft planes into the face albedo before any optional makeup.
+    for(const side of [-1,1]){
+      wash(240+side*116,245,36,61,"#aa6662",.09);
+      wash(240+side*90,324,55,24,"#a85e57",.14,-side*.43);
+      wash(240+side*73,299,43,13,"#fff2df",.16,-side*.16);
+      wash(240+side*12,295,9,29,"#b5796a",.095,-side*.12);
+      wash(240+side*66,376,54,21,"#ad6a60",.09,-side*.64);
+    }
+    wash(240,378,19,6,"#a45554",.11);
+    wash(240,389,23,11,"#fff3e7",.16);
+    if(makeup){
     for(const side of [-1,1]){
       wash(240+side*96,308,62,29,makeup,.19);
       wash(240+side*84,247,51,16,"#965866",.15);
@@ -66,6 +78,7 @@ function recolor(source:T.Texture,part:Region,hex:string,eyeline:boolean,makeup?
     }
     wash(240,364,26,7,makeup,hex?.16:.46);
     wash(240,367,9,1.8,"#fff7ec",.32);
+    }
     ctx.restore();
   }
   const result=source.clone();
@@ -85,14 +98,14 @@ export function facePainter(root:T.Object3D){
       const part=parts[m.name.split('_')[3]];
       if(!part||!m.map?.image||paints.has(m))continue;
       const original=m.map,shade=m.shadeMultiplyTexture,color=m.color?.clone();
-      let generated:T.Texture|undefined,last='Original';
+      let generated:T.Texture|undefined,last=part==='lips'?'':'Original';
       paints.set(m,settings=>{
         const makeup=part==='lips'?faceColors.makeup[settings.makeup]:undefined;
         const name=settings[part]+(makeup??'');
         if(last===name)return;
         const hex=faceColors[part][settings[part]];
         const previous=generated;
-        generated=hex||makeup?recolor(original,part,hex??"",m.name.includes("FaceEyeline"),makeup):undefined;
+        generated=hex||part==='lips'?recolor(original,part,hex??"",m.name.includes("FaceEyeline"),makeup):undefined;
         m.map=generated??original;
         if(shade)m.shadeMultiplyTexture=generated??shade;
         if(color&&part==='liner')m.color.copy(hex?new T.Color(0xffffff):color);

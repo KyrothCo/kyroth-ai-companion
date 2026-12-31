@@ -176,19 +176,14 @@ export function mountDebugHandle({ studio }: { studio: Studio }) {
       };
     },
     animations() {
-      return [...document.querySelectorAll("#animation-select option")].map(
-        (option) => (option as HTMLOptionElement).value
-      ).filter(Boolean);
+      return ["idle.vrma"];
     },
     status() {
       const list = materials();
       return {
         ready: true,
         paused: studio.paused,
-        clip:
-          (document.getElementById("animation-select") as HTMLSelectElement | null)?.value ||
-          studio.action?.getClip?.().name ||
-          null,
+        clip: studio.action?.getClip?.().name || null,
         materials: list.length,
         hidden: list.filter((entry) => !entry.visible).length,
         outfit: studio.wardrobeCtl.getSelection(),

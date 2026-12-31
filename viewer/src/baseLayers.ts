@@ -169,6 +169,47 @@ export function softenBustCreases(ctx:CanvasRenderingContext2D,w:number,h:number
   ctx.putImageData(patch,left,top);
 }
 
+// Positions on Sylvia's 550-unit body atlas. Modify skin pigment only,
+// preserving alpha, dark garment pixels and the original fine grain.
+export function contourBody({data,width,height}:ImageData){
+  function wash(x:number,y:number,rx:number,ry:number,slope:number,strength:number){
+    const left=Math.max(0,Math.floor((x-rx)*width/550));
+    const right=Math.min(width,Math.ceil((x+rx)*width/550));
+    const reach=ry+Math.abs(slope)*rx;
+    const top=Math.max(0,Math.floor((y-reach)*height/550));
+    const bottom=Math.min(height,Math.ceil((y+reach)*height/550));
+    for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
+      const dx=(col+.5)*550/width-x;
+      const dy=(row+.5)*550/height-y-slope*dx;
+      const falloff=1-(dx/rx)**2-(dy/ry)**2;
+      if(falloff<=0)continue;
+      const i=(row*width+col)*4;
+      const skin=Math.min(1,(data[i]-156)/56,(data[i]-data[i+1])/18);
+      if(skin<=0||!data[i+3])continue;
+      const weight=skin*falloff*falloff*strength;
+      data[i]+=weight*7;
+      data[i+1]+=weight*15;
+      data[i+2]+=weight*12;
+    }
+  }
+  for(const side of [-1,1]){
+    const plane=(x:number,y:number,w:number,h:number,slope:number,gain:number)=>
+      wash(275+side*x,y,w,h,side*slope,gain);
+    plane(24,94,23,5,-.18,-.92);
+    plane(24,99,24,7,-.18,.68);
+    plane(31,117,22,13,-.16,.56);
+    plane(58,141,13,30,.2,-.94);
+    plane(29,161,26,9,-.11,-.93);
+    plane(48,195,15,34,-.35,-.68);
+    plane(18,197,15,31,0,.49);
+    plane(109,120,17,29,.32,-.58);
+    plane(194,94,12,53,0,.54);
+    plane(177,101,10,48,0,-.65);
+  }
+  wash(275,96,7,10,0,-.72);
+  wash(275,193,7,32,0,-.38);
+}
+
 export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],settings:Choice,color:string,model:string,before:ImageData){
   const [clean,atlas,nylon]=images;
   const c=canvas.getContext('2d')!,w=canvas.width,h=canvas.height;
@@ -204,6 +245,11 @@ export function applyLayers(canvas:HTMLCanvasElement,images:HTMLImageElement[],s
     }
     c.fillStyle=stock==='Bare'?'#ffceaf':'#332c32';
     c.fillRect(131.5,323,126,110);c.fillRect(292.5,323,126,110);c.fillRect(257,351,36,82);
+  }
+  if(model==="Sylvia_bust"){
+    const bare=c.getImageData(0,0,w,h);
+    contourBody(bare);
+    c.putImageData(bare,0,0);
   }
   if(tattoo!=='Original'&&tattoo!=='None'){
     const [x,y,s,a]=anchors[placement]??anchors.Waist;

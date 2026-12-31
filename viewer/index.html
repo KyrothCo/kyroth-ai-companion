@@ -84,13 +84,10 @@
 
             <section class="panel-card">
               <div class="card-head">
-                <h2>Animation</h2>
+                <h2>Idle</h2>
               </div>
-              <select id="animation-select" class="select-wide" disabled></select>
               <div class="transport-row">
-                <button type="button" id="anim-prev" class="btn-secondary btn-icon-only" disabled title="Previous clip">‹</button>
                 <button type="button" id="play-pause" class="btn-primary transport-main" disabled>Pause</button>
-                <button type="button" id="anim-next" class="btn-secondary btn-icon-only" disabled title="Next clip">›</button>
                 <label class="switch-row compact transport-loop">
                   <span>Loop</span>
                   <input type="checkbox" id="loop" class="switch" checked />
@@ -229,6 +226,10 @@
                 <label class="switch-row"><span>Skin gloss</span><input type="checkbox" id="skin-gloss" class="switch" checked /></label>
                 <label class="switch-row"><span>Wet skin</span><input type="checkbox" id="sweat-skin" class="switch" /></label>
                 <label class="switch-row"><span>Face blush</span><input type="checkbox" id="face-blush" class="switch" /></label>
+              </div>
+              <div class="slider-field">
+                <label for="wetness">Wetness</label><output id="wetness-value" for="wetness">100%</output>
+                <input type="range" id="wetness" min="0" max="100" value="100" />
               </div>
             </section>
 
@@ -469,6 +470,17 @@
             <span>Material</span>
             <select id="shader-target"></select>
           </label>
+          <fieldset class="shader-slots">
+            <legend>Saved shaders</legend>
+            <select id="shader-slot" aria-label="Shader slot"></select>
+            <select id="shader-preset" aria-label="Try a built-in preset"></select>
+            <input id="shader-name" class="shader-search-input" maxlength="36" placeholder="Name this look" aria-label="Shader name" />
+            <div class="row">
+              <button type="button" class="btn-secondary" id="shader-save">Save</button>
+              <button type="button" class="btn-secondary" id="shader-load">Load</button>
+            </div>
+            <small id="shader-note" role="status"></small>
+          </fieldset>
           <div id="shader-controls"></div>
           <div class="row">
             <button type="button" id="shader-reset" class="btn-secondary">Reset</button>

@@ -14,7 +14,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { createStudio, listAnimationFiles, normalizeMaterialBase } from "./studio.ts";
+import { createStudio, normalizeMaterialBase } from "./studio.ts";
 import type { WardrobeController, WardrobeTextureVariant } from "./setOutfit.ts";
 import { mountDebugHandle } from "./debugHandle.ts";
 import { AsciiPass } from "./ascii/AsciiPass.ts";
@@ -25,7 +25,9 @@ import { PalettePass } from "./post/PalettePass.ts";
 import { GlyphPass, GLYPH_LOOKS, GLYPH_PALETTES, GLYPH_CHARSETS } from "./glyph/GlyphPass.ts";
 import { loadHostConfig } from "./host.ts";
 import { setSkinGloss } from "./skinGloss.ts";
-import { applySylToon, exportSylToonValues, listSylToonControls, listSylToonMaterials, readSylToonValues, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
+import { celControls } from "./syltoon/cel.glsl";
+import { looks } from "./syltoon/looks";
+import { applySylToon, listSylToonMaterials, removeSylToon, setSylToonValues } from "./syltoon/SylToonMaterial.ts";
 import { mountShaderPanel } from "./syltoon/mountShaderPanel.ts";
 import { InkPass } from "./post/InkPass.ts";
 import { formatLoadError } from "./loadError.ts";
@@ -303,10 +305,7 @@ function bindPersistence() {
 }
 
 const canvas = byId("canvas");
-const selectEl = byId("animation-select");
 const playPauseBtn = byId("play-pause");
-const animPrevBtn = byId("anim-prev");
-const animNextBtn = byId("anim-next");
 const animSpeedEl = byId("anim-speed");
 const animSpeedValueEl = byId("anim-speed-value");
 const animTimeEl = byId("anim-time");
@@ -494,6 +493,20 @@ function skinSwitch(id: string) {
   return uniform;
 }
 const skinEffects = { sweat: skinSwitch("sweat-skin"), blush: skinSwitch("face-blush") };
+const wetness = byId("wetness") as HTMLInputElement;
+const wetSwitch = byId("sweat-skin") as HTMLInputElement;
+try { wetness.value = localStorage.getItem("sylvia.wetness") ?? "100"; } catch {}
+function updateWetness() {
+  wetness.disabled = !wetSwitch.checked;
+  skinEffects.sweat.value = wetSwitch.checked ? wetness.valueAsNumber / 100 : 0;
+  byId("wetness-value").textContent = wetness.value + "%";
+}
+wetSwitch.addEventListener("change", updateWetness);
+wetness.addEventListener("input", () => {
+  updateWetness();
+  try { localStorage.setItem("sylvia.wetness", wetness.value); } catch {}
+});
+updateWetness();
 const sidebarEl = byId("sidebar");
 const sidebarToggle = byId("sidebar-toggle");
 const asciiModeEl = byId("ascii-mode");
@@ -736,7 +749,6 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x121316);
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-const animePaper = new THREE.Color(0xffffff);
 const animeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far);
 const inkPass = new InkPass(scene, animeCamera);
 camera.position.set(0, 1.35, 2.8);
@@ -2284,37 +2296,22 @@ new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize", resize);
 resize();
 
-async function setupAnimationUI(animationFiles) {
-  selectEl.innerHTML = "";
-  const none = document.createElement("option");
-  none.value = "";
-  none.textContent = "(T-pose / none)";
-  selectEl.appendChild(none);
 
-  const files = animationFiles ?? (await listAnimationFiles());
-  if (!files.length) {
-    const miss = document.createElement("option");
-    miss.value = "";
-    miss.textContent = "(no clips — add .vrma to animations/)";
-    miss.disabled = true;
-    selectEl.appendChild(miss);
-  }
-  for (const name of files) {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = name.replace(/\.vrma$/i, "");
-    selectEl.appendChild(opt);
-  }
-  selectEl.disabled = false;
-  playPauseBtn.disabled = false;
-  if (animPrevBtn) animPrevBtn.disabled = false;
-  if (animNextBtn) animNextBtn.disabled = false;
+const celDefaults = Object.fromEntries(celControls.map(c => [c.key, c.value]));
+let celGlobal = { ...celDefaults };
+const celOverrides = new Map<string, Record<string, number>>();
 
-  const defaultIdle = files.find((f) => /^idle\.vrma$/i.test(f)) ?? files[0];
-  if (defaultIdle) {
-    selectEl.value = defaultIdle;
-    playAnimation(defaultIdle).catch((e) => console.warn(e));
+function applyLook(root) {
+  setSylToonValues(root, celGlobal);
+  for (const [target, values] of celOverrides) setSylToonValues(root, values, { target });
+}
+
+function cleanLook(values) {
+  const result: Record<string, number> = {};
+  for (const { key, min, max } of celControls) {
+    if (Number.isFinite(values?.[key])) result[key] = Math.min(max, Math.max(min, values[key]));
   }
+  return result;
 }
 
 function applyShader() {
@@ -2322,6 +2319,7 @@ function applyShader() {
   removeSylToon(studio.vrm.scene);
   installFlatFace(studio.vrm.scene);
   applySylToon(studio.vrm.scene, { config: studio.syltoonConfig, celOnly: true, skinEffects, bustShading: currentModelFile === "Sylvia_bust.vrm" });
+  applyLook(studio.vrm.scene);
 }
 
 function mountSylToonPanel(root) {
@@ -2329,21 +2327,102 @@ function mountSylToonPanel(root) {
   shaderPanelListeners?.abort();
   shaderPanelListeners = new AbortController();
   const { signal } = shaderPanelListeners;
-  const controls = listSylToonControls(root);
-  const keys = controls.map((control) => control.key);
+
   let target = null;
-  const initial = readSylToonValues(root, keys);
-  for (const control of controls) control.value = initial[control.key] ?? control.value;
+  const current = () => target ? { ...celGlobal, ...celOverrides.get(target) } : celGlobal;
   const panel = mountShaderPanel({
     container: shaderControlsEl,
     resetButton: shaderResetEl,
-    controls,
-    onChange: (key, value) => setSylToonValues(root, { [key]: value }, { target }),
+    controls: celControls.map(c => ({ ...c, value: celGlobal[c.key] })),
+    onChange: (key, value) => {
+      if (target) {
+        celOverrides.set(target, { ...celOverrides.get(target), [key]: value });
+      } else {
+        celGlobal[key] = value;
+        for (const values of celOverrides.values()) delete values[key];
+      }
+      setSylToonValues(root, { [key]: value }, { target });
+    },
     onReset: () => {
-      setSylToonValues(root, initial, { target });
-      panel?.syncAll(readSylToonValues(root, keys, { target }));
+      if (target) celOverrides.delete(target);
+      else {
+        celGlobal = { ...celDefaults };
+        celOverrides.clear();
+      }
+      applyLook(root);
+      panel?.syncAll(current());
     },
   });
+
+  const slot = byId("shader-slot");
+  const title = byId("shader-name");
+  const save = byId("shader-save");
+  const load = byId("shader-load");
+  const note = byId("shader-note");
+  const snapshot = () => ({ values: celGlobal, overrides: Object.fromEntries(celOverrides), flat: flatSettings.checked });
+  const storageKey = i => "sylvia.shader.v1." + i;
+  const preset = byId("shader-preset");
+  preset.replaceChildren(new Option("Try a preset…", ""));
+  looks.forEach((look,i) => preset.add(new Option(look.name, String(i))));
+  const read = i => JSON.parse(localStorage.getItem(storageKey(i)) || "null") ?? looks[Number(i)-1];
+  function refreshSlots() {
+    const selected = slot.value || "1";
+    try {
+      slot.replaceChildren();
+      for (let i = 1; i <= looks.length; i++) {
+        const saved = read(i);
+        slot.add(new Option(i + " · " + (saved?.name || "Empty"), String(i)));
+      }
+      slot.value = selected;
+      const saved = read(selected);
+      title.value = saved?.name || "";
+      load.disabled = !saved;
+      const custom = localStorage.getItem(storageKey(selected)) !== null;
+      save.textContent = custom ? "Overwrite" : "Save";
+      note.textContent = custom ? "Saved in this browser" : "Built-in preset · Select Load to apply";
+    } catch {
+      note.textContent = "Cannot read saved looks";
+    }
+  }
+  refreshSlots();
+  slot.addEventListener("change", refreshSlots, { signal });
+  save.addEventListener("click", () => {
+    try {
+      const name = title.value.trim() || "Look " + slot.value;
+      localStorage.setItem(storageKey(slot.value), JSON.stringify({ name, ...snapshot() }));
+      refreshSlots();
+      note.textContent = "Saved " + name;
+    } catch {
+      note.textContent = "Could not save in this browser";
+    }
+  }, { signal });
+  function applyPreset(saved) {
+    try {
+      if (!saved?.values) throw new Error("Missing look");
+      celGlobal = { ...celDefaults, ...cleanLook(saved.values) };
+      celOverrides.clear();
+      for (const [name, values] of Object.entries(saved.overrides || {})) celOverrides.set(name, cleanLook(values));
+      if (typeof saved.flat === "boolean") {
+        flatSettings.checked = saved.flat;
+        flatSettings.dispatchEvent(new Event("change"));
+      }
+      applyLook(root);
+      panel?.syncAll(current());
+      title.value = saved.name;
+      note.textContent = "Loaded " + saved.name;
+    } catch {
+      note.textContent = "Could not load this look";
+    }
+  }
+  load.addEventListener("click", () => {
+    try { applyPreset(read(slot.value)); }
+    catch { note.textContent = "Cannot read saved looks"; }
+  }, { signal });
+  preset.addEventListener("change", () => {
+    if (!preset.value) return;
+    applyPreset(looks[Number(preset.value)]);
+    preset.value = "";
+  }, { signal });
 
   if (shaderTargetEl) {
     shaderTargetEl.textContent = "";
@@ -2359,13 +2438,13 @@ function mountSylToonPanel(root) {
     }
     shaderTargetEl.addEventListener("change", () => {
       target = shaderTargetEl.value || null;
-      panel?.syncAll(readSylToonValues(root, keys, { target }));
+      panel?.syncAll(current());
     }, { signal });
   }
 
   if (shaderExportEl) {
     shaderExportEl.addEventListener("click", async () => {
-      const data = exportSylToonValues(root);
+      const data = snapshot();
       if (!data) return;
       const text = JSON.stringify(data, null, 2);
       try {
@@ -2390,7 +2469,6 @@ function mountSylToonPanel(root) {
 async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   const fabrics = loadFabrics().catch(error => ({ error }));
   const host = await loadHostConfig();
-  const clips = host.animationFiles ?? listAnimationFiles();
   const modelFiles = host.modelFiles.length ? host.modelFiles : [host.modelFile];
   const requestedModel = modelOverride ?? new URLSearchParams(location.search).get("model");
   const selectedModel = requestedModel && modelFiles.includes(requestedModel)
@@ -2474,7 +2552,8 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
 
   skinGlossEl.disabled = false;
 
-  await setupAnimationUI(await clips);
+  playPauseBtn.disabled = true;
+  void playIdle();
 
   mountDebugHandle({ studio });
   studio.vrm.scene.updateMatrixWorld(true);
@@ -2492,33 +2571,28 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
   finishLoader();
 }
 
-async function playAnimation(fileName) {
+async function playIdle() {
   if (!studio) return;
-  if (!fileName) {
-    studio.stopAnimation();
-    setStatus("T-pose (no animation).");
-    return;
-  }
+  const fileName = "idle.vrma";
   setStatus(`Loading ${fileName}…`);
   try {
     studio.setPaused(false);
     const current = studio;
     const action = await current.playAnimation(fileName, { loop: loopEl.checked });
     if (!action || current !== studio) return;
+    playPauseBtn.disabled = false;
     // Keep relaxed hands outside wide skirts and trousers in the viewer's idle pose.
-    if (action && fileName.toLowerCase() === "idle.vrma") {
-      for (const side of ["left", "right"] as const) {
-        const arm = current.vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`);
-        const elbow = current.vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`);
-        if (!arm || !elbow) continue;
-        const track = action.getClip().tracks.find(t => t.name === arm.name + ".quaternion");
-        if (!track || track.getValueSize() !== 4) continue;
-        const angle = THREE.MathUtils.degToRad(8) * Math.sign(elbow.position.x);
-        const offset = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), angle);
-        const rotation = new THREE.Quaternion();
-        for (let i = 0; i < track.values.length; i += 4) {
-          rotation.fromArray(track.values, i).premultiply(offset).toArray(track.values, i);
-        }
+    for (const side of ["left", "right"] as const) {
+      const arm = current.vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`);
+      const elbow = current.vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`);
+      if (!arm || !elbow) continue;
+      const track = action.getClip().tracks.find(t => t.name === arm.name + ".quaternion");
+      if (!track || track.getValueSize() !== 4) continue;
+      const angle = THREE.MathUtils.degToRad(8) * Math.sign(elbow.position.x);
+      const offset = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), angle);
+      const rotation = new THREE.Quaternion();
+      for (let i = 0; i < track.values.length; i += 4) {
+        rotation.fromArray(track.values, i).premultiply(offset).toArray(track.values, i);
       }
     }
     playPauseBtn.textContent = "Pause";
@@ -2529,13 +2603,6 @@ async function playAnimation(fileName) {
     setStatus(String(e.message || e), true);
   }
 }
-
-selectEl.addEventListener("change", () => {
-  playAnimation(selectEl.value).catch((e) => {
-    console.error(e);
-    setStatus(String(e.message || e), true);
-  });
-});
 
 playPauseBtn.addEventListener("click", () => {
   if (!studio?.action) return;
@@ -2565,17 +2632,6 @@ function updateAnimationTime(fraction) {
   }
 }
 
-function stepAnimation(delta) {
-  const options = [...selectEl.options];
-  const index = options.findIndex((option) => option.value === selectEl.value);
-  const next = options[Math.min(options.length - 1, Math.max(0, index + delta))];
-  if (!next || next.value === selectEl.value) return;
-  selectEl.value = next.value;
-  playAnimation(next.value).catch((e) => setStatus(String(e.message || e), true));
-}
-
-animPrevBtn?.addEventListener("click", () => stepAnimation(-1));
-animNextBtn?.addEventListener("click", () => stepAnimation(1));
 animSpeedEl?.addEventListener("input", () => {
   animSpeedValueEl.textContent = Number(animSpeedEl.value).toFixed(2);
   studio?.setSpeed(animSpeedEl.value);
@@ -2904,22 +2960,16 @@ function animate() {
   animeCamera.left = -animeCamera.right;
   animeCamera.updateProjectionMatrix();
 
-  const backdrop = scene.background;
-  const showGrid = grid.visible;
   const toneMapping = renderer.toneMapping;
-  grid.visible = false;
   renderer.toneMapping = THREE.NoToneMapping;
   if (backgrounds.transparent()) renderer.setClearColor(0x000000, 0);
-  else scene.background = animePaper;
   try {
-    if (composer && (stylisedOutput() || gradePass?.enabled || sharpenPass?.enabled || bloom || ssao)) {
+    if (!backgrounds.transparent() && composer && (stylisedOutput() || gradePass?.enabled || sharpenPass?.enabled || bloom || ssao)) {
       composer.render();
     } else {
       inkPass.renderView(renderer);
     }
   } finally {
-    scene.background = backdrop;
-    grid.visible = showGrid;
     renderer.toneMapping = toneMapping;
   }
   backgrounds.afterRender();

@@ -1,5 +1,5 @@
 import { celFaceMap, celKey, headKey } from "./celLight";
-import { CEL_FRAGMENT, CEL_FUNCTIONS } from "./cel.glsl";
+import { celControls, CEL_FRAGMENT, CEL_FUNCTIONS } from "./cel.glsl";
 import { Color, Vector2, Vector3, Vector4 } from "three";
 import type { SkinnedMesh, Material, Object3D, Texture } from "three";
 import { resolveSylToonValues } from "./syltoonConfig.ts";
@@ -438,6 +438,9 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
     onBeforeRender: mtoonMaterial.onBeforeRender,
   };
   const { uniforms, face, glitter, specMap } = buildUniforms(mtoonMaterial, options);
+  if (options.celOnly) {
+    for (const control of celControls) uniforms[control.key] = { value: control.value };
+  }
   const defines = [
     "#define SYL_MATCAP 1",
     options.bustShading && /_Body_00_SKIN/i.test(mtoonMaterial.name) ? "#define SYL_BUST 1" : "",
