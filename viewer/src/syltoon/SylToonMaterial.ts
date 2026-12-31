@@ -1,3 +1,4 @@
+export { looks as celLooks } from "./looks";
 import { celFaceMap, celKey, headKey } from "./celLight";
 import { celControls, CEL_FRAGMENT, CEL_FUNCTIONS } from "./cel.glsl";
 import { Color, Vector2, Vector3, Vector4 } from "three";
@@ -238,6 +239,7 @@ const CONTROL_META = {
   sylShadowGamma: [0.1, 3, 0.01],
   sylBorderWidth: [0, 2, 0.01],
   sylBorderBlur: [0, 2, 0.01],
+  sylBacklightDirectivity: [0, 12, 0.01],
   sylPatternScale: [1, 300, 1],
   sylPatternRotation: [-180, 180, 1],
   sylRimStrength: [0, 10, 0.01],
@@ -289,7 +291,7 @@ function controlFor(key: string, value: any) {
   const meta = CONTROL_META[key];
   const step = meta?.[2] ?? (INTEGER_KEY.test(key) ? 1 : 0.01);
   const min = meta?.[0] ?? 0;
-  const max = meta?.[1] ?? (step === 1 ? 2 : 2);
+  const max = meta?.[1] ?? (/Blend$/.test(key) ? 6 : 2);
   return { key, label: labelOf(key), group, kind: "number", min, max, step, value };
 }
 
@@ -311,6 +313,7 @@ export function listSylToonControls(root: Object3D) {
     }
   });
 
+  if (values.celExposure != null) return celControls.map(c => ({ ...c, kind: "slider" as const, value: values[c.key] ?? c.value }));
   const controls = Object.entries(values)
     .map(([key, value]) => controlFor(key, value))
     .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
@@ -585,6 +588,9 @@ export function removeSylToon(root: Object3D) {
       mat.customProgramCacheKey = state.saved.customProgramCacheKey;
       mat.onBeforeRender = state.saved.onBeforeRender;
       delete mat.userData.sylToon;
+      // A cached program skips onBeforeCompile and retains the old uniform
+      // objects when this material returns to the same lighting mode.
+      mat.dispose();
       mat.needsUpdate = true;
       restored += 1;
     }
@@ -594,19 +600,15 @@ export function removeSylToon(root: Object3D) {
 
 export function applySylToon(root: Object3D, options?: SylToonOptions) {
   const { config, preset, ...shared } = options ?? {};
-  const resolved = config ? shared : null;
+
   root.traverse((obj) => {
     const list = materialsOf(obj);
     for (const mat of list) {
-      if (!config) {
-        createSylToonMaterial(mat, shared);
-        continue;
-      }
-      const values = {
+      const values = config ? {
         ...(shared.values ?? {}),
         ...resolveSylToonValues(config, { preset, materialName: mat?.name }),
-      };
-      createSylToonMaterial(mat, { ...resolved, values });
+      } : shared.values;
+      createSylToonMaterial(mat, { ...shared, values });
       const rig = (obj as SkinnedMesh).skeleton;
       const head = rig?.bones.findIndex(b => b.name === "J_Bip_C_Head");
       if (head >= 0 && mat.userData.sylToon) {

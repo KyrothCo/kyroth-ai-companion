@@ -1,0 +1,38 @@
+export const LIGHT_RIGS = {
+  studio: {
+    key: 1,
+    fill: 1,
+    rim: 0,
+    warmth: 0.75,
+    second: true,
+    back: false,
+    angles: { key: { az: 39, el: 46 }, fill: { az: -117, el: 13 }, rim: { az: -162, el: 34 } },
+  },
+  soft: {
+    key: 0.8,
+    fill: 1.5,
+    rim: 0.4,
+    warmth: 0.65,
+    second: true,
+    back: false,
+    angles: { key: { az: 24, el: 32 }, fill: { az: -140, el: 18 }, rim: { az: 168, el: 28 } },
+  },
+  backlit: {
+    key: 0.55,
+    fill: 0.7,
+    rim: 1.4,
+    warmth: 0.6,
+    second: true,
+    back: true,
+    angles: { key: { az: 162, el: 28 }, fill: { az: -95, el: 12 }, rim: { az: -150, el: 34 } },
+  },
+  neutral: {
+    key: 1,
+    fill: 1,
+    rim: 0,
+    warmth: 0.5,
+    second: true,
+    back: false,
+    angles: { key: { az: 0, el: 30 }, fill: { az: -90, el: 12 }, rim: { az: 180, el: 22 } },
+  },
+};

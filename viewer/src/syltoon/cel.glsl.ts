@@ -38,11 +38,22 @@ export const celControls = [
   {...slider("Cel shading","celSteps","Band count",2,8,3),step:1},
   slider("Cel shading","celDeep","Deep shadow",0,2),
   slider("Cel shading","celTint","Shadow warmth",-1,1,0),
-  slider("Cel shading","celBorder","Terminator tint",0,1,.05),
-  slider("Cel shading","celBorderWidth","Terminator width",.01,.6,.12),
   slider("Cel shading","celBandSoft","Band feather",.01,4),
   slider("Cel shading","celBandLow","Dark band depth",0,2),
   slider("Cel shading","celBandHigh","Light band gain",0,3),
+  slider("Border","celBorder","Border strength",0,1,.05),
+  slider("Border","celBorderWidth","Border width",.01,.6,.12),
+  slider("Border","celBorderBlur","Border blur",.01,1,1),
+  slider("Border","celBorderOffset","Border offset",-.6,.6,0),
+  slider("Border","celBorderOpacity","Border opacity",0,1),
+  slider("Border","celBorderOverlay","Extend onto light side",0,1),
+  slider("Border","celBorderBase","Base color mix",0,1,1),
+  {...slider("Border","celBorderMode","Blend · normal / screen / add",0,2,0),step:1},
+  slider("Border","celBorderR","Border red",0,1,.91),
+  slider("Border","celBorderG","Border green",0,1,.68),
+  slider("Border","celBorderB","Border blue",0,1,.6),
+  slider("Border","celInk","Silhouette darkness",0,1,0),
+  slider("Border","celInkWidth","Silhouette width",.01,.65,.16),
   slider("Skin","celSkinShade","Shadow depth",0,1.6),
   slider("Skin","celBodyContour","Body contour",0,2),
   slider("Skin","celDetail","Skin texture",0,2),
@@ -53,6 +64,7 @@ export const celControls = [
   slider("Skin","celRose","Shadow rose",0,2),
   slider("Skin","celChin","Chin shadow",0,1.5),
   slider("Skin","celSkinEdge","Side contour",0,2),
+  slider("Skin","celFilm","Wet film amount",0,1,0),
   slider("Skin","celWet","Wet film reflection",0,2),
   slider("Face","celFlush","Cheek tint",0,.6,0),
   slider("Face","celFaceShade","Face shadows",0,1.5),
@@ -174,7 +186,7 @@ export const CEL_FRAGMENT = `
   #elif defined(SYL_PORCELAIN)
     vec3 peach = vec3(1.,.726,.63);
     vec3 rose = vec3(.754,.415,.46);
-    float gloss=0.,grain=0.;
+    float gloss=.32*celHighlight,grain=0.;
     #ifdef SYL_GLOSS_MASK
       gloss=uSkinGloss*celHighlight;
     #endif
@@ -217,9 +229,9 @@ export const CEL_FRAGMENT = `
                  +.74*celLip*softSpot(mouth-vec2(4.,4.),vec2(6.,1.55));
       paint+=grain*vec3(.091,.115,.108)*(1.+cheek+bridge);
       color=mix(paint,vec3(1.,.967,.935),clamp(shine*(1.+grain)*gloss*(1.-veil),0.,1.));
-      if(sylSweat>0.){
+      if(max(sylSweat,celFilm)>0.){
         float eyeArea=softSpot(mirrored-vec2(76.,270.),vec2(46.,30.));
-        color=mix(color,wetSkin(color,surface,lightDir),sylSweat*(.63-.42*eyeArea)*(1.-veil));
+        color=mix(color,wetSkin(color,surface,lightDir),max(sylSweat,celFilm)*(.63-.42*eyeArea)*(1.-veil));
       }
     #else
       float chin = 1.-smoothstep(.060,.094,-sylHead.y+.45*abs(sylHead.x));
@@ -294,8 +306,8 @@ export const CEL_FRAGMENT = `
         #endif
       #endif
       #ifdef USE_MAP
-        if(sylSweat>0.){
-          paint=mix(paint,wetSkin(paint,surface,lightDir),sylSweat);
+        if(max(sylSweat,celFilm)>0.){
+          paint=mix(paint,wetSkin(paint,surface,lightDir),max(sylSweat,celFilm));
         }
       #endif
       color = mix(color,paint,skin);
@@ -331,7 +343,13 @@ export const CEL_FRAGMENT = `
     color=mix(vec3(gray),color,mix(1.,celShadowChroma,shadeWeight));
     color*=mix(lightRGB*celKeyGain,shadeRGB,shadeWeight);
     color+=celFillLevel*shadeWeight*.35;
-    color*=1.-celBorder*(1.-smoothstep(0.,celBorderWidth,abs(incidence)))*vec3(.09,.32,.4);
+    float borderD=incidence-celBorderOffset;
+    float aa=max(.0001,fwidth(borderD)*.5);
+    float borderMask=1.-smoothstep(celBorderWidth*(1.-celBorderBlur)-aa,celBorderWidth+aa,abs(borderD));
+    borderMask*=mix(1.,celBorderOverlay,smoothstep(-aa,aa,borderD));
+    vec3 borderRGB=vec3(celBorderR,celBorderG,celBorderB)*mix(vec3(1.),color,celBorderBase);
+    vec3 blended=celBorderMode<.5?borderRGB:celBorderMode<1.5?color+borderRGB-color*borderRGB:color+borderRGB;
+    color=mix(color,blended,borderMask*celBorder*celBorderOpacity);
     vec3 reflected=reflect(-normalize(vViewPosition),surface);
     float spec=pow(clamp(dot(reflected,lightDir),0.,1.),celGlossPower);
     float sparkle=smoothstep(celSpecCut-celSpecSoft,celSpecCut+celSpecSoft,spec);
@@ -346,6 +364,7 @@ export const CEL_FRAGMENT = `
   color*=celExposure*(1.+celWarmth*vec3(.28,.02,-.32));
   float edgeLight=pow(clamp(1.-abs(dot(surface,normalize(vViewPosition)))+celRimBias,0.,1.),celRimPower);
   color+=celRim*edgeLight*vec3(.9*celRimRed,.95*celRimGreen,celRimBlue)*(1.+celRimSide*surface.x);
+  color*=1.-celInk*(1.-smoothstep(0.,celInkWidth,abs(dot(surface,normalize(vViewPosition)))));
   color=pow(max(vec3(0.),color+celBlack+celGlow*diffuseColor.rgb),vec3(1./celGamma));
   color/=1.+celWhite*max(color-.5,vec3(0.));
   gl_FragColor = vec4(max(color,vec3(0.)),alpha);

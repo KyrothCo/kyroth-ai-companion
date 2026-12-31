@@ -23,6 +23,7 @@ export async function prepareHairCuts(root:T.Object3D,file:string,url:(key:strin
   const images=new Map<string,Promise<HTMLImageElement>>();
   const pending:Promise<void>[]=[];
   const seen=new Set<T.Texture>();
+  let face:T.BufferGeometry|undefined,body:T.BufferGeometry|undefined;
   root.traverse(obj=>{
     const mesh=obj as T.SkinnedMesh;
     if(!mesh.isSkinnedMesh||!mesh.geometry.index)return;
@@ -42,7 +43,9 @@ export async function prepareHairCuts(root:T.Object3D,file:string,url:(key:strin
       if(next!==original)original.dispose();
     }
     const portrait=portraitFile(name);
-    if(portrait!=="hair-Original"&&portrait!=="cap-Original")return;
+    if(name.includes("_Body_00_SKIN"))body=mesh.geometry;
+    if(portrait==="Face")face=mesh.geometry;
+    if(!portrait)return;
     const path="portrait/"+portrait+".webp";
     if(!images.has(path))images.set(path,new T.ImageLoader().loadAsync(url(path)));
     for(const mat of materials){
@@ -63,6 +66,7 @@ export async function prepareHairCuts(root:T.Object3D,file:string,url:(key:strin
       }).catch(()=>{}));
     }
   });
+  if(face&&body)markJaw(face,body);
   await Promise.all(pending);
 }
 

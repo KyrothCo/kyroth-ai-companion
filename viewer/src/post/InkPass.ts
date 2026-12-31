@@ -7,9 +7,11 @@ type InkCamera = T.PerspectiveCamera | T.OrthographicCamera;
 
 export class InkPass extends Pass {
   samples = 4;
+  lines = true;
+  adjustExposure = true;
   private material = new T.ShaderMaterial({
     uniforms: {
-      brightness: {value:1}, image: {value:null}, depths: {value:null},
+      lines: {value:true}, brightness: {value:1}, image: {value:null}, depths: {value:null},
       pixel: {value:new T.Vector2()}, cameraRange: {value:new T.Vector2()}, orthographic: {value:0},
     },
     depthWrite:false, depthTest:false,
@@ -47,15 +49,16 @@ export class InkPass extends Pass {
         float farHits=celHits(2.*x,z)+celHits(2.*y,z);
         return smoothstep(.49,2.19,nearHits+.8*corners+.93*farHits);
       }
+      uniform bool lines;
       void main(){
         vec4 c=texture2D(image,vUv);
         float z=distanceAt(vUv);
-        if (orthographic > .5) {
+        if (lines && orthographic > .5) {
           if (z < cameraRange.y-.001) {
             vec3 ink=vec3(.038,.014,.047);
             c.rgb=mix(c.rgb,min(c.rgb,ink),celStroke(z));
           }
-        } else {
+        } else if (lines) {
           float axes=max(pairEdge(vec2(pixel.x,0.),z),pairEdge(vec2(0.,pixel.y),z));
           float diagonals=max(pairEdge(pixel,z),pairEdge(vec2(pixel.x,-pixel.y),z));
           vec2 wide=2.*pixel;
@@ -98,7 +101,8 @@ export class InkPass extends Pass {
     renderer.render(this.scene,this.camera);
     renderer.setRenderTarget(output);
     const u=this.material.uniforms;
-    u.brightness.value=renderer.toneMappingExposure / .98;
+    u.lines.value=this.lines;
+    u.brightness.value=this.adjustExposure ? renderer.toneMappingExposure / .98 : 1;
     u.image.value=input.texture;
     u.depths.value=this.depth;
     u.pixel.value.set(1/w,1/h);
