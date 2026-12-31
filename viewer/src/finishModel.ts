@@ -180,7 +180,9 @@ function finishCutout(mat:T.Material,boundary?:T.Texture){
       #ifdef USE_ALPHATEST
         ${boundary?'diffuseColor.a=min(diffuseColor.a,texture2D(cutBoundary,mapUv).a);':''}
         float hemWidth = clamp(fwidth(diffuseColor.a)*0.65,0.001,0.49);
-        diffuseColor.a = smoothstep(alphaTest-hemWidth,alphaTest+hemWidth,diffuseColor.a);
+        if(alphaTest < 0.05){
+          if(diffuseColor.a < alphaTest) discard;
+        }else diffuseColor.a = smoothstep(alphaTest-hemWidth,alphaTest+hemWidth,diffuseColor.a);
         if(diffuseColor.a<=0.0) discard;
       #endif
     `).replace("col += totalEmissiveRadiance;",`

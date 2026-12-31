@@ -796,6 +796,22 @@ button:disabled {
   line-height: 1.45;
 }
 
+#portrait-tops, #portrait-shirts { margin-top: 16px; }
+#portrait-shirts .texture-gallery, #portrait-top .texture-gallery {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+#portrait-adjustments:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+#top-reset { grid-column: 1 / -1; }
+#top-opacity { width: 100%; min-width: 0; }
+#top-tint { cursor: pointer; }
+
 .outfit-slots {
   display: flex;
   flex-direction: column;

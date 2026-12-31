@@ -6,7 +6,7 @@ import {deleteLook as deleteSavedLook, saveLook, suggestedLookName, updateLook} 
 import {finishModel,hdPath,clothPreview} from "./finishModel.ts";
 import { loadFabrics, weave } from "./fabricDetail.ts";
 import { styleControls } from "./appearance.ts";
-import { clubLooks, runway, knitNames, runwayNames } from "./runway.ts";
+import { clubLooks, portraitLooks, shirtLooks, runway, knitNames, runwayNames } from "./runway.ts";
 import * as THREE from "three";
 import { syncTailoring } from "./tailoring.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -330,6 +330,117 @@ const outfitPresetSelectEl = byId<HTMLSelectElement>("outfit-preset-select");
 const outfitSlotsEl = byId("outfit-slots");
 const outfitTexturePiecesEl = byId("outfit-texture-pieces");
 const customTextureFiles = new Map<string, File[]>();
+const topSettings = new Map<string,{tint:string,opacity:number}>();
+const topMaterials = new WeakMap<THREE.Object3D,Array<{
+  material:THREE.MeshBasicMaterial, opacity:number, transparent:boolean, depthWrite:boolean
+}>>();
+
+// Compact garment silhouettes keep the cuts readable on small screens.
+const layerIcons:Record<string,[string,string]>={
+  Scoop:["#bcbab6","M28 15h4q2 35 18 35t18-35h4l6 37-5 28H27l-5-28z"],
+  Campus:["#38363d","M39 19q11 9 22 0l18 6 14 30-17 6-7-14H31l-7 14-17-6 14-30z"],
+  Sprint:["#c8b4e6","M39 12h22v10l19 30-6 24H26l-6-24 19-30z"],
+  Slant:["#b4b1b2","M18 39l63-17 10 39-15 4-6-21-40 9-5 15-15-5z"],
+  Chantilly:["#f0eef5","M29 16h4l1 21 16 10 16-10 1-21h4l6 33-3 38H26l-3-38z"],
+  Chiffon:["#514c57","M40 15l5 69H25l3-45-9 42H7l8-55zM60 15l-5 69h20l-3-45 9 42h12l-8-55z"],
+  Cloud:["#e9eaf1","M25 21q25 13 50 0l21 28-17 9-6-11 3 37H24l3-37-6 11-17-9z"],
+  Ribbon:["#343039","M27 14h6q2 29 17 29t17-29h6l5 35-6 15 4 23H24l4-23-6-15z"],
+  Boxy:["#39393b","M37 15q13 14 26 0l15 5 18 30-16 7-5-8 2 38H23l2-38-5 8-16-7 18-30z"],
+  Cocoon:["#393742","M22 24h56q25 32 11 56H76l-3-31 2 37H25l2-37-3 31H11Q-3 56 22 24z"]
+};
+function layerGallery(title:string,host:HTMLElement,looks:Record<string,string>,mode:string|undefined,
+  visible:boolean,choose:(key:string)=>void,toggle:(on:boolean)=>void){
+  host.innerHTML='<div class="outfit-texture-header"><strong class="outfit-texture-name"></strong><label class="switch-row outfit-texture-toggle"><span>Visible</span><input type="checkbox" class="switch"></label></div><div class="texture-gallery"></div>';
+  host.querySelector("strong")!.textContent=title;
+  const check=host.querySelector("input")!;
+  check.checked=visible;
+  check.setAttribute("aria-label","Show "+title);
+  check.onchange=()=>toggle(check.checked);
+  for(const [key,label] of Object.entries(looks)){
+    const [color,path]=layerIcons[key];
+    const tile=document.createElement("button");
+    tile.type="button";
+    tile.className="texture-gallery-tile"+(mode===key?" is-selected":"");
+    tile.title=label;
+    tile.setAttribute("aria-pressed",String(mode===key));
+    const img=document.createElement("img");
+    img.alt="";
+    img.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="'+color+'" stroke="#85818a" d="'+path+'"/></svg>');
+    const caption=document.createElement("span");
+    caption.textContent=key;
+    tile.append(img,caption);
+    tile.onclick=()=>choose(key);
+    host.lastElementChild!.append(tile);
+  }
+}
+const shirts=new WeakMap<THREE.Object3D,{mode:string,remove:()=>void,materials:THREE.MeshBasicMaterial[]}>();
+function showShirts(root:THREE.Object3D){
+  const host=byId("portrait-shirts");
+  host.hidden=false;
+  const current=shirts.get(root);
+  function choose(mode:string){
+    if(current?.mode===mode)current.materials.forEach(m=>m.visible=true);
+    else{
+      const materials:THREE.MeshBasicMaterial[]=[];
+      const remove=runway(root,"Sylvia_bust.vrm",mode,materials);
+      current?.remove();
+      shirts.set(root,{mode,remove,materials});
+    }
+    showShirts(root);
+  }
+  layerGallery("Shirt",host,shirtLooks,current?.mode,current?.materials[0].visible ?? false,choose,on=>{
+    if(current)current.materials.forEach(m=>m.visible=on);
+    else choose("Cloud");
+  });
+}
+
+function showTopSettings(root:THREE.Object3D, mode:string | undefined, choose:(name:string)=>void) {
+  const current=topMaterials.get(root);
+  layerGallery("Top",byId("portrait-top"),portraitLooks,mode,current?.[0]?.material.visible ?? false,
+    key=>{
+      if(key===mode){
+        current?.forEach(({material})=>material.visible=true);
+        showTopSettings(root,mode,choose);
+      }else choose(key);
+    },visible=>{
+      if(!current)choose("Scoop");
+      else current.forEach(({material})=>material.visible=visible);
+    });
+  showShirts(root);
+  byId("portrait-adjustments").hidden=!mode;
+  const tint=document.querySelector<HTMLInputElement>("#top-tint")!;
+  const opacity=document.querySelector<HTMLInputElement>("#top-opacity")!;
+  const reset=document.querySelector<HTMLButtonElement>("#top-reset")!;
+  tint.oninput=opacity.oninput=reset.onclick=null;
+  if(!mode)return;
+  const saved=topSettings.get(mode);
+  tint.value=saved?.tint ?? "#ffffff";
+  opacity.value=String(saved?.opacity ?? 100);
+  function apply(){
+    const fraction=opacity.valueAsNumber/100;
+    byId("top-percent").textContent=opacity.value+"%";
+    for(const original of topMaterials.get(root) ?? []){
+      const m=original.material;
+      m.color.set(tint.value);
+      m.opacity=original.opacity*fraction;
+      m.depthWrite=original.depthWrite && fraction===1;
+      const blend=original.transparent || fraction<1;
+      if(m.transparent!==blend){m.transparent=blend;m.needsUpdate=true;}
+    }
+  }
+  tint.oninput=opacity.oninput=()=>{
+    topSettings.set(mode,{tint:tint.value,opacity:opacity.valueAsNumber});
+    apply();
+  };
+  reset.onclick=()=>{
+    topSettings.delete(mode);
+    tint.value="#ffffff";
+    opacity.value="100";
+    apply();
+  };
+  apply();
+}
+
 const fittedMode = new WeakMap<THREE.Object3D,string>();
 const runwayState = new WeakMap<THREE.Object3D,()=>void>();
 const activeTextureSelections = new Map<string, string>();
@@ -1517,6 +1628,22 @@ function applyVariantSylToon(materials: any[], overrides?: Record<string, number
   }
 }
 
+const opaqueSettings=new WeakMap<THREE.Material,{transparent:boolean,alphaTest:number,alphaToCoverage:boolean}>();
+function setSheerFabric(material:THREE.Material,enabled:boolean){
+  const prior=opaqueSettings.get(material);
+  if(enabled&&!prior){
+    const {transparent,alphaTest,alphaToCoverage}=material;
+    opaqueSettings.set(material,{transparent,alphaTest,alphaToCoverage});
+    material.transparent=true;
+    material.alphaTest=.04;
+    material.alphaToCoverage=false;
+  }else if(!enabled&&prior){
+    Object.assign(material,prior);
+    opaqueSettings.delete(material);
+  }else return;
+  material.needsUpdate=true;
+}
+
 function setMaterialChannel(
   materials: any[],
   channel: "map" | "normalMap" | "shadeMultiply" | "matcap" | "emissiveMap",
@@ -1525,6 +1652,7 @@ function setMaterialChannel(
   for (const material of materials) {
     snapshotMaterialChannels(material);
     if (channel === "map") {
+      setSheerFabric(material,texture?.userData.sheerFabric===true);
       material.map = texture;
       if (material.uniforms?.map) material.uniforms.map.value = texture;
     } else if (channel === "normalMap") {
@@ -1548,6 +1676,7 @@ function restoreMaterialChannels(materials: any[]) {
   applyVariantSylToon(materials, undefined);
   for (const material of materials) {
     const map = originalMaterialMaps.get(material) ?? null;
+    setSheerFabric(material,false);
     material.map = map;
     if (material.uniforms?.map) material.uniforms.map.value = map;
     if (originalNormalMaps.has(material)) {
@@ -1642,6 +1771,7 @@ function loadVariantForMaterial(model: string, materialName: string, variant: Wa
         tex.dispose();
         return;
       }
+      tex.userData.sheerFabric=variant.map.startsWith("autumn/Sheer");
       setMaterialChannel(materials, "map", tex);
       if (variant.shadeMultiply === variant.map) setMaterialChannel(materials, "shadeMultiply", tex);
     })
@@ -1781,6 +1911,8 @@ function populateOutfitTextureControls(
   onModelLoad = true,
 ) {
   if (!outfitTexturePiecesEl || !studio) return;
+  byId("portrait-tops").hidden=true;
+  byId("portrait-shirts").hidden=true;
   outfitTexturePiecesEl.replaceChildren();
   if (!items.length) {
     const empty = document.createElement("p");
@@ -1901,13 +2033,17 @@ function populateOutfitTextureControls(
       actions.appendChild(button);
     }
     const design = runwayNames[model.replace(/\.vrm$/i,"")];
-    if (design) for(const mode of ["Knits","Runway","Midnight",...Object.keys(clubLooks)].filter(visibleLook)) {
+    const portrait = model === "Sylvia_bust.vrm";
+    const looks = portrait ? portraitLooks : clubLooks;
+    const fitted = portrait ? Object.keys(looks) : design ? ["Knits","Runway","Midnight",...Object.keys(looks)] : [];
+    const chooseLayer = new Map<string,()=>void>();
+    for(const mode of fitted.filter(visibleLook)) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn-secondary";
       const active=fittedMode.get(root)===mode;
       button.textContent = mode;
-      button.title = clubLooks[mode] ?? (mode==="Midnight"?"Crossed halter and pleated mini":(mode==="Knits"?knitNames:runwayNames)[model.replace(/\.vrm$/i,"")]);
+      button.title = looks[mode] ?? (mode==="Midnight"?"Crossed halter and pleated mini":(mode==="Knits"?knitNames:runwayNames)[model.replace(/\.vrm$/i,"")]);
       button.setAttribute("aria-pressed",String(active));
       button.onclick = () => {
         runwayState.get(root)?.();
@@ -1916,21 +2052,30 @@ function populateOutfitTextureControls(
           const selection = {...restore};
           for(const item of items)if(item.toggle && /Tops|Bottoms|Onepiece/i.test(item.material))
             selection[item.toggle.slotId] = "hidden";
-          const remove=runway(root,model,mode);
+          const materials:THREE.MeshBasicMaterial[]=[];
+          const remove=runway(root,model,mode,materials);
+          if(portrait)topMaterials.set(root,materials.map(material=>({
+            material,opacity:material.opacity,transparent:material.transparent,depthWrite:material.depthWrite
+          })));
           fittedMode.set(root,mode);
           syncTailoring(root,model,new Map());
           controller.apply(selection);
-          runwayState.set(root,()=>{remove();fittedMode.delete(root);controller.apply(restore);runwayState.delete(root)});
+          runwayState.set(root,()=>{remove();topMaterials.delete(root);fittedMode.delete(root);controller.apply(restore);runwayState.delete(root)});
         }
         renderGallery();
       };
-      actions.appendChild(button);
+      if(portrait)chooseLayer.set(mode,()=>button.click());
+      else actions.appendChild(button);
+    }
+    if(portrait){
+      byId("portrait-tops").hidden=false;
+      showTopSettings(root,fittedMode.get(root),name=>chooseLayer.get(name)?.());
     }
     outfitTexturePiecesEl.appendChild(actions);
-    styleControls(outfitTexturePiecesEl,root,model,actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop() || Object.hasOwn(clubLooks,fittedMode.get(root) ?? ""));
+    styleControls(outfitTexturePiecesEl,root,model,fittedMode.get(root) ?? actions.querySelector('button[aria-pressed="true"]')?.textContent ?? "Custom",textureBaseUrl,ivoryTop() || Object.hasOwn(clubLooks,fittedMode.get(root) ?? ""));
     if(wearing){
       const title=document.createElement("strong");
-      title.textContent=actions.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.title || design;
+      title.textContent=looks[fittedMode.get(root) ?? ""] || actions.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.title || design;
       outfitTexturePiecesEl.appendChild(title);
       return;
     }

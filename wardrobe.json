@@ -1935,6 +1935,90 @@
             "collection": "Lagoon",
             "map": "autumn/Lagoon.webp",
             "shadeMultiply": "autumn/Lagoon.webp"
+          },
+          {
+            "label": "Kitty",
+            "collection": "Kitty",
+            "map": "autumn/SheerKitty.webp",
+            "shadeMultiply": "autumn/SheerKitty.webp"
+          },
+          {
+            "label": "Crush",
+            "collection": "Crush",
+            "map": "autumn/SheerCrush.webp",
+            "shadeMultiply": "autumn/SheerCrush.webp"
+          },
+          {
+            "label": "Starlit",
+            "collection": "Starlit",
+            "map": "autumn/SheerStarlit.webp",
+            "shadeMultiply": "autumn/SheerStarlit.webp"
+          },
+          {
+            "label": "Flutter",
+            "collection": "Flutter",
+            "map": "autumn/SheerFlutter.webp",
+            "shadeMultiply": "autumn/SheerFlutter.webp"
+          },
+          {
+            "label": "Pearl",
+            "collection": "Pearl",
+            "map": "autumn/SheerPearl.webp",
+            "shadeMultiply": "autumn/SheerPearl.webp"
+          },
+          {
+            "label": "Luna",
+            "collection": "Luna",
+            "map": "autumn/SheerLuna.webp",
+            "shadeMultiply": "autumn/SheerLuna.webp"
+          },
+          {
+            "label": "Prowl",
+            "collection": "Prowl",
+            "map": "autumn/SheerProwl.webp",
+            "shadeMultiply": "autumn/SheerProwl.webp"
+          },
+          {
+            "label": "Lucky",
+            "collection": "Lucky",
+            "map": "autumn/SheerLucky.webp",
+            "shadeMultiply": "autumn/SheerLucky.webp"
+          },
+          {
+            "label": "Pace",
+            "collection": "Pace",
+            "map": "autumn/Pace.webp",
+            "shadeMultiply": "autumn/Pace.webp"
+          },
+          {
+            "label": "Mist",
+            "collection": "Mist",
+            "map": "autumn/Mist.webp",
+            "shadeMultiply": "autumn/Mist.webp"
+          },
+          {
+            "label": "Varsity",
+            "collection": "Varsity",
+            "map": "autumn/Varsity.webp",
+            "shadeMultiply": "autumn/Varsity.webp"
+          },
+          {
+            "label": "Drift",
+            "collection": "Drift",
+            "map": "autumn/Drift.webp",
+            "shadeMultiply": "autumn/Drift.webp"
+          },
+          {
+            "label": "Milk",
+            "collection": "Milk",
+            "map": "autumn/Milk.webp",
+            "shadeMultiply": "autumn/Milk.webp"
+          },
+          {
+            "label": "Veil",
+            "collection": "Veil",
+            "map": "autumn/SheerVeil.webp",
+            "shadeMultiply": "autumn/SheerVeil.webp"
           }
         ]
       }

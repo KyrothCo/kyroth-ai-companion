@@ -15,6 +15,16 @@ export const knitNames:Record<string,string>={
 };
 // Each fabric has a full, independently sampled sRGB map.
 const clothUrls = {
+  Cloud: new URL('./fabrics/Cloud.webp',import.meta.url).href,
+  Ribbon: new URL('./fabrics/Ribbon.webp',import.meta.url).href,
+  Boxy: new URL('./fabrics/Boxy.webp',import.meta.url).href,
+  Cocoon: new URL('./fabrics/Cocoon.webp',import.meta.url).href,
+  Pace: new URL('./fabrics/Pace.webp',import.meta.url).href,
+  Mist: new URL('./fabrics/Mist.webp',import.meta.url).href,
+  Varsity: new URL('./fabrics/Varsity.webp',import.meta.url).href,
+  Drift: new URL('./fabrics/Drift.webp',import.meta.url).href,
+  Milk: new URL('./fabrics/Milk.webp',import.meta.url).href,
+  Veil: new URL('./fabrics/Veil.webp',import.meta.url).href,
   fan: new URL('./fabrics/fan.webp',import.meta.url).href,
   stretch: new URL('./fabrics/stretch.webp',import.meta.url).href,
   diamond: new URL('./fabrics/diamond.webp',import.meta.url).href,
@@ -90,8 +100,46 @@ export const clubLooks:Record<string,string>={
 
 // Each panel is cut into new triangles in bind space. Keep the interpolated
 // bone influences at cut edges, including where two panels meet.
-export function runway(root:T.Object3D,file:string,mode="Runway"){
-  const everyday=Object.hasOwn(clubLooks,mode);
+// Clipping emits separate vertices per triangle. Smooth coincident positions
+// together without welding UVs or changing the inherited rig weights.
+function relaxShirt(g:T.BufferGeometry){
+  const pos=g.attributes.position, index=g.index!.array;
+  const ids=new Map<string,number>(), points:T.Vector3[]=[], links:Set<number>[]=[];
+  const ref=Array.from({length:pos.count},(_,i)=>{
+    const p=new T.Vector3().fromBufferAttribute(pos,i);
+    const key=p.toArray().map(v=>Math.round(v*1e6)).join(',');
+    if(!ids.has(key)){ids.set(key,points.length);points.push(p);links.push(new Set());}
+    return ids.get(key)!;
+  });
+  for(let i=0;i<index.length;i+=3)for(let j=0;j<3;j++){
+    const a=ref[index[i+j]],b=ref[index[i+(j+1)%3]];
+    links[a].add(b);links[b].add(a);
+  }
+  for(let pass=0;pass<5;pass++){
+    const next=points.map((p,i)=>{
+      const mean=new T.Vector3();
+      links[i].forEach(j=>mean.add(points[j]));
+      return p.clone().lerp(mean.divideScalar(links[i].size),links[i].size<5?.14:.48);
+    });
+    next.forEach((p,i)=>points[i]=p);
+  }
+  ref.forEach((id,i)=>{const p=points[id];pos.setXYZ(i,p.x,p.y,p.z)});
+}
+
+export const shirtLooks:Record<string,string>={
+  Cloud:'White boatneck tee', Ribbon:'Black lace cami', Boxy:'Oversized charcoal tee', Cocoon:'Off-shoulder rib knit'
+};
+
+export const portraitLooks:Record<string,string>={
+  Scoop:'Dove rib scoop cami', Campus:'Black varsity micro tee',
+  Sprint:'Lavender mock neck crop', Slant:'Asymmetric shrug',
+  Chantilly:'White cami with lace inset', Chiffon:'Open sheer shirt',
+};
+
+export function runway(root:T.Object3D,file:string,mode="Runway",materials?:T.MeshBasicMaterial[]){
+  const shirt=file==="Sylvia_bust.vrm" && Object.hasOwn(shirtLooks,mode);
+  const portrait=shirt || (file==="Sylvia_bust.vrm" && Object.hasOwn(portraitLooks,mode));
+  const everyday=portrait || Object.hasOwn(clubLooks,mode);
   if(!everyday && !["Knits","Midnight","Runway"].includes(mode))throw Error("Unknown outfit collection");
   const knit=mode==="Knits", fittedLook=mode!=="Runway";
   const model=file.replace(/\.vrm$/i,'');
@@ -100,13 +148,14 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
     const m=o as Body;
     if(m.isSkinnedMesh && m.material.name?.startsWith('N00_000_00_Body_00_SKIN')&&!m.material.name.includes('Outline'))body=m;
   });
-  if(!body||!runwayNames[model])throw Error('Missing runway fitting surface');
+  if(!body||(!portrait&&!runwayNames[model]))throw Error('Missing runway fitting surface');
   const joint=body.skeleton.bones.findIndex(b=>b.name==='J_Bip_L_UpperArm');
   const offset=body.skeleton.boneInverses[joint].clone().invert().elements[13]-1.564;
   // Patterns were drawn on the 1.564 m shoulder rig. Preserve the knee,
   // hip, waist and shoulder stations rather than shifting the floor too.
   const stations=[[0,0],[.654,.636],[1.069,.969],[1.315,1.183],[1.564,1.426],[1.639,1.498],[1.886,1.75]];
   function height(y:number,inverse=false){
+    if(portrait)return y;
     if(root.userData.sylviaBody!==175)return y+(inverse?-offset:offset);
     const a=Number(inverse), b=1-a;
     let i=1;
@@ -134,14 +183,33 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
     const uv:number[]=[];
     const fabricId = fabric;
     const lace=name==="Lace waist" || name==="Lace hem" || name==="Flutter nightie";
-    const cloth:Fabric=details[name] ?? (
+    const cloth:Fabric=portrait ? name as Fabric : details[name] ?? (
       lace ? (mode==="Rosette"?"forest":"midnight") :
       everyday ? (mode==="Rosette"?"corset":mode==="Riot"?"hide":"velour") :
       fabricId===-2 ? "metal" : fabricId<0 ? "hide" : (knit?knits:club)[fabricId]
     );
     const xyz:number[]=[],rgb:number[]=[],ids:number[]=[],weights:number[]=[],ix:number[]=[];
     function put(p:T.Vector3,w:Map<number,number>,light:number){
-      if(knit || !fittedLook){
+      if(portrait){
+        // Reserve the print for the centre front and extend plain cloth to the sleeves.
+        if(name==='Varsity'){
+          const mid=1.39;
+          const u=.5+p.x*3.3, v=.5+(p.y-mid)*12;
+          // Stay inside the unprinted border. Keep adjacent UVs continuous at the print edge.
+          const border = .115;
+          const across = T.MathUtils.clamp(u,border,1-border);
+          const vertical = T.MathUtils.clamp(v,.06,.94);
+          uv.push(across,vertical);
+        }else{
+          const wrap=Math.atan2(p.x,abs(p.z-.012))/Math.PI;
+          if(shirt){
+            const arm=T.MathUtils.smoothstep(abs(p.x),.143,.202);
+            const around=Math.atan2(p.y-1.419,abs(p.z+.012))/PI;
+            uv.push(.5+T.MathUtils.lerp(wrap*2.2,around*1.25,arm),
+              T.MathUtils.lerp((p.y-1.15)*3.8,(.42-abs(p.x))*4,arm));
+          }else uv.push(.5+wrap*2.3,p.y*15);
+        }
+      }else if(knit || !fittedLook){
         // Mirror the repeat at the side seams instead of flattening it in profile.
         const x=abs(p.x);
         const wrap=Math.atan2(p.x,abs(p.z-.025))/PI;
@@ -168,10 +236,13 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
       g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));
       g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-      g.setIndex(ix);g.computeVertexNormals();
+      g.setIndex(ix);
+      if(shirt)relaxShirt(g);
+      g.computeVertexNormals();
       lineGarment(g,.0025);
       const mesh=new T.SkinnedMesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
       mesh.material.map=albedo(cloth);
+      if(portrait)materials?.push(mesh.material);
       if(lace){
         mesh.material.transparent=true;
         mesh.material.depthWrite=false;
@@ -185,15 +256,66 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
     return {put,ix,finish,uv};
   }
   function panel(name:string,cut:Cut,tone:number,trim:number,lo:number,hi:number,lift=0.004){
-    const {put,ix,finish}=piece(name);
+    const {put,ix,finish,uv}=piece(name);
     const distance=(v:Vertex)=>cut(v.p.x,v.p.y,v.p.z);
     function emit(v:Vertex,d:number){
       const n=v.n.clone().normalize();
       const x=abs(v.p.x);
       const sleeve=knit && (name==='Open cardigan'||name==='Cable dress');
       const puff=sleeve?T.MathUtils.smoothstep(x,.139,.27)*(.022+.004*sin(86*x+v.p.z*14)):0;
-      const p=v.p.clone().addScaledVector(n,lift+puff);
-      const shade=0.74+0.19*n.y+0.15*n.z+0.21*max(0,n.z*0.85-n.x*0.5)**8;
+      // Keep the inner tops inside the sleeve and waist openings of an overshirt.
+      const innerLift=portrait && !shirt ? min(lift*.4,.004) : lift;
+      const p=v.p.clone().addScaledVector(n,innerLift+puff);
+      if(shirt){
+        const y=v.p.y;
+        const arm=T.MathUtils.smoothstep(x,.134,.19);
+        const slip=mode==='Ribbon';
+        const knitwear=mode==='Cocoon';
+        const cuff=knitwear ? .409 : mode==='Cloud' ? .313 : .336;
+        const trim=(lift-(slip ? .019 : knitwear ? .026 : .025))*.32;
+        // Taper into close-fitting cuffs, back and hem. Keep volume only
+        // in the middle of the sleeve and through the front chest panel.
+        const waist=T.MathUtils.smoothstep(y,1.155,1.245);
+        const sleeveRoom=1-T.MathUtils.smoothstep(x,cuff-.066,cuff-.008);
+        const sleeveGap=.006+sleeveRoom*(knitwear ? .008 : .003);
+        const torsoGap=.0048+waist*(slip ? .001 : .003);
+        // Allow for the curved side seam under the arm, away from the openings.
+        const side=T.MathUtils.smoothstep(x,.055,.1)*(1-arm);
+        const chest=T.MathUtils.smoothstep(y,1.234,1.28)*(1-T.MathUtils.smoothstep(y,1.365,1.41))
+          *T.MathUtils.smoothstep(v.p.z,.015,.065);
+        const clearance=T.MathUtils.lerp(torsoGap,sleeveGap,arm)+trim+chest*(.002+.01*side);
+        p.copy(v.p).addScaledVector(n,clearance);
+        const front=T.MathUtils.smoothstep(v.p.z,.018,.081)*(1-arm);
+        if(front>0){
+          // Fade the continuous chest arc into the waist before the lower edge.
+          const arc=Math.sqrt(max(0,1-(x/.15)**2));
+          const upper=T.MathUtils.smoothstep(y,1.325,1.455);
+          const depth=.041+.118*arc+clearance-upper*.111;
+          const floor=max(p.z,v.p.z+clearance);
+          const envelope=(depth+floor+Math.hypot(depth-floor,.012))*.5;
+          const drape=T.MathUtils.smoothstep(y,1.177,1.291);
+          p.z=T.MathUtils.lerp(p.z,envelope,front*drape);
+          p.y=T.MathUtils.lerp(p.y,y,front*drape*(1-upper));
+        }
+      }
+      if(portrait && !shirt && p.z>.07){
+        const bridge=T.MathUtils.smoothstep(p.y,1.25,1.31)*(1-T.MathUtils.smoothstep(p.y,1.345,1.41));
+        p.z+=max(0,.15+innerLift-p.z)*bridge*(1-T.MathUtils.smoothstep(x,.015,.06));
+      }
+      // Anchor the upper edge to the rig after the front drape has been applied.
+      // The straps and neck binding need millimetres of ease, even in profile.
+      if(portrait){
+        const strap=mode==='Ribbon';
+        const rise=!shirt ? T.MathUtils.smoothstep(v.p.y,1.333,1.38)
+          : strap ? T.MathUtils.smoothstep(v.p.y,1.339,1.383)
+          : T.MathUtils.smoothstep(v.p.y,1.36,1.412);
+        const fit=rise*(1-T.MathUtils.smoothstep(x,shirt ? .124 : .14,shirt ? .178 : .19));
+        const sideSeam=strap ? .009*T.MathUtils.smoothstep(x,.067,.101)*(1-T.MathUtils.smoothstep(v.p.y,1.375,1.401)) : 0;
+        const gap=shirt ? sideSeam+(strap ? .0026 : .004)+(name==='Drift'||lift>.025 ? .0008 : 0)
+          : min(innerLift,.0018);
+        p.lerp(v.p.clone().addScaledVector(n,gap),fit);
+      }
+      const shade=shirt ? .92+.055*n.y*T.MathUtils.smoothstep(x,.132,.2)+.022*sin(133*p.x+12*p.y)*(1-T.MathUtils.smoothstep(p.y,1.19,1.33)) : 0.74+0.19*n.y+0.15*n.z+0.21*max(0,n.z*0.85-n.x*0.5)**8;
       return put(p,v.w,shade);
     }
     function clip(a:Vertex,b:Vertex,c:Vertex,depth:number){
@@ -210,6 +332,11 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
         if(x*y<0)face.push(emit(interpolate(u,v,x/(x-y)),0));
       }
       side(a,b,da,db);side(b,c,db,dc);side(c,a,dc,da);
+      // Each clipped polygon owns its vertices. Assign the entire back face to
+      // plain cloth so interpolation cannot cross the front graphic twice.
+      if(portrait && name==='Varsity' && a.p.z+b.p.z+c.p.z<.075){
+        for(const i of face)uv[2*i+1]=.06;
+      }
       for(let i=2;i<face.length;i++)ix.push(face[0],face[i-1],face[i]);
     }
     for(let i=0;i<indices.length;i+=3){
@@ -305,7 +432,84 @@ export function runway(root:T.Object3D,file:string,mode="Runway"){
       fabric=-3;
       panel(name,cut,tint,ink,lo,hi,lift);
     };
-    if(mode==="Rosette" || mode==="Moonlight"){
+    if(portrait){
+      const top=(cloth:Fabric,cut:Cut,lift=.005,opacity=1)=>{
+        panel(cloth,cut,white,ink,1.14,1.51,lift);
+        const m=parts[parts.length-1];
+        if(opacity<1){
+          m.material.transparent=true;
+          m.material.opacity=opacity;
+          m.material.depthWrite=false;
+          m.renderOrder=4;
+        }
+      };
+      const cami=(cloth:Fabric,base:number,dip:number,strap:number,lift:number)=>{
+        top(cloth,(x,y,z)=>{
+          const u=abs(x);
+          const neckline=z>0?dip+.044*(u/strap)**2:1.35+.025*(u/strap)**2;
+          const edge=min(neckline,1.384-.95*max(0,u-strap));
+          return min(y-base-.04*x,1.469-y,max(edge-y,.0045-abs(u-strap)));
+        },lift);
+      };
+      switch(mode){
+        case 'Cloud':
+        case 'Boxy': {
+          const wide=mode==='Cloud';
+          const neck=(x:number)=>(wide?1.421:1.441)+.033*T.MathUtils.smoothstep(abs(x),0,wide?.128:.081)
+            +.04*T.MathUtils.smoothstep(abs(x),.084,.138);
+          const end=wide?.313:.336;
+          const cut:Cut=(x,y)=>min(end-abs(x),neck(x)-y,y-1.153);
+          top(mode,cut,.025);
+          top(mode,(x,y,z)=>min(cut(x,y,z),max(y-neck(x)+.007,1.168-y,abs(x)-end+.01)),.028);
+          break;
+        }
+        case 'Ribbon': {
+          const edge=(x:number)=>1.346+.042*(x/.09)**2;
+          const cut:Cut=(x,y)=>min(y-1.154,1.474-y,max(.007-abs(abs(x)-.09),min(edge(x)-y,1.39-y-.82*max(0,abs(x)-.09))));
+          top('Ribbon',cut,.019);
+          top('Drift',(x,y,z)=>min(cut(x,y,z),y-edge(x)+.014+.002*sin(450*x)),.022);
+          break;
+        }
+        case 'Cocoon': {
+          const edge=(x:number)=>1.401+.09*T.MathUtils.smoothstep(abs(x),.132,.22);
+          const cut:Cut=(x,y)=>min(.409-abs(x),edge(x)-y,y-1.153);
+          top('Cocoon',cut,.026);
+          top('Cocoon',(x,y,z)=>min(cut(x,y,z),max(y-edge(x)+.033,1.178-y,abs(x)-.386)),.031);
+          break;
+        }
+        case 'Scoop':
+          cami('Mist',1.212,1.337,.095,.005);
+          break;
+        case 'Campus':
+          top('Varsity',(x,y)=>min(.303-abs(x),1.47-y,y-1.356+.17*abs(x)),.013);
+          break;
+        case 'Sprint': {
+          // Sweep the armholes inward, leaving the collar continuous around the neck.
+          const hem=(x:number)=>1.264-.006*T.MathUtils.smoothstep(abs(x),0,.115);
+          top('Pace',(x,y)=>{
+            const width=max(.046,.145-.78*max(0,y-1.335));
+            return min(1.498-y,width-abs(x),y-hem(x));
+          },.005);
+          top('Pace',(x,y)=>min(y-hem(x),hem(x)+.018-y),.007);
+          top('Pace',(x,y)=>min(1.498-y,y-1.478),.008);
+          break;
+        }
+        case 'Slant':
+          top('Mist',(x,y)=>min(.278-abs(x),1.435+.145*x+.076*T.MathUtils.smoothstep(abs(x),.126,.183)-y,y-1.372+.23*abs(x)),.011,.83);
+          break;
+        case 'Chantilly':
+          top('Drift',(x,y)=>min(.09-abs(x),y-1.29,1.341+.46*abs(x)+.002*sin(580*x)-y));
+          cami('Milk',1.194,1.337,.087,.009);
+          break;
+        case 'Chiffon': {
+          const edge=(x:number,y:number)=>abs(x)-.016-.048*T.MathUtils.smoothstep(y,1.2,1.435);
+          top('Veil',(x,y,z)=>min(.417-abs(x),1.466-y,y-1.155,max(.005-z,edge(x,y))),.008,.45);
+          top('Veil',(x,y,z)=>min(1.466-y,y-1.155,z-.005,.007-abs(edge(x,y))),.014);
+          top('Veil',(x,y)=>min(.42-abs(x),abs(x)-.388),.014);
+          break;
+        }
+      }
+    }else if(mode==="Rosette" || mode==="Moonlight"){
       const dress=mode==="Moonlight";
       const base=dress?0x243d5e:0x1c5445;
       const trim=dress?0xc8dded:0x122d28;
