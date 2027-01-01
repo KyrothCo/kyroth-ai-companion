@@ -41,13 +41,14 @@ const rotation = new Quaternion();
 const studioKey = new Color(0xc9d9ff).lerp(new Color(0xffd9b8), .75);
 const studioFill = new Vector3().setFromSphericalCoords(1,77*Math.PI/180,-117*Math.PI/180);
 export const celRig = {
-  rigKey: { value: new Color(0,0,0) },
+  rigKey: { value: new Vector3() },
   rigFill: { value: new Vector3() },
   rigFillBase: { value: studioFill },
   rigBack: { value: new Vector3() }
 };
 export function updateCelLight(head: Object3D | null, key: DirectionalLight, fill?: DirectionalLight, rim?: DirectionalLight) {
-  celRig.rigKey.value.copy(key.color).multiplyScalar(key.intensity/(Math.PI*.8)).sub(studioKey);
+  const gain = key.intensity / (Math.PI * .8);
+  celRig.rigKey.value.set(key.color.r * gain - studioKey.r, key.color.g * gain - studioKey.g, key.color.b * gain - studioKey.b);
   if (fill) celRig.rigFill.value.subVectors(fill.position,fill.target.position).normalize()
     .multiplyScalar(fill.visible ? fill.intensity/(Math.PI*.28) : 0);
   else celRig.rigFill.value.copy(studioFill);

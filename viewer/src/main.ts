@@ -1,3 +1,7 @@
+import {createWander} from "./wander.ts";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { createRoom, getRoomBackground, type RoomMood, type RoomPropId } from "./room.ts";
+import { createAmbientAudio } from "./audio.ts";
 import { LIGHT_RIGS } from "./lightingRigs";
 import { updateCelLight } from "./syltoon/celLight";
 import {installFlatFace, updateFlatFace} from "./flatFace";
@@ -113,6 +117,11 @@ function snapshotSettings() {
       c2: glyphC2El?.value ?? "#ff5fd2",
       c3: glyphC3El?.value ?? "#fff3b0",
     },
+    room: showRoomEl?.checked ?? true,
+    roomMood: (roomMoodEl?.value as RoomMood) ?? "golden",
+    showGrid: showGridEl?.checked ?? false,
+    wander: wanderToggleEl.checked,
+    props: room.getPropStates(),
     camera: cameraPresetEl?.value ?? "full",
     eyeBlink: eyeBlinkEl?.checked ?? true,
     quality: qualityEl?.value ?? "fast",
@@ -277,6 +286,26 @@ function applySettings(saved: Record<string, any> = {}, { immediate = false }: {
     cameraPresetEl.value = String(saved.camera);
     syncCameraBar?.();
   }
+  wanderToggleEl.checked = Boolean(saved.wander);
+  for(const id of Object.keys(propSwitchEls) as RoomPropId[]){
+    if(typeof saved.props?.[id] === "boolean") room.setPropState(id,saved.props[id]);
+  }
+  syncPropSwitches();
+  if (showRoomEl && saved.room != null) {
+    showRoomEl.checked = Boolean(saved.room);
+  }
+  if (roomMoodEl && saved.roomMood) {
+    const m = String(saved.roomMood);
+    if (m === "night" || m === "dusk" || m === "golden" || m === "crimson") {
+      roomMoodEl.value = m;
+      syncRoomMoodBar?.();
+    }
+  }
+  if (showGridEl && saved.showGrid != null) {
+    showGridEl.checked = Boolean(saved.showGrid);
+    grid.visible = showGridEl.checked;
+  }
+  syncRoomState();
   if (eyeBlinkEl && saved.eyeBlink != null) {
     eyeBlinkEl.checked = Boolean(saved.eyeBlink);
     studio?.setAutoBlink?.(eyeBlinkEl.checked);
@@ -313,7 +342,10 @@ const animTimeEl = byId("anim-time");
 const animTimeValueEl = byId("anim-time-value");
 const loopEl = byId("loop");
 const statusEl = byId("status");
-const showGridEl = byId("show-grid");
+const showGridEl = byId<HTMLInputElement>("show-grid");
+const showRoomEl = byId<HTMLInputElement>("show-room");
+const roomMoodEl = byId<HTMLSelectElement>("room-mood");
+
 const eyeBlinkEl = byId("eye-blink");
 const expressionNameEl = byId("expression-name");
 const stageExpressionSelectEl = byId("stage-expression-select");
@@ -747,7 +779,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.98;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x121316);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.background = new THREE.Color(0x0c0e14);
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+pmremGenerator.dispose();
+
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 const animeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far);
@@ -844,6 +883,10 @@ function applyCameraView(name, { immediate = false } = {}) {
   const view = cameraView(name);
   const endPos = new THREE.Vector3(...view.pos);
   const endTarget = new THREE.Vector3(...view.target);
+  if(studio && showRoomEl.checked){
+    endTarget.add(studio.vrm.scene.position);
+    endPos.add(studio.vrm.scene.position);
+  }
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if (immediate || reducedMotion) {
     cameraTransition = null;
@@ -1192,8 +1235,136 @@ function syncComposer(rebuild = false) {
 const grid = new THREE.GridHelper(4, 16, 0x333540, 0x25262c);
 grid.material.depthWrite = false;
 scene.add(grid);
-const backgrounds=backgroundControls(scene,grid,canvas,showGridEl,()=>writeSettings({background:backgrounds.snapshot()}));
+const backgrounds=backgroundControls(scene,grid,canvas,showGridEl,()=>{showRoomEl.checked=false;syncRoomState();writeSettings(snapshotSettings())});
 
+const room = createRoom(renderer);
+scene.add(room.group);
+
+function syncRoomState() {
+  const showRoom = showRoomEl?.checked ?? true;
+  const rawMood = roomMoodEl?.value ?? "golden";
+  const mood: RoomMood =
+    rawMood === "dusk" || rawMood === "night" || rawMood === "crimson" ? rawMood : "golden";
+  room.setMood(mood);
+  room.setVisible(showRoom);
+  if (showRoom) {
+    const { background, fog, fogDensity } = getRoomBackground(mood);
+    scene.background = new THREE.Color(background);
+    scene.fog = new THREE.FogExp2(fog, fogDensity);
+    scene.environmentIntensity = mood === "golden" ? 0.68 : mood === "dusk" ? 0.48 : mood === "crimson" ? 0.44 : 0.4;
+  } else {
+    backgrounds.reapply();
+    if(studio && walker){
+      camera.position.sub(studio.vrm.scene.position);
+      controls.target.sub(studio.vrm.scene.position);
+      walker.reset();
+    }
+    scene.fog = null;
+    scene.environmentIntensity = 0.55;
+  }
+}
+
+
+// --- Interactive Props, Ambient Audio & Autonomous Wandering Controller ---
+const ambientAudio = createAmbientAudio();
+const propSwitchEls: Record<RoomPropId, HTMLInputElement | null> = {
+  neon: document.getElementById("prop-neon") as HTMLInputElement | null,
+  candles: document.getElementById("prop-candles") as HTMLInputElement | null,
+  pc: document.getElementById("prop-pc") as HTMLInputElement | null,
+  rain: document.getElementById("prop-rain") as HTMLInputElement | null,
+  fairy: document.getElementById("prop-fairy") as HTMLInputElement | null,
+  wardrobe: document.getElementById("prop-wardrobe") as HTMLInputElement | null,
+};
+
+function syncPropSwitches() {
+  const states = room.getPropStates();
+  (Object.keys(propSwitchEls) as RoomPropId[]).forEach((id) => {
+    const el = propSwitchEls[id];
+    if (el) el.checked = states[id];
+  });
+}
+
+(Object.keys(propSwitchEls) as RoomPropId[]).forEach((id) => {
+  propSwitchEls[id]?.addEventListener("change", () => {
+    const on = Boolean(propSwitchEls[id]?.checked);
+    room.setPropState(id, on);
+    writeSettings(snapshotSettings());
+  });
+});
+
+// Raycast 3D clickable room props (ignore orbit drags)
+const propRaycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let downX = 0;
+let downY = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  downX = e.clientX;
+  downY = e.clientY;
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  if (!(showRoomEl?.checked ?? true)) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  propRaycaster.setFromCamera(pointerNdc, camera);
+  const toggled = room.handleClick(propRaycaster);
+  if (toggled) { syncPropSwitches(); writeSettings(snapshotSettings()); }
+});
+
+// Web Audio lo-fi synth & rain controls
+const audioLofiEl = document.getElementById("audio-lofi") as HTMLInputElement | null;
+const audioLofiVolEl = document.getElementById("audio-lofi-vol") as HTMLInputElement | null;
+const audioLofiVolValEl = document.getElementById("audio-lofi-vol-value");
+const audioRainEl = document.getElementById("audio-rain") as HTMLInputElement | null;
+const audioRainVolEl = document.getElementById("audio-rain-vol") as HTMLInputElement | null;
+const audioRainVolValEl = document.getElementById("audio-rain-vol-value");
+
+audioLofiEl?.addEventListener("change", () => {
+  ambientAudio.setLofiEnabled(audioLofiEl.checked);
+});
+audioLofiVolEl?.addEventListener("input", () => {
+  const v = Number(audioLofiVolEl.value);
+  ambientAudio.setLofiVolume(v);
+  if (audioLofiVolValEl) audioLofiVolValEl.textContent = v.toFixed(2);
+});
+audioRainEl?.addEventListener("change", () => {
+  ambientAudio.setRainEnabled(audioRainEl.checked);
+  if (audioRainEl.checked && !room.getPropStates().rain) {
+    room.setPropState("rain", true);
+    syncPropSwitches();
+  }
+});
+audioRainVolEl?.addEventListener("input", () => {
+  const v = Number(audioRainVolEl.value);
+  ambientAudio.setRainVolume(v);
+  if (audioRainVolValEl) audioRainVolValEl.textContent = v.toFixed(2);
+});
+
+// Sylvia Room Spot Movement & Autonomous Wandering State
+const wanderToggleEl = document.getElementById("sylvia-wander") as HTMLInputElement | null;
+const roomSpotsBarEl = document.getElementById("room-spots-bar");
+let walker: ReturnType<typeof createWander> | undefined;
+function playSpotClip(fileName: string, fade = 0.35) {
+  if (!studio) return;
+  void studio.playAnimation(fileName, { fade, loop: true }).catch(error => {
+    console.warn("Room animation failed", fileName, error);
+    if (fileName !== "idle.vrma") void playIdle();
+  });
+}
+
+function setSpotButtonActive(spotId: string) {
+  if (!roomSpotsBarEl) return;
+  for (const btn of roomSpotsBarEl.querySelectorAll<HTMLButtonElement>("[data-room-spot]")) {
+    btn.classList.toggle("is-active", btn.dataset.roomSpot === spotId);
+  }
+}
+
+roomSpotsBarEl?.addEventListener("click", e=>{
+  const id=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-room-spot]")?.dataset.roomSpot;
+  if(id && showRoomEl.checked) walker?.move(id);
+});
+wanderToggleEl.onchange = () => writeSettings(snapshotSettings());
 /** @type {Awaited<ReturnType<typeof createStudio>> | null} */
 let studio = null;
 let textureBaseUrl = "/textures/";
@@ -1201,6 +1372,16 @@ const clock = new THREE.Clock();
 
 showGridEl.addEventListener("change", () => {
   grid.visible = showGridEl.checked;
+});
+
+showRoomEl?.addEventListener("change", () => {
+  syncRoomState();
+  writeSettings(snapshotSettings());
+});
+
+roomMoodEl?.addEventListener("change", () => {
+  syncRoomState();
+  writeSettings(snapshotSettings());
 });
 
 eyeBlinkEl?.addEventListener("change", () => {
@@ -1382,6 +1563,11 @@ const syncCameraBar = bindSegmentedSelect(
   cameraPresetEl,
   byId("camera-preset-bar"),
   "data-camera-preset",
+);
+const syncRoomMoodBar = bindSegmentedSelect(
+  roomMoodEl,
+  byId("room-mood-bar"),
+  "data-room-mood",
 );
 bindSegmentedSelect(
   lightTargetEl,
@@ -2453,6 +2639,14 @@ async function loadVrm(overrideUrl?: string, modelOverride?: string) {
     previousStudio.dispose();
   }
   studio = nextStudio;
+  walker = createWander(studio.vrm.scene,playSpotClip,setSpotButtonActive);
+  setSpotButtonActive("center");
+  studio.vrm.scene.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = false;
+    }
+  });
   currentModelFile = overrideUrl ? currentModelFile : selectedModel;
   populateOutfitControls(modelFiles, selectedModel, Boolean(overrideUrl));
   studio.setSpeed(animSpeedEl?.value ?? 1);
@@ -2884,6 +3078,8 @@ for (const el of [glyphC1El, glyphC2El, glyphC3El]) {
 syncGlyphRows();
 
 const loadingOverlay = document.getElementById("loader");
+const roomFace = new THREE.Vector3();
+const focusDelta = new THREE.Vector3();
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
@@ -2902,8 +3098,28 @@ function animate() {
     tunePerformance(fps);
   }
   if (!stepCameraTransition(now)) controls.update();
+  if(showRoomEl.checked && studio){
+    const pos=studio.vrm.scene.position;
+    const x=pos.x,z=pos.z;
+    walker?.step(Math.min(delta,.1),wanderToggleEl.checked);
+    camera.position.x+=pos.x-x;camera.position.z+=pos.z-z;
+    controls.target.x+=pos.x-x;controls.target.z+=pos.z-z;
+  }
+
   studio?.update(delta);
   const head = studio?.vrm?.humanoid?.getRawBoneNode("head");
+  if(showRoomEl.checked && head){
+    head.updateWorldMatrix(true,false);
+    roomFace.set(0,.055,.045).applyMatrix4(head.matrixWorld);
+    if(!cameraTransition){
+      const distance=camera.position.distanceTo(controls.target);
+      const tight=1-THREE.MathUtils.smoothstep(distance,1.3,2.3);
+      focusDelta.subVectors(roomFace,controls.target).multiplyScalar(tight*(1-Math.exp(-8*delta)));
+      controls.target.add(focusDelta);
+      camera.position.add(focusDelta);
+    }
+    room.update(delta,clock.elapsedTime,camera,roomFace);
+  }
   updateFlatFace(head, flatFaceEl?.checked);
   updateCelLight(head, key, fill, backLight);
   if(studio)syncHems(studio.vrm.scene);

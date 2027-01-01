@@ -611,995 +611,112 @@ function windowBell(u, t0, t1, ramp = 0.24) {
 // 12 Anatomically Refined, Smoothly Looping VRMA Clips (30 fps, meter scale)
 // ---------------------------------------------------------------------------
 const CLIPS = [
-  // 1. catwalk_pose.vrma — Editorial runway contrapposto stance & poised hip weight shift
   {
-    name: "catwalk_pose",
-    duration: 8.0,
-    fps: 30,
+    name: "walk",
+    duration: 1.0,
+    fps: 60,
+    allowFootLift: true,
     sample(u) {
       const ph = u * TAU;
-      const sway = Math.sin(ph);        // -1 (weight right) .. +1 (weight left)
-      const sway2 = Math.sin(ph * 2);
-      const breath = Math.sin(ph * 2 + 0.5);
+      const halfStride = 1.05 * 0.25; // Match room cruise speed over a half-cycle.
+
+      // Helper for one foot over phase t in [0, 1):
+      // [0.0, 0.5] = stance (contact -> flat -> push-off), [0.5, 1.0] = swing forward
+      const evalFoot = (tRaw, sideSign) => {
+        const t = ((tRaw % 1) + 1) % 1;
+        const xBase = sideSign * 0.046; // Narrow track with clearance for both shoes.
+        if (t < 0.5) {
+          const s = t / 0.5; // 0..1 stance
+          const z = 0.085 + lerp(halfStride, -halfStride, s);
+          // Heel-strike (-10°) -> flat (0°) -> toe push-off (+26°)
+          let footPitch = 0;
+          if (s < 0.22) {
+            footPitch = lerp(-10, 0, smoothstep(s / 0.22));
+          } else if (s > 0.62) {
+            footPitch = lerp(0, 26, smoothstep((s - 0.62) / 0.38));
+          }
+          const x = xBase; // Keep the planted foot fixed laterally.
+          return {
+            toe: [x, TOE_REST_Y, z],
+            footPitch,
+            toesPitch: -footPitch,
+          };
+        }
+        const s = (t - 0.5) / 0.5; // 0..1 swing
+        const sEase = smoothstep(s);
+        const z = 0.085 + lerp(-halfStride, halfStride, sEase);
+        const lift = Math.sin(s * Math.PI) ** 1.35 * 0.057;
+        // Relaxed plantarflexion leaving floor -> neutral mid-swing -> slight heel-strike prep
+        let footPitch = 0;
+        if (s < 0.42) {
+          footPitch = lerp(26, 6, smoothstep(s / 0.42));
+        } else {
+          footPitch = lerp(6, -10, smoothstep((s - 0.42) / 0.58));
+        }
+        const x = xBase + sideSign * Math.sin(s * Math.PI) ** 2 * 0.011;
+        return {
+          toe: [x, TOE_REST_Y + lift, z],
+          footPitch,
+          toesPitch: -footPitch,
+        };
+      };
+
+      const leftF = evalFoot(u, 1);
+      const rightF = evalFoot(u + 0.5, -1);
+
+      // Weight shift over planted foot (left planted ~u=0.25 -> +X, right planted ~u=0.75 -> -X)
+      const weightShift = Math.sin(ph);
+      const doubleBob = 0.5 + 0.5 * Math.cos(ph * 2); // peak near contact/passing compression
+
+      // Opposite arm swing (when left leg is forward at u=0, right arm swings forward)
+      const lArmSwing = -Math.cos(ph - 0.17);
+      const rArmSwing = -lArmSwing;
 
       return buildPoseFrame({
-        hipsXZ: [sway * 0.068, Math.cos(ph * 2) * 0.012],
-        hipDip: 0.014 + Math.abs(sway) * 0.012,
-        hipsRot: [3, -sway * 11, sway * 7.5],
-        spineRot: [-1.5, sway * 4.5, -sway * 3.5],
-        chestRot: [-2 + breath * 1.2, sway * 4, -sway * 3],
-        upperChestRot: [-1.5, sway * 2, -sway * 2],
-        neckRot: [2, -sway * 4, sway * 1.5],
-        headRot: [3.5 + breath * 1.0, -sway * 6, sway * 3.5],
-        leftShoulderRot: [0, 0, -2 + sway * 1.5],
-        rightShoulderRot: [0, 0, 2 + sway * 1.5],
-
-        leftToe: [0.075, TOE_REST_Y, 0.055 + sway * 0.012],
-        rightToe: [-0.075, TOE_REST_Y, 0.055 - sway * 0.012],
-        leftFootPitch: Math.max(0, -sway) * 16,
-        rightFootPitch: Math.max(0, sway) * 16,
-        leftFootYaw: 9,
-        rightFootYaw: -9,
-
-        // Left wrist cleanly hugs left hip crest curve; fingers wrap forward
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.008,
-          leftHipCrest[1] + 0.015 + sway * 0.006,
-          leftHipCrest[2] + 0.002,
+        hipsXZ: [weightShift * 0.041, 0],
+        hipDip: 0.006 + doubleBob * 0.006,
+        hipsRot: [
+          1.6 + Math.cos(ph * 2) * 0.65,
+          -Math.cos(ph) * 9.5, // pelvis twists left-forward when left leg leads
+          Math.sin(ph - 0.12) * 5.8, // Raise the supporting hip, release the swing side.
         ],
-        leftElbowPole: [0.92, -0.15, -0.45],
-        leftFingerDir: [0.12, -0.82, 0.56],
-        leftPalmDir: [-0.95, -0.2, 0.15],
-        leftHandPose: "hipGrip",
+        spineRot: [-1.0, Math.cos(ph) * 5.1, -weightShift * 3.2],
+        chestRot: [-1.2, Math.cos(ph) * 4.1, -weightShift * 2.4],
+        upperChestRot: [-0.6, Math.cos(ph) * 3.2, -weightShift * 1.3],
+        neckRot: [0.8, -Math.cos(ph) * 1.8, weightShift * 0.55],
+        headRot: [0.8 + Math.cos(ph * 2) * 0.42, -Math.cos(ph) * 1.4, weightShift * 0.55],
+        leftShoulderRot: [1.5, -lArmSwing * 4.5, -1.5],
+        rightShoulderRot: [1.5, rArmSwing * 4.5, 1.5],
 
-        rightHandTarget: ({ hipsPos }) => [
-          hipsPos[0] - 0.21 - sway * 0.015,
-          hipsPos[1] - 0.07 + sway2 * 0.012,
-          hipsPos[2] + 0.065 - sway * 0.025,
+        leftToe: leftF.toe,
+        rightToe: rightF.toe,
+        leftFootPitch: leftF.footPitch,
+        rightFootPitch: rightF.footPitch,
+        leftToesPitch: leftF.toesPitch,
+        rightToesPitch: rightF.toesPitch,
+        leftFootYaw: 4,
+        rightFootYaw: -4,
+        leftMinKnee: 0.06,
+        rightMinKnee: 0.06,
+
+        leftHandTarget: ({ lSock, hipsPos }) => [
+          lSock[0] + 0.069 + Math.abs(lArmSwing) * 0.012,
+          hipsPos[1] - 0.025 + Math.max(0, lArmSwing) * 0.048 + Math.max(0, -lArmSwing) * 0.022,
+          hipsPos[2] + lArmSwing * 0.163,
         ],
-        rightElbowPole: [-0.65, -0.35, -0.75],
-        rightFingerDir: [-0.15, -0.92, 0.35],
-        rightPalmDir: [0.92, -0.2, 0.2],
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 2. hand_on_hip.vrma — Confident sassy hand-on-hip editorial stance
-  {
-    name: "hand_on_hip",
-    duration: 7.2,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const breath = Math.sin(ph * 2);
-      const shift = Math.sin(ph);
-      const glance = Math.sin(ph + 0.4);
-
-      return buildPoseFrame({
-        hipsXZ: [0.062 + shift * 0.014, 0.006],
-        hipDip: 0.022,
-        hipsRot: [3.5, -10 + shift * 3, 7.5 + shift * 1.5],
-        spineRot: [-2, 4, -3.5],
-        chestRot: [-2 + breath * 1.3, 4, -3],
-        upperChestRot: [-1.5, 2, -2],
-        neckRot: [2.5, -5 + glance * 3, 1.5],
-        headRot: [3.5 + breath * 0.9, -6 + glance * 5, 3.5 + glance * 2],
-        leftShoulderRot: [0, 0, -2.5],
-        rightShoulderRot: [0, 0, 3],
-
-        leftToe: [0.080, TOE_REST_Y, 0.055],
-        rightToe: [-0.095, TOE_REST_Y, 0.072],
-        leftFootYaw: 6,
-        rightFootYaw: -15,
-        rightFootPitch: 15,
-
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.006,
-          leftHipCrest[1] + 0.018,
-          leftHipCrest[2] + 0.004,
+        rightHandTarget: ({ rSock, hipsPos }) => [
+          rSock[0] - 0.069 - Math.abs(rArmSwing) * 0.012,
+          hipsPos[1] - 0.025 + Math.max(0, rArmSwing) * 0.048 + Math.max(0, -rArmSwing) * 0.022,
+          hipsPos[2] + rArmSwing * 0.163,
         ],
-        leftElbowPole: [0.96, -0.1, -0.42],
-        leftFingerDir: [0.1, -0.84, 0.53],
-        leftPalmDir: [-0.96, -0.18, 0.15],
-        leftHandPose: "hipGrip",
-
-        rightHandTarget: ({ hipsPos }) => [
-          hipsPos[0] - 0.215,
-          hipsPos[1] - 0.075 + breath * 0.01,
-          hipsPos[2] + 0.065 + shift * 0.015,
-        ],
-        rightElbowPole: [-0.7, -0.3, -0.7],
-        rightFingerDir: [-0.15, -0.92, 0.35],
-        rightPalmDir: [0.88, -0.25, 0.22],
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 3. hair_flip.vrma — Smooth hair tuck & flip behind right temple/ear
-  {
-    name: "hair_flip",
-    duration: 5.0,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const lift = windowBell(u, 0.10, 0.90, 0.28);
-      const brushBack = Math.sin(clamp((u - 0.34) / 0.36, 0, 1) * TAU * 0.5) * lift;
-      const sway = Math.sin(ph) * 0.4 + lift * 0.6;
-
-      return buildPoseFrame({
-        hipsXZ: [0.045 - sway * 0.025, 0],
-        hipDip: 0.020 + lift * 0.008,
-        hipsRot: [2, -6 + lift * 8, 4.5 - lift * 5.5],
-        spineRot: [-1.5, 3 - lift * 4, -2.5 + lift * 3],
-        chestRot: [-2 + lift * 2, 2 - lift * 5, -1.5 + lift * 3],
-        upperChestRot: [-1.5, -lift * 4, lift * 3],
-        neckRot: [1, lift * 6, lift * 4],
-        headRot: [2 - lift * 4 + brushBack * 4, lift * 11 - brushBack * 14, lift * 10 - brushBack * 12],
-        rightShoulderRot: [0, lift * 6, -lift * 16],
-        leftShoulderRot: [0, 0, -2],
-
-        leftToe: [0.082, TOE_REST_Y, 0.055],
-        rightToe: [-0.082, TOE_REST_Y, 0.045],
-        rightFootPitch: lift * 10,
-        leftFootYaw: 8,
-        rightFootYaw: -10,
-
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.03,
-          leftHipCrest[1] - 0.06,
-          leftHipCrest[2] + 0.05,
-        ],
-        leftElbowPole: [0.7, -0.3, -0.75],
-        leftHandPose: "graceful",
-
-        // Wrist hovers ~11cm outside/below right temple so fingers sweep cleanly past ear/hair!
-        rightHandTarget: ({ hipsPos, rightEarPos }) => {
-          const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const templeWrist = [
-            rightEarPos[0] - 0.085 - brushBack * 0.018,
-            rightEarPos[1] - 0.045 + brushBack * 0.035,
-            rightEarPos[2] + 0.07 - brushBack * 0.065,
-          ];
-          const wrist = v3Lerp(rest, templeWrist, lift);
-          wrist[2] += 0.18 * Math.sin(Math.PI * lift);
-          return wrist;
-        },
-        rightElbowPole: [
-          lerp(-0.6, -0.95, lift),
-          lerp(-0.4, 0.22, lift),
-          lerp(-0.75, 0.15, lift),
-        ],
-        rightFingerDir: v3Norm(v3Lerp([-0.15, -0.9, 0.3], [0.45, 0.72, -0.52], lift)),
-        rightPalmDir: v3Norm(v3Lerp([0.9, -0.2, 0.15], [0.82, -0.35, 0.35], lift)),
-        rightHandPose: lift > 0.3 ? "graceful" : "relaxed",
-      });
-    },
-  },
-
-  // 4. blow_kiss.vrma — Fingers meet right in front of lips, then blow kiss outward
-  {
-    name: "blow_kiss",
-    duration: 4.8,
-    fps: 30,
-    sample(u) {
-      const toLips = windowBell(u, 0.06, 0.75, 0.26);
-      const sendOut = windowBell(u, 0.42, 0.90, 0.34);
-      const active = clamp(toLips + sendOut, 0, 1);
-      const breath = Math.sin(u * TAU);
-
-      return buildPoseFrame({
-        hipsXZ: [0.036 * active, -0.01 * active],
-        hipDip: 0.018 + active * 0.010,
-        hipsRot: [2, -5 + active * 7, 4 * active],
-        spineRot: [-1, 3 * active, -2 * active],
-        chestRot: [-2 + sendOut * 4.5, 4 * active, -2 * active],
-        upperChestRot: [-1.5 + sendOut * 3, 2 * active, 0],
-        neckRot: [2 + toLips * 3 - sendOut * 2, -4 * active, 2 * active],
-        headRot: [2 + toLips * 3 - sendOut * 3, -6 * active, 7 * active + breath * 1.2],
-        rightShoulderRot: [0, -sendOut * 8, -active * 8],
-
-        leftToe: [0.082, TOE_REST_Y, 0.055],
-        rightToe: [-0.082, TOE_REST_Y, 0.045],
-        rightFootPitch: active * 10,
-        leftFootYaw: 8,
-        rightFootYaw: -10,
-
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.01,
-          leftHipCrest[1] + 0.012,
-          leftHipCrest[2] + 0.01,
-        ],
-        leftElbowPole: [0.9, -0.18, -0.45],
-        leftFingerDir: [0.1, -0.84, 0.52],
-        leftPalmDir: [-0.95, -0.2, 0.15],
-        leftHandPose: active > 0.25 ? "hipGrip" : "relaxed",
-
-        // Lips wrist sits ~9cm below-in-front of lips so fingertips kiss lips without face clipping!
-        rightHandTarget: ({ hipsPos, lipsPos }) => {
-          const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const atLipsWrist = [lipsPos[0] - 0.03, lipsPos[1] - 0.085, lipsPos[2] + 0.075];
-          const blownWrist = [lipsPos[0] - 0.055, lipsPos[1] - 0.075, lipsPos[2] + 0.25];
-          let p = v3Lerp(rest, atLipsWrist, toLips);
-          p[2] += .105 * Math.sin(Math.PI * toLips);
-          p = v3Lerp(p, blownWrist, sendOut);
-          return p;
-        },
-        rightElbowPole: [
-          lerp(-0.6, -0.82, active),
-          lerp(-0.4, -0.45, active),
-          lerp(-0.75, -0.25, active),
-        ],
-        rightFingerDir: v3Norm(
-          v3Lerp(
-            v3Lerp([-0.15, -0.9, 0.3], [0.22, 0.85, -0.42], toLips),
-            [-0.08, 0.18, 0.98],
-            sendOut
-          )
-        ),
-        rightPalmDir: v3Norm(
-          v3Lerp(
-            v3Lerp([0.9, -0.2, 0.2], [-0.15, 0.45, -0.88], toLips),
-            [0.0, 0.94, 0.32],
-            sendOut
-          )
-        ),
-        rightHandPose: sendOut > 0.35 ? "open" : "graceful",
-      });
-    },
-  },
-
-  // 5. shy_sway.vrma — Coy side-to-side sway with softly clasped hands in front of pelvis
-  {
-    name: "shy_sway",
-    duration: 6.4,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const sway = Math.sin(ph);
-      const bob = Math.cos(ph * 2);
-
-      return buildPoseFrame({
-        hipsXZ: [sway * 0.048, -0.005],
-        hipDip: 0.026 + (1 - bob) * 0.008,
-        hipsRot: [3, sway * 6, sway * 3.5],
-        spineRot: [2, -sway * 3, -sway * 2],
-        chestRot: [3 + bob * 1.1, -sway * 4, -sway * 2],
-        upperChestRot: [2, -sway * 2, 0],
-        neckRot: [4, sway * 5, -sway * 4],
-        headRot: [6.5, sway * 7, -sway * 6.5],
-        leftShoulderRot: [4, 6, 3],
-        rightShoulderRot: [4, -6, -3],
-
-        leftToe: [0.068, TOE_REST_Y, 0.055],
-        rightToe: [-0.068, TOE_REST_Y, 0.055],
-        leftKneePole: [0.04, 0, 1.0],
-        rightKneePole: [-0.04, 0, 1.0],
-        leftFootYaw: -6,
-        rightFootYaw: 6,
-
-        // Hands softly clasped at lower waist (~16cm forward, natural soft elbow bend)
-        leftHandTarget: ({ hipsPos }) => [
-          hipsPos[0] + 0.058 + sway * 0.014,
-          hipsPos[1] + 0.035 + bob * 0.008,
-          hipsPos[2] + 0.165,
-        ],
-        rightHandTarget: ({ hipsPos }) => [
-          hipsPos[0] - 0.058 + sway * 0.014,
-          hipsPos[1] + 0.032 + bob * 0.008,
-          hipsPos[2] + 0.165,
-        ],
-        leftElbowPole: [0.8, -0.4, -0.6],
-        rightElbowPole: [-0.8, -0.4, -0.6],
-        leftFingerDir: [-0.55, -0.76, 0.3],
-        rightFingerDir: [0.55, -0.76, 0.3],
-        leftPalmDir: [-0.25, -0.5, -0.82],
-        rightPalmDir: [0.25, -0.5, -0.82],
-        leftHandPose: "graceful",
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 6. wave_hello.vrma — Friendly welcoming right-hand wave
-  {
-    name: "wave_hello",
-    duration: 4.5,
-    fps: 30,
-    sample(u) {
-      const raise = windowBell(u, 0.06, 0.94, 0.24);
-      const waveOsc = Math.sin((u - 0.22) * TAU * 3.0) * raise;
-      const sway = Math.sin(u * TAU) * 0.5;
-
-      return buildPoseFrame({
-        hipsXZ: [0.036 * raise + sway * 0.015, 0],
-        hipDip: 0.018,
-        hipsRot: [1.5, -4 + sway * 3, 3.5 * raise],
-        spineRot: [-1, 2, -2 * raise],
-        chestRot: [-2, 2, -2 * raise],
-        upperChestRot: [-1.5, 1, -1.5 * raise],
-        neckRot: [1, -3 * raise, -2 * raise],
-        headRot: [2, -4 * raise, -6 * raise + waveOsc * 1.5],
-        rightShoulderRot: [0, 0, -14 * raise],
-        leftShoulderRot: [0, 0, -2],
-
-        leftToe: [0.082, TOE_REST_Y, 0.055],
-        rightToe: [-0.082, TOE_REST_Y, 0.055],
-        leftFootYaw: 8,
-        rightFootYaw: -8,
-
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.03,
-          leftHipCrest[1] - 0.065,
-          leftHipCrest[2] + 0.045,
-        ],
-        leftElbowPole: [0.75, -0.3, -0.7],
-        leftHandPose: "graceful",
-
-        rightHandTarget: ({ hipsPos, rSock }) => {
-          const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const raised = [
-            rSock[0] - 0.175 + waveOsc * 0.055,
-            rSock[1] + 0.175 + Math.abs(waveOsc) * 0.012,
-            rSock[2] + 0.135,
-          ];
-          return v3Lerp(rest, raised, raise);
-        },
-        rightElbowPole: [
-          lerp(-0.6, -0.88, raise),
-          lerp(-0.4, -0.58, raise),
-          lerp(-0.75, -0.1, raise),
-        ],
-        rightFingerDir: v3Norm(
-          v3Lerp([-0.15, -0.9, 0.3], [-0.15 + waveOsc * 0.35, 0.94, 0.18], raise)
-        ),
-        rightPalmDir: v3Norm(v3Lerp([0.9, -0.2, 0.2], [0.0, -0.08, 0.98], raise)),
-        rightHandPose: raise > 0.3 ? "open" : "relaxed",
-      });
-    },
-  },
-
-  // 7. stretch_yawn.vrma — Big morning overhead stretch with sleepy yawn expression
-  {
-    name: "stretch_yawn",
-    duration: 6.0,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, stretch: 0.0, yawn: 0.0, tilt: 0.0 },
-        { t: 0.25, stretch: 1.0, yawn: 0.85, tilt: 1.0, ramp: 0.78 },
-        { t: 0.52, stretch: 1.0, yawn: 1.0, tilt: -0.8, ramp: 0.65 },
-        { t: 0.75, stretch: 0.75, yawn: 0.25, tilt: -0.3, ramp: 0.72 },
-        { t: 1.00, stretch: 0.0, yawn: 0.0, tilt: 0.0, ramp: 0.78 },
-      ]);
-      const stretch = k.stretch;
-      const tilt = k.tilt * stretch;
-
-      return buildPoseFrame({
-        hipsXZ: [-tilt * 0.025, 0.018 * stretch],
-        hipDip: lerp(0.024, 0.006, stretch),
-        hipsRot: [-3 * stretch, tilt * 4, -tilt * 3],
-        spineRot: [-3 * stretch, 0, tilt * 5],
-        chestRot: [-4 * stretch, 0, tilt * 5],
-        upperChestRot: [-3 * stretch, 0, tilt * 4],
-        neckRot: [-4 * stretch, 0, tilt * 3],
-        headRot: [-6 * stretch, tilt * 5, tilt * 3],
-        leftShoulderRot: [-4 * stretch, 0, 24 * stretch],
-        rightShoulderRot: [-4 * stretch, 0, -24 * stretch],
-
-        leftToe: [0.085, TOE_REST_Y, 0.055],
-        rightToe: [-0.085, TOE_REST_Y, 0.055],
-        leftFootPitch: 8 * stretch,
-        rightFootPitch: 8 * stretch,
-        leftFootYaw: 9,
-        rightFootYaw: -9,
-
-        leftHandTarget: ({ hipsPos, lSock }) => {
-          const rest = [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [lSock[0] + 0.11 + tilt * 0.018, lSock[1] + 0.35, lSock[2] + 0.14];
-          const wrist = v3Lerp(rest, up, stretch);
-          wrist[2] += 0.25 * Math.sin(Math.PI * stretch);
-          return wrist;
-        },
-        rightHandTarget: ({ hipsPos, rSock }) => {
-          const rest = [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06];
-          const up = [rSock[0] - 0.11 + tilt * 0.018, rSock[1] + 0.35, rSock[2] + 0.14];
-          const wrist = v3Lerp(rest, up, stretch);
-          wrist[2] += 0.25 * Math.sin(Math.PI * stretch);
-          return wrist;
-        },
-        leftElbowPole: [lerp(0.65, 0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
-        rightElbowPole: [lerp(-0.65, -0.85, stretch), lerp(-0.4, 0.05, stretch), lerp(-0.7, -0.35, stretch)],
-        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.18, 0.96, 0.20], stretch)),
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.18, 0.96, 0.20], stretch)),
-        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.65, -0.25, 0.72], stretch)),
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.65, -0.25, 0.72], stretch)),
-        leftHandPose: stretch > 0.35 ? "open" : "relaxed",
-        rightHandPose: stretch > 0.35 ? "open" : "relaxed",
-        expressions: {
-          blink: 0.92 * k.yawn,
-          oh: 0.44 * k.yawn,
-          aa: 0.14 * k.yawn,
-          relaxed: 0.35 * stretch * (1 - k.yawn),
-        },
-      });
-    },
-  },
-
-  // 8. groove_dance.vrma — Rhythmic 4-beat groove bounce & hip/shoulder pop
-  {
-    name: "groove_dance",
-    duration: 4.8,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const beat = Math.sin(ph * 4);
-      const bounce = (1 - Math.cos(ph * 4)) * 0.5;
-      const sway = Math.sin(ph * 2);
-      const phrase = Math.sin(ph);
-
-      return buildPoseFrame({
-        hipsXZ: [sway * 0.062, Math.sin(ph * 4) * 0.012],
-        hipDip: 0.026 + bounce * 0.036,
-        hipsRot: [3 + bounce * 3, -sway * 10, sway * 7],
-        spineRot: [-1 + bounce * 2, sway * 5, -sway * 4],
-        chestRot: [-2 + bounce * 2.5, sway * 7, -sway * 3.5],
-        upperChestRot: [-1, sway * 4, -sway * 2],
-        neckRot: [1 - bounce * 2, -sway * 5, sway * 2],
-        headRot: [3 + beat * 3.5, -sway * 6 + phrase * 5, sway * 3.5],
-        leftShoulderRot: [0, 0, Math.max(-4, sway * 8)],
-        rightShoulderRot: [0, 0, Math.min(4, sway * 8)],
-
-        leftToe: [0.09, TOE_REST_Y, 0.055 + sway * 0.01],
-        rightToe: [-0.09, TOE_REST_Y, 0.055 - sway * 0.01],
-        leftFootPitch: Math.max(0, -sway) * 10,
-        rightFootPitch: Math.max(0, sway) * 10,
-        leftFootYaw: 12,
-        rightFootYaw: -12,
-
-        leftHandTarget: ({ wChestPos }) => [
-          wChestPos[0] + 0.195 + sway * 0.035,
-          wChestPos[1] - 0.03 + bounce * 0.025,
-          wChestPos[2] + 0.175 - sway * 0.02,
-        ],
-        rightHandTarget: ({ wChestPos }) => [
-          wChestPos[0] - 0.195 + sway * 0.035,
-          wChestPos[1] - 0.03 - bounce * 0.025,
-          wChestPos[2] + 0.175 + sway * 0.02,
-        ],
-        leftElbowPole: [0.75, -0.5, -0.6],
-        rightElbowPole: [-0.75, -0.5, -0.6],
-        leftFingerDir: v3Norm([-0.25 + sway * 0.2, 0.15 + beat * 0.15, 0.95]),
-        rightFingerDir: v3Norm([0.25 + sway * 0.2, 0.15 - beat * 0.15, 0.95]),
-        leftPalmDir: [-0.85, -0.45, 0.1],
-        rightPalmDir: [0.85, -0.45, 0.1],
-        leftHandPose: "softFist",
-        rightHandPose: "softFist",
-      });
-    },
-  },
-
-  // 9. hip_sway_dance.vrma — Sensual slow figure-8 hip sway with poised collarbone hand
-  {
-    name: "hip_sway_dance",
-    duration: 6.4,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const sx = Math.sin(ph);
-      const s2 = Math.sin(ph * 2);
-      const c2 = Math.cos(ph * 2);
-
-      return buildPoseFrame({
-        hipsXZ: [sx * 0.078, s2 * 0.018],
-        hipDip: 0.024 + (1 - c2) * 0.008,
-        hipsRot: [3 + c2 * 2, -sx * 13, sx * 10],
-        spineRot: [-2, sx * 7, -sx * 6],
-        chestRot: [-2.5 - c2 * 1.5, sx * 6, -sx * 5],
-        upperChestRot: [-1.5, sx * 3, -sx * 3],
-        neckRot: [2, -sx * 5, sx * 3],
-        headRot: [3.5, -sx * 8, sx * 5.5],
-        leftShoulderRot: [0, 0, -2 + sx * 3],
-        rightShoulderRot: [0, 0, 2 + sx * 3],
-
-        leftToe: [0.082, TOE_REST_Y, 0.055],
-        rightToe: [-0.082, TOE_REST_Y, 0.055],
-        leftFootPitch: Math.max(0, -sx) * 14,
-        rightFootPitch: Math.max(0, sx) * 14,
-        leftFootYaw: 10,
-        rightFootYaw: -10,
-
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.008,
-          leftHipCrest[1] + 0.016 + sx * 0.008,
-          leftHipCrest[2] + 0.004,
-        ],
-        leftElbowPole: [0.95, -0.15, -0.45],
-        leftFingerDir: [0.1, -0.84, 0.52],
-        leftPalmDir: [-0.95, -0.18, 0.15],
-        leftHandPose: "hipGrip",
-
-        // Wrist hovers ~9cm below-in-front of right collarbone so fingertips trace collarbone cleanly
-        rightHandTarget: ({ rightCollarbone }) => [
-          rightCollarbone[0] - 0.045 - sx * 0.015,
-          rightCollarbone[1] - 0.075,
-          rightCollarbone[2] + 0.055,
-        ],
-        rightElbowPole: [-0.85, -0.45, -0.3],
-        rightFingerDir: [0.58, 0.72, -0.36],
-        rightPalmDir: [0.35, -0.4, -0.84],
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 10. curtsy_bow.vrma — Graceful stepped-back curtsy dip & sweeping arms
-  {
-    name: "curtsy_bow",
-    duration: 5.2,
-    fps: 30,
-    sample(u) {
-      const dip = windowBell(u, 0.10, 0.90, 0.30);
-
-      return buildPoseFrame({
-        hipsXZ: [0.032 * dip, -0.04 * dip],
-        hipDip: 0.018 + dip * 0.115,
-        hipsRot: [4 * dip, 8 * dip, 2 * dip],
-        spineRot: [4.5 * dip, -4 * dip, 0],
-        chestRot: [5.5 * dip, -3 * dip, 0],
-        upperChestRot: [4 * dip, 0, 0],
-        neckRot: [3 * dip, 0, 0],
-        headRot: [4.5 * dip, -4 * dip, 5 * dip],
-        leftShoulderRot: [0, 0, -4 * dip],
-        rightShoulderRot: [0, 0, 4 * dip],
-
-        leftToe: [0.070, TOE_REST_Y, 0.055 + 0.035 * dip],
-        rightToe: [lerp(-0.082, 0.025, dip), TOE_REST_Y, lerp(0.055, -0.155, dip)],
-        rightFootPitch: dip * 22,
-        leftFootYaw: 10,
-        rightFootYaw: -14,
-
-        leftHandTarget: ({ hipsPos }) => [
-          hipsPos[0] + lerp(0.20, 0.245, dip),
-          hipsPos[1] + lerp(-0.045, 0.035, dip),
-          hipsPos[2] + lerp(0.08, 0.125, dip),
-        ],
-        rightHandTarget: ({ hipsPos }) => [
-          hipsPos[0] - lerp(0.20, 0.245, dip),
-          hipsPos[1] + lerp(-0.045, 0.035, dip),
-          hipsPos[2] + lerp(0.08, 0.125, dip),
-        ],
-        leftElbowPole: [0.7, -0.3, -0.75],
-        rightElbowPole: [-0.7, -0.3, -0.75],
-        leftFingerDir: v3Norm([0.55 * dip + 0.15, -0.82, 0.35]),
-        rightFingerDir: v3Norm([-0.55 * dip - 0.15, -0.82, 0.35]),
-        leftPalmDir: [-0.7, -0.65, 0.2],
-        rightPalmDir: [0.7, -0.65, 0.2],
-        leftHandPose: "graceful",
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 11. listening_nod.vrma — Attentive listening pose with hand resting lightly under chin
-  {
-    name: "listening_nod",
-    duration: 5.6,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const breath = Math.sin(ph);
-      const nod1 = windowBell(u, 0.18, 0.42, 0.45);
-      const nod2 = windowBell(u, 0.62, 0.86, 0.45);
-      const nodPitch = (nod1 + nod2) * 8.0;
-      const headTilt = Math.sin(ph + 0.5) * 4.0;
-
-      return buildPoseFrame({
-        hipsXZ: [0.048, 0],
-        hipDip: 0.020,
-        hipsRot: [2, -6, 4.5],
-        spineRot: [-1, 3, -2],
-        chestRot: [-1.5 + breath * 1.1, 3, -2],
-        upperChestRot: [1, 2, -1],
-        neckRot: [2 + nodPitch * 0.35, -3, 2],
-        headRot: [3 + nodPitch, -4 + Math.sin(ph) * 3, 5 + headTilt],
-        rightShoulderRot: [0, 5, -3],
-
-        leftToe: [0.078, TOE_REST_Y, 0.055],
-        rightToe: [-0.082, TOE_REST_Y, 0.062],
-        rightFootPitch: 8,
-        leftFootYaw: 8,
-        rightFootYaw: -10,
-
-        foldLeft: [[.055,-.15,.15],[-.18,.005,.10]],
-        leftFingerDir: [-.94,.12,-.11],
-        leftPalmDir: [-0.2, -0.55, -0.8],
-        leftHandPose: "relaxed",
-
-        foldRight: [[-.066,-.17,.132],[.128,.165 - nodPitch*.001,.018]],
-        rightFingerDir: [0.3, 0.7, -0.65],
-        rightPalmDir: [0.55, -0.35, -0.75],
-        rightHandPose: "graceful",
-      });
-    },
-  },
-
-  // 12. arms_crossed_attitude.vrma — Confident folded arms clearly in front of bust/ribcage
-  {
-    name: "arms_crossed_attitude",
-    duration: 7.0,
-    fps: 30,
-    sample(u) {
-      const ph = u * TAU;
-      const breath = Math.sin(ph * 2);
-      const sway = Math.sin(ph);
-
-      return buildPoseFrame({
-        hipsXZ: [0.058 + sway * 0.015, 0],
-        hipDip: 0.022,
-        hipsRot: [2.5, -9 + sway * 3, 6.5 + sway * 1.5],
-        spineRot: [-1.5, 4, -3],
-        chestRot: [-2 + breath * 1.2, 4, -3],
-        upperChestRot: [-1, 2, -1.5],
-        neckRot: [2, -4 + sway * 2, 1.5],
-        headRot: [2.5 + breath * 0.8, -5 + sway * 4, 3 + sway * 2],
-        leftShoulderRot: [4, 7, 1],
-        rightShoulderRot: [4, -7, -1],
-
-        leftToe: [0.080, TOE_REST_Y, 0.055],
-        rightToe: [-0.088, TOE_REST_Y, 0.068],
-        rightFootPitch: 12,
-        leftFootYaw: 7,
-        rightFootYaw: -14,
-
-        foldLeft: [[.058,-.173,.125],[-.16,.018 + breath*.004,.135]],
-        foldRight: [[-.065,-.126,.17],[.18,.034 + breath*.004,.115]],
-        leftFingerDir: [-0.92, 0.02, -0.36],
-        rightFingerDir: [0.92, -0.03, -0.34],
-        leftPalmDir: [0.1, -0.35, -0.92],
-        rightPalmDir: [-0.1, -0.35, -0.92],
+        leftElbowPole: [0.40, -0.45, -0.82],
+        rightElbowPole: [-0.40, -0.45, -0.82],
+        leftFingerDir: [0.06, -0.88, clamp(lArmSwing * 0.32 + 0.14, -0.35, 0.58)],
+        rightFingerDir: [-0.06, -0.88, clamp(rArmSwing * 0.32 + 0.14, -0.35, 0.58)],
+        leftPalmDir: [-0.92, -0.25, 0.1],
+        rightPalmDir: [0.92, -0.25, 0.1],
         leftHandPose: "relaxed",
         rightHandPose: "relaxed",
-      });
-    },
-  },
-
-  // 13. double_peace.vrma — Energetic asymmetric e-girl double peace sign with bouncy hip pop
-  {
-    name: "double_peace",
-    duration: 5.2,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, lift: 0.0, hipX: 0.02, dip: 0.014, headTilt: 4, headYaw: -3, bounce: 0.0, heelR: 0, heelL: 0 },
-        { t: 0.18, lift: 1.0, hipX: 0.072, dip: 0.042, headTilt: 16, headYaw: -12, bounce: 1.0, heelR: 16, heelL: 0, ramp: 0.80 },
-        { t: 0.36, lift: 1.0, hipX: 0.058, dip: 0.022, headTilt: 13, headYaw: -8, bounce: 0.25, heelR: 12, heelL: 0, ramp: 0.72 },
-        { t: 0.56, lift: 1.0, hipX: -0.068, dip: 0.044, headTilt: -15, headYaw: 11, bounce: 1.0, heelR: 0, heelL: 16, ramp: 0.80 },
-        { t: 0.76, lift: 1.0, hipX: -0.052, dip: 0.024, headTilt: -12, headYaw: 8, bounce: 0.3, heelR: 0, heelL: 12, ramp: 0.72 },
-        { t: 1.00, lift: 0.0, hipX: 0.02, dip: 0.014, headTilt: 4, headYaw: -3, bounce: 0.0, heelR: 0, heelL: 0, ramp: 0.78 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.hipX, k.bounce * 0.015],
-        hipDip: k.dip,
-        hipsRot: [3, k.hipX * -120, k.hipX * 115],
-        spineRot: [-2, k.hipX * 55, -k.hipX * 45],
-        chestRot: [-3 + k.bounce * 2.5, k.hipX * 40, -k.hipX * 30],
-        upperChestRot: [-1.5, 0, 0],
-        neckRot: [2, k.headYaw * 0.4, k.headTilt * 0.35],
-        headRot: [4 - k.bounce * 3.5, k.headYaw, k.headTilt],
-        leftShoulderRot: [3, 4, k.lift * 6],
-        rightShoulderRot: [3, -4, -k.lift * 6],
-        leftToe: [0.092, TOE_REST_Y, 0.048],
-        rightToe: [-0.092, TOE_REST_Y, 0.055],
-        leftFootPitch: k.heelL,
-        rightFootPitch: k.heelR,
-        leftFootYaw: -8,
-        rightFootYaw: 8,
-        leftElbowPole: [0.75, -0.55, -0.30],
-        rightElbowPole: [-0.75, -0.55, -0.30],
-        leftHandTarget: ({ hipsPos, chinPos }) =>
-          v3Lerp(
-            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [chinPos[0] + 0.125, chinPos[1] + 0.055 + k.bounce * 0.016, chinPos[2] + 0.115],
-            k.lift
-          ),
-        rightHandTarget: ({ hipsPos, chinPos }) =>
-          v3Lerp(
-            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [chinPos[0] - 0.130, chinPos[1] + 0.015 - k.bounce * 0.010, chinPos[2] + 0.125],
-            k.lift
-          ),
-        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.26, 0.90, 0.34], k.lift)),
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.24, 0.88, 0.40], k.lift)),
-        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [0.12, -0.18, 0.97], k.lift)),
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [-0.14, -0.18, 0.97], k.lift)),
-        leftHandPose: k.lift > 0.35 ? "peace" : "relaxed",
-        rightHandPose: k.lift > 0.35 ? "peace" : "relaxed",
-        expressions: {
-          happy: 0.58 * k.lift,
-          blinkLeft: windowBell(u, 0.18, 0.42, 0.25),
-          blink: windowBell(u, 0.68, 0.78, 0.4),
-        },
-      });
-    },
-  },
-
-  // 14. heart_hands.vrma — Lively two-handed heart with chest pop & bouncy sway
-  {
-    name: "heart_hands",
-    duration: 5.6,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, form: 0.0, sway: 0.0, dip: 0.015, headTilt: 3, heelR: 0 },
-        { t: 0.22, form: 1.0, sway: 0.055, dip: 0.036, headTilt: 13, heelR: 14, ramp: 0.80 },
-        { t: 0.50, form: 1.0, sway: 0.0, dip: 0.020, headTilt: -6, heelR: 4, ramp: 0.72 },
-        { t: 0.76, form: 1.0, sway: -0.055, dip: 0.036, headTilt: -13, heelR: 12, ramp: 0.80 },
-        { t: 1.00, form: 0.0, sway: 0.0, dip: 0.015, headTilt: 3, heelR: 0, ramp: 0.78 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.sway, 0],
-        hipDip: k.dip,
-        hipsRot: [3, k.sway * -110, k.sway * 105],
-        spineRot: [-2, k.sway * 45, -k.sway * 40],
-        chestRot: [-3, k.sway * 35, -k.sway * 25],
-        neckRot: [2, 0, k.headTilt * 0.35],
-        headRot: [4, -k.sway * 110, k.headTilt],
-        leftShoulderRot: [3, 5, k.form * 4],
-        rightShoulderRot: [3, -5, -k.form * 4],
-        leftToe: [0.084, TOE_REST_Y, 0.048],
-        rightToe: [-0.084, TOE_REST_Y, 0.056],
-        rightFootPitch: k.heelR,
-        leftFootYaw: -6,
-        rightFootYaw: 6,
-        leftHandTarget: ({ hipsPos, sternumFront }) =>
-          v3Lerp(
-            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [sternumFront[0] + 0.080, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
-            k.form
-          ),
-        rightHandTarget: ({ hipsPos, sternumFront }) =>
-          v3Lerp(
-            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [sternumFront[0] - 0.080, sternumFront[1] + 0.045, sternumFront[2] + 0.175],
-            k.form
-          ),
-        leftElbowPole: [0.80, -0.52, -0.28],
-        rightElbowPole: [-0.80, -0.52, -0.28],
-        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.70, 0.68, 0.22], k.form)),
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.70, 0.68, 0.22], k.form)),
-        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.22, -0.12, 0.97], k.form)),
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.22, -0.12, 0.97], k.form)),
-        leftHandPose: k.form > 0.35 ? "heart" : "relaxed",
-        rightHandPose: k.form > 0.35 ? "heart" : "relaxed",
-        expressions: {
-          happy: 0.62 * k.form,
-          blink: windowBell(u, 0.45, 0.56, 0.4),
-        },
-      });
-    },
-  },
-
-  // 15. cat_paw_nya.vrma — Energetic cat-paw curl hands near cheeks with bouncy sway & heel pops
-  {
-    name: "cat_paw_nya",
-    duration: 5.2,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, paw: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, lOff: 0, rOff: 0, heelL: 0, heelR: 0 },
-        { t: 0.20, paw: 1.0, sway: 0.062, dip: 0.042, headTilt: 16, lOff: 0.040, rOff: -0.022, heelL: 0, heelR: 15, ramp: 0.80 },
-        { t: 0.45, paw: 1.0, sway: -0.062, dip: 0.040, headTilt: -15, lOff: -0.022, rOff: 0.040, heelL: 15, heelR: 0, ramp: 0.75 },
-        { t: 0.70, paw: 1.0, sway: 0.056, dip: 0.038, headTilt: 14, lOff: 0.035, rOff: -0.018, heelL: 0, heelR: 14, ramp: 0.75 },
-        { t: 1.00, paw: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, lOff: 0, rOff: 0, heelL: 0, heelR: 0, ramp: 0.78 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.sway, 0],
-        hipDip: k.dip,
-        hipsRot: [3, k.sway * -125, k.sway * 115],
-        spineRot: [-2, k.sway * 45, -k.sway * 40],
-        chestRot: [-3, k.sway * 35, -k.sway * 30],
-        neckRot: [2, 0, k.headTilt * 0.35],
-        headRot: [4, -k.sway * 115, k.headTilt],
-        leftShoulderRot: [4, 4, k.paw * 6],
-        rightShoulderRot: [4, -4, -k.paw * 6],
-        leftToe: [0.088, TOE_REST_Y, 0.048],
-        rightToe: [-0.088, TOE_REST_Y, 0.048],
-        leftFootPitch: k.heelL,
-        rightFootPitch: k.heelR,
-        leftFootYaw: -7,
-        rightFootYaw: 7,
-        leftHandTarget: ({ hipsPos, chinPos }) =>
-          v3Lerp(
-            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [chinPos[0] + 0.115, chinPos[1] + 0.015 + k.lOff, chinPos[2] + 0.125],
-            k.paw
-          ),
-        rightHandTarget: ({ hipsPos, chinPos }) =>
-          v3Lerp(
-            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [chinPos[0] - 0.115, chinPos[1] + 0.015 + k.rOff, chinPos[2] + 0.125],
-            k.paw
-          ),
-        leftElbowPole: [0.75, -0.55, -0.30],
-        rightElbowPole: [-0.75, -0.55, -0.30],
-        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [-0.18, 0.55, 0.81], k.paw)),
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.18, 0.55, 0.81], k.paw)),
-        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [-0.15, -0.68, 0.72], k.paw)),
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.15, -0.68, 0.72], k.paw)),
-        leftHandPose: k.paw > 0.3 ? "catPaw" : "relaxed",
-        rightHandPose: k.paw > 0.3 ? "catPaw" : "relaxed",
-        expressions: {
-          happy: 0.55 * k.paw,
-          blinkRight: windowBell(u, 0.40, 0.62, 0.3),
-        },
-      });
-    },
-  },
-
-  // 16. shy_pout.vrma — Bashful inward-toed stance, fidgeting hands & tilted pout
-  {
-    name: "shy_pout",
-    duration: 7.0,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, shy: 0.2, sway: 0.0, headTilt: 5, headPitch: 5 },
-        { t: 0.28, shy: 1.0, sway: 0.028, headTilt: 13, headPitch: 9, ramp: 0.75 },
-        { t: 0.55, shy: 0.85, sway: -0.025, headTilt: -10, headPitch: 8, ramp: 0.70 },
-        { t: 0.80, shy: 1.0, sway: 0.020, headTilt: 11, headPitch: 10, ramp: 0.72 },
-        { t: 1.00, shy: 0.2, sway: 0.0, headTilt: 5, headPitch: 5, ramp: 0.75 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.sway, 0],
-        hipDip: 0.026,
-        hipsRot: [3, k.sway * -70, k.sway * 60],
-        spineRot: [2, 0, -k.sway * 25],
-        chestRot: [2, 0, -k.sway * 20],
-        neckRot: [3, 0, k.headTilt * 0.3],
-        headRot: [k.headPitch, -k.sway * 100, k.headTilt],
-        leftShoulderRot: [6, 8, 4 * k.shy],
-        rightShoulderRot: [6, -8, -4 * k.shy],
-        leftToe: [0.068, TOE_REST_Y, 0.058],
-        rightToe: [-0.068, TOE_REST_Y, 0.058],
-        leftFootYaw: -14,
-        rightFootYaw: 14,
-        leftHandTarget: ({ waistCenter }) => [
-          waistCenter[0] + 0.055,
-          waistCenter[1] - 0.04 + k.shy * 0.015,
-          waistCenter[2] + 0.135,
-        ],
-        rightHandTarget: ({ waistCenter }) => [
-          waistCenter[0] - 0.055,
-          waistCenter[1] - 0.05 + k.shy * 0.012,
-          waistCenter[2] + 0.145,
-        ],
-        leftElbowPole: [0.82, -0.45, -0.30],
-        rightElbowPole: [-0.82, -0.45, -0.30],
-        leftFingerDir: [-0.45, -0.85, 0.25],
-        rightFingerDir: [0.45, -0.85, 0.25],
-        leftPalmDir: [-0.45, -0.35, -0.82],
-        rightPalmDir: [0.45, -0.35, -0.82],
-        leftHandPose: "softFist",
-        rightHandPose: "graceful",
-        expressions: {
-          sad: 0.35 * k.shy,
-          ou: 0.28 * k.shy,
-          blink: windowBell(u, 0.35, 0.46, 0.4),
-        },
-      });
-    },
-  },
-
-  // 17. cheek_poke.vrma — Cute index-finger cheek poke with hip pop (ease-in-out speed ramp)
-  {
-    name: "cheek_poke",
-    duration: 6.0,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, poke: 0.0, sway: 0.02, headTilt: 3 },
-        { t: 0.25, poke: 1.0, sway: 0.055, headTilt: 14, ramp: 0.80 },
-        { t: 0.55, poke: 1.0, sway: 0.045, headTilt: 16, ramp: 0.65 },
-        { t: 0.78, poke: 0.85, sway: 0.035, headTilt: 11, ramp: 0.72 },
-        { t: 1.00, poke: 0.0, sway: 0.02, headTilt: 3, ramp: 0.80 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.sway, 0],
-        hipDip: 0.022,
-        hipsRot: [2, -8, 6 * (k.sway / 0.055)],
-        spineRot: [-1, 3, -2],
-        chestRot: [-2, 3, -2],
-        neckRot: [2, -3, k.headTilt * 0.3],
-        headRot: [3, -6, k.headTilt],
-        leftShoulderRot: [2, 3, 1],
-        rightShoulderRot: [4, -5, -4 * k.poke],
-        leftToe: [0.082, TOE_REST_Y, 0.045],
-        rightToe: [-0.088, TOE_REST_Y, 0.062],
-        rightFootPitch: 10,
-        leftFootYaw: 6,
-        rightFootYaw: -12,
-        leftHandTarget: ({ leftHipCrest }) => [
-          leftHipCrest[0] + 0.025,
-          leftHipCrest[1] + 0.015,
-          leftHipCrest[2] + 0.015,
-        ],
-        rightHandTarget: ({ hipsPos, chinPos }) =>
-          v3Lerp(
-            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [chinPos[0] - 0.105, chinPos[1] - 0.045, chinPos[2] + 0.075],
-            k.poke
-          ),
-        leftElbowPole: [0.88, -0.25, -0.40],
-        rightElbowPole: [-0.75, -0.55, -0.30],
-        leftFingerDir: [0.1, -0.84, 0.52],
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [0.52, 0.72, -0.45], k.poke)),
-        leftPalmDir: [-0.95, -0.2, 0.15],
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.65, -0.25, -0.72], k.poke)),
-        leftHandPose: "hipGrip",
-        rightHandPose: k.poke > 0.35 ? "poke" : "relaxed",
-        expressions: {
-          happy: 0.45 * k.poke,
-          ou: 0.22 * k.poke,
-          blinkRight: windowBell(u, 0.28, 0.55, 0.28),
-        },
-      });
-    },
-  },
-
-  // 18. streamer_wave.vrma — Bubbly two-handed streamer greeting with speed-ramped bounce
-  {
-    name: "streamer_wave",
-    duration: 5.5,
-    fps: 30,
-    sample(u) {
-      const k = evalKeyframes(u, [
-        { t: 0.00, raise: 0.0, wave: 0.0, sway: 0.0, dip: 0.014, headTilt: 0 },
-        { t: 0.20, raise: 1.0, wave: 1.0, sway: 0.040, dip: 0.030, headTilt: 10, ramp: 0.78 },
-        { t: 0.40, raise: 1.0, wave: -1.0, sway: -0.040, dip: 0.022, headTilt: -10, ramp: 0.72 },
-        { t: 0.60, raise: 1.0, wave: 1.0, sway: 0.040, dip: 0.030, headTilt: 10, ramp: 0.72 },
-        { t: 0.80, raise: 1.0, wave: -0.8, sway: -0.030, dip: 0.022, headTilt: -8, ramp: 0.72 },
-        { t: 1.00, raise: 0.0, wave: 0.0, sway: 0.0, dip: 0.014, headTilt: 0, ramp: 0.78 },
-      ]);
-      return buildPoseFrame({
-        hipsXZ: [k.sway, 0],
-        hipDip: k.dip,
-        hipsRot: [2, k.sway * -95, k.sway * 85],
-        spineRot: [-1.5, 0, -k.sway * 30],
-        chestRot: [-2, 0, -k.sway * 20],
-        neckRot: [2, 0, k.headTilt * 0.3],
-        headRot: [2, k.wave * 6, k.headTilt],
-        leftShoulderRot: [2, 4, k.raise * 6],
-        rightShoulderRot: [2, -4, -k.raise * 6],
-        leftToe: [0.085, TOE_REST_Y, 0.045],
-        rightToe: [-0.085, TOE_REST_Y, 0.045],
-        leftFootYaw: -6,
-        rightFootYaw: 6,
-        leftHandTarget: ({ hipsPos, lSock }) =>
-          v3Lerp(
-            [hipsPos[0] + 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [lSock[0] + 0.14 + k.wave * 0.045, lSock[1] + 0.18, lSock[2] + 0.14],
-            k.raise
-          ),
-        rightHandTarget: ({ hipsPos, rSock }) =>
-          v3Lerp(
-            [hipsPos[0] - 0.21, hipsPos[1] - 0.075, hipsPos[2] + 0.06],
-            [rSock[0] - 0.14 + k.wave * 0.045, rSock[1] + 0.18, rSock[2] + 0.14],
-            k.raise
-          ),
-        leftElbowPole: [0.78, -0.50, -0.28],
-        rightElbowPole: [-0.78, -0.50, -0.28],
-        leftFingerDir: v3Norm(v3Lerp([0.08, -0.94, 0.28], [0.25 + k.wave * 0.25, 0.92, 0.2], k.raise)),
-        rightFingerDir: v3Norm(v3Lerp([-0.08, -0.94, 0.28], [-0.25 + k.wave * 0.25, 0.92, 0.2], k.raise)),
-        leftPalmDir: v3Norm(v3Lerp([-0.95, -0.15, 0.15], [0.0, -0.2, 0.98], k.raise)),
-        rightPalmDir: v3Norm(v3Lerp([0.95, -0.15, 0.15], [0.0, -0.2, 0.98], k.raise)),
-        leftHandPose: k.raise > 0.3 ? "open" : "relaxed",
-        rightHandPose: k.raise > 0.3 ? "open" : "relaxed",
-        expressions: {
-          happy: 0.62 * k.raise,
-          blink: windowBell(u, 0.45, 0.55, 0.4),
-        },
       });
     },
   },
@@ -1634,7 +751,8 @@ function writeVRMA(clip) {
     maxElbow = Math.max(maxElbow, pose.debug.lElbowBend, pose.debug.rElbowBend);
   }
 
-  if (minToeY < TOE_REST_Y - 0.006 || maxToeY > TOE_REST_Y + 0.015) {
+  const maxAllowedToeY = clip.allowFootLift ? TOE_REST_Y + 0.14 : TOE_REST_Y + 0.015;
+  if (minToeY < TOE_REST_Y - 0.008 || maxToeY > maxAllowedToeY) {
     throw new Error(`${clip.name}: toe Y drifted [${minToeY.toFixed(4)}, ${maxToeY.toFixed(4)}] vs ${TOE_REST_Y.toFixed(4)}`);
   }
   if (minKnee < 0.04 || maxKnee > 2.4) {

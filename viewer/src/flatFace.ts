@@ -24,9 +24,10 @@ const correction = (body: boolean) => `
     // keeping off-centre portraits anchored. Leave orthographic passes alone.
     if (distanceToHead > 0.12 && weight > 0.0) {
       float shift = (distanceToHead - 0.035 - gl_Position.w) * weight;
-      gl_Position.xy += (projectionMatrix * vec4(center, 1.0)).xy * (shift / distanceToHead);
-      gl_Position.z -= projectionMatrix[2][2] * shift;
-      gl_Position.w += shift;
+      // Reproject only the screen coordinates. Changing depth as well
+      // lets the scalp overtake hair wherever their blend weights differ.
+      vec2 projected = gl_Position.xy + (projectionMatrix * vec4(center, 1.0)).xy * (shift / distanceToHead);
+      gl_Position.xy = projected * (gl_Position.w / max(gl_Position.w + shift, 0.001));
     }
   }
 `;
@@ -38,7 +39,7 @@ export function installPortraitMaterial(material: Material) {
   const body = /body.*skin/i.test(material.name);
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey;
-  material.customProgramCacheKey = () => key.call(material) + (body ? "|portraitBody2" : "|portrait2");
+  material.customProgramCacheKey = () => key.call(material) + (body ? "|portraitBody3" : "|portrait3");
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
     const source = shader.vertexShader;

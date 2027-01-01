@@ -266,6 +266,9 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
     if(!options.includes(settings[key])&&!(bust&&key==="placement"))settings[key]=options[0];
     const group=document.createElement("section");
     group.setAttribute("aria-label",title);
+    group.dataset.appearance = ["hair","highlight","cut"].includes(key) ? "hair"
+      : ["frames","choker","necklace"].includes(key) ? "accessories"
+      : ["makeup","iris","brow","liner","lips"].includes(key) ? "face" : "skin";
     const heading=document.createElement("strong");
     heading.className="outfit-texture-name";
     heading.textContent=title;
@@ -334,6 +337,7 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   const reset=document.createElement("button");
   reset.type="button";
   reset.className="btn-secondary";
+  reset.dataset.appearance="skin";
   reset.textContent="Restore original skin";
   reset.onclick=()=>{
     Object.assign(settings,{placement:"Waist",base:"Original",bra:"Original",brief:"Original",stock:"Original",tattoo:"Original"});

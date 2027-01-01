@@ -64,12 +64,13 @@ function trim(primitives,planes){
   return kept;
 }
 const torso=doc.meshes[1];
-// Keep the full arms and hands on the body skin and carry the torso cut to
-// upper-thigh level so the hands stay above the framing crop.
-const BUST_CUT=.74;
+// The apartment needs the original legs and footwear. Keep the old
+// portrait-only clipping path available for standalone bust builds.
+const cropped=process.argv.includes('--cropped') || process.argv.includes('--ember');
+const BUST_CUT=cropped ? .74 : -.1;
 const bodyPlanes=[([,y])=>y-BUST_CUT];
 const clothesPlanes=[([,y])=>y-BUST_CUT,([x])=>.42-x,([x])=>.42+x];
-torso.primitives=[...trim(torso.primitives.slice(0,1),bodyPlanes),...trim(torso.primitives.slice(1),clothesPlanes)];
+if(cropped) torso.primitives=[...trim(torso.primitives.slice(0,1),bodyPlanes),...trim(torso.primitives.slice(1),clothesPlanes)];
 // Keep the original tapered ends, compressing the length below the nape.
 const hair=doc.meshes[2].primitives[0].attributes.POSITION;
 write(hair,read(hair).map(([x,y,z])=>[x,y<1.51?1.51+(y-1.51)*.38:y,z]));
@@ -480,7 +481,18 @@ for(const {attributes:a} of torso.primitives){
     const [down,out]=lowerCup(x,y,z);
     const taper=.0035*smooth(.061,.084,Math.abs(x))*smooth(.118,.149,z)
       *Math.exp(-(((y-1.320)/.036)**2));
-    return [down,out+projection(x,y,z,a.POSITION===skin)-taper];
+    const depth = out + projection(x,y,z,a.POSITION===skin) - taper;
+    // Roll the underside into the band in projected space. The same
+    // displacement field keeps the fitted top outside the body.
+    const Y = y + down, Z = z + depth;
+    const lower = smooth(1.221,1.252,Y) * (1-smooth(1.270,1.305,Y))
+      * (1-smooth(.085,.144,Math.abs(x)));
+    const drop = .014 * lower * smooth(.095,.129,Z) * (1-smooth(.136,.185,Z));
+    const fill = .007 * lower * smooth(.093,.134,Z) * (1-smooth(.148,.186,Z));
+    // Clearance for the knit over the lower arc during idle motion.
+    const knit = a.POSITION === top.POSITION
+      ? lower * smooth(.125,.157,Z) : 0;
+    return [down-drop-.003*knit,depth+fill+.002*knit];
   }
   let changed=false;
   points.forEach(([x,y,z],i)=>{
@@ -545,4 +557,4 @@ const json=Buffer.from(JSON.stringify(doc)),padded=Buffer.concat([json,Buffer.al
 const header=Buffer.from(source.subarray(0,20)),bin=Buffer.alloc(8);
 header.writeUInt32LE(28+padded.length+length,8);header.writeUInt32LE(padded.length,12);
 bin.writeUInt32LE(length);bin.write('BIN\0',4);
-fs.writeFileSync(ember?root+'/viewer/out/Sylvia_Ember.vrm':root+'/model/Sylvia_bust.vrm',Buffer.concat([header,padded,bin,...parts]));
+fs.writeFileSync(ember?root+'/viewer/out/Sylvia_Ember.vrm':process.argv.includes('--cropped')?root+'/model/Sylvia_portrait.vrm':root+'/model/Sylvia_bust.vrm',Buffer.concat([header,padded,bin,...parts]));

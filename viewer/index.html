@@ -76,9 +76,71 @@
               </select>
               <div class="card-divider"></div>
               <div class="switch-stack">
+                <label class="switch-row"><span>Room</span><input type="checkbox" id="show-room" class="switch" checked /></label>
                 <label class="switch-row"><span>Eye blink</span><input type="checkbox" id="eye-blink" class="switch" checked /></label>
-                <label class="switch-row"><span>Floor grid</span><input type="checkbox" id="show-grid" class="switch" checked /></label>
+                <label class="switch-row"><span>Floor grid</span><input type="checkbox" id="show-grid" class="switch" /></label>
                 <label class="switch-row"><span>Contact shading</span><input type="checkbox" id="contact-shading" class="switch" /></label>
+              </div>
+              <div class="card-divider"></div>
+              <div class="segmented-bar" id="room-mood-bar" role="group" aria-label="Room mood">
+                <button type="button" class="seg-btn is-active" data-room-mood="golden">Day</button>
+                <button type="button" class="seg-btn" data-room-mood="dusk">Dusk</button>
+                <button type="button" class="seg-btn" data-room-mood="night">Night</button>
+                <button type="button" class="seg-btn" data-room-mood="crimson">Crimson</button>
+              </div>
+              <select id="room-mood" hidden>
+                <option value="golden" selected>Day</option>
+                <option value="dusk">Dusk</option>
+                <option value="night">Night</option>
+                <option value="crimson">Crimson</option>
+              </select>
+            </section>
+
+            <section class="panel-card" id="apartment-card">
+              <div class="card-head">
+                <h2>Apartment</h2>
+              </div>
+              <div class="switch-stack">
+                <label class="switch-row"><span>Wander around</span><input type="checkbox" id="sylvia-wander" class="switch" /></label>
+              </div>
+              <div class="spot-grid" id="room-spots-bar" role="group" aria-label="Room spots">
+                <button type="button" class="seg-btn is-active" data-room-spot="center">Center</button>
+                <button type="button" class="seg-btn" data-room-spot="mirror">Mirror</button>
+                <button type="button" class="seg-btn" data-room-spot="bed">Bed</button>
+                <button type="button" class="seg-btn" data-room-spot="sofa">Sofa</button>
+                <button type="button" class="seg-btn" data-room-spot="pc">PC Desk</button>
+                <button type="button" class="seg-btn" data-room-spot="window">Window</button>
+                <button type="button" class="seg-btn" data-room-spot="kitchen">Kitchen</button>
+                <button type="button" class="seg-btn" data-room-spot="wardrobe">Wardrobe</button>
+                <button type="button" class="seg-btn" data-room-spot="entry">Entry</button>
+              </div>
+              <div class="card-divider"></div>
+              <div class="switch-stack">
+                <label class="switch-row"><span>Neon heart</span><input type="checkbox" id="prop-neon" class="switch" checked /></label>
+                <label class="switch-row"><span>Candles</span><input type="checkbox" id="prop-candles" class="switch" checked /></label>
+                <label class="switch-row"><span>PC rig &amp; screens</span><input type="checkbox" id="prop-pc" class="switch" checked /></label>
+                <label class="switch-row"><span>Window rain</span><input type="checkbox" id="prop-rain" class="switch" /></label>
+                <label class="switch-row"><span>Fairy lights</span><input type="checkbox" id="prop-fairy" class="switch" checked /></label>
+                <label class="switch-row"><span>Wardrobe doors</span><input type="checkbox" id="prop-wardrobe" class="switch" checked /></label>
+              </div>
+              <div class="card-divider"></div>
+              <div class="switch-stack">
+                <label class="switch-row"><span>Lo-Fi synth</span><input type="checkbox" id="audio-lofi" class="switch" /></label>
+              </div>
+              <div class="slider-stack">
+                <div class="slider-field">
+                  <span>Lo-Fi vol</span><output id="audio-lofi-vol-value">0.45</output>
+                  <input type="range" id="audio-lofi-vol" min="0" max="1" step="0.05" value="0.45" />
+                </div>
+              </div>
+              <div class="switch-stack">
+                <label class="switch-row"><span>Rain audio</span><input type="checkbox" id="audio-rain" class="switch" /></label>
+              </div>
+              <div class="slider-stack">
+                <div class="slider-field">
+                  <span>Rain vol</span><output id="audio-rain-vol-value">0.55</output>
+                  <input type="range" id="audio-rain-vol" min="0" max="1" step="0.05" value="0.55" />
+                </div>
               </div>
             </section>
 

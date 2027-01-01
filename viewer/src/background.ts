@@ -71,7 +71,7 @@ export function backgroundControls(scene:T.Scene,grid:T.GridHelper,canvas:HTMLCa
   png.onclick=()=>{queued=true;png.disabled=true};
   apply(mode);
   return {
-    resize,transparent:()=>mode==="Clear",
+    resize,reapply:()=>apply(mode),transparent:()=>mode==="Clear",
     snapshot:()=>({mode:mode==="Image"?"Studio":mode,tint:tint.value,grid:gridToggle.checked}),
     restore(value?:{mode:string,tint:string,grid:boolean}){
       if(!value)return;

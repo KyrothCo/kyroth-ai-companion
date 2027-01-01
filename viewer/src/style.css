@@ -307,6 +307,19 @@ body,
   gap: 2px;
 }
 
+.spot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.spot-grid .seg-btn {
+  padding: 5px 4px;
+  font-size: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+}
+
 .slider-stack {
   display: flex;
   flex-direction: column;
