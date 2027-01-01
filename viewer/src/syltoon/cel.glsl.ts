@@ -54,6 +54,18 @@ export const celControls = [
   slider("Border","celBorderB","Border blue",0,1,.6),
   slider("Border","celInk","Silhouette darkness",0,1,0),
   slider("Border","celInkWidth","Silhouette width",.01,.65,.16),
+  slider("Border","celInkSoft","Silhouette softness",.01,1,1),
+  slider("Border","celInkShadow","Shadow-side outline boost",0,1,0),
+  slider("Border","celInkRed","Outline red",0,1,0),
+  slider("Border","celInkGreen","Outline green",0,1,0),
+  slider("Border","celInkBlue","Outline blue",0,1,0),
+  slider("Border","celInkOpacity","Outline opacity",0,1,1),
+  slider("Border","celInkOffset","Outline offset",-.4,.4,0),
+  slider("Border","celInkCurve","Outline falloff",.25,4,1),
+  slider("Border","celInkLit","Lit-side outline",0,1,0),
+  slider("Border","celInkHalo","Outline halo",0,1,0),
+  slider("Border","celInkHaloWidth","Halo width",.05,2,.45),
+  slider("Border","celInkBreak","Ink breakup",0,1,0),
   slider("Skin","celSkinShade","Shadow depth",0,1.6),
   slider("Skin","celBodyContour","Body contour",0,2),
   slider("Skin","celDetail","Skin texture",0,2),
@@ -369,7 +381,20 @@ export const CEL_FRAGMENT = `
   color*=celExposure*(1.+celWarmth*vec3(.28,.02,-.32));
   float edgeLight=pow(clamp(1.-abs(dot(surface,normalize(vViewPosition)))+celRimBias,0.,1.),celRimPower);
   color+=celRim*edgeLight*vec3(.9*celRimRed,.95*celRimGreen,celRimBlue)*(1.+celRimSide*surface.x);
-  color*=1.-celInk*(1.-smoothstep(0.,celInkWidth,abs(dot(surface,normalize(vViewPosition)))));
+  float inkAngle=abs(dot(surface,normalize(vViewPosition)));
+  float inkEdge=max(.001,celInkWidth*(1.+.5*celInkOffset));
+  float inkLow=max(0.,inkEdge*(1.-celInkSoft));
+  float inkMask=1.-smoothstep(inkLow,inkEdge,inkAngle);
+  inkMask=pow(clamp(inkMask,0.,1.),celInkCurve);
+  float inkNoise=fract(sin(dot(floor(gl_FragCoord.xy*.55),vec2(12.9898,78.233)))*43758.5453);
+  inkMask*=mix(1.,smoothstep(.18,.82,inkNoise),celInkBreak);
+  float inkLight=smoothstep(-.3,.3,dot(surface,lightDir));
+  float inkWeight=celInk+celInkShadow*(1.-inkLight)+celInkLit*inkLight;
+  inkWeight=clamp(inkWeight,0.,1.)*celInkOpacity;
+  vec3 inkColor=vec3(celInkRed,celInkGreen,celInkBlue);
+  float haloMask=1.-smoothstep(inkEdge,max(inkEdge+.0005,inkEdge+celInkWidth*celInkHaloWidth*2.),inkAngle);
+  color=mix(color,inkColor,clamp(haloMask*(1.-inkMask)*celInkHalo,0.,1.));
+  color=mix(color,inkColor,clamp(inkMask*inkWeight,0.,1.));
   color=pow(max(vec3(0.),color+celBlack+celGlow*diffuseColor.rgb),vec3(1./celGamma));
   color/=1.+celWhite*max(color-.5,vec3(0.));
   gl_FragColor = vec4(max(color,vec3(0.)),alpha);
