@@ -1,5 +1,5 @@
 export { looks as celLooks } from "./looks";
-import { celFaceMap, celKey, headKey } from "./celLight";
+import { celFaceMap, celKey, headKey, celRig } from "./celLight";
 import { celControls, CEL_FRAGMENT, CEL_FUNCTIONS } from "./cel.glsl";
 import { Color, Vector2, Vector3, Vector4 } from "three";
 import type { SkinnedMesh, Material, Object3D, Texture } from "three";
@@ -505,6 +505,7 @@ export function createSylToonMaterial(mtoonMaterial: any, options: SylToonOption
       if(defines.includes("SYL_FIBER")) {
         shader.uniforms.sylHairSheen=mtoonMaterial.userData.hairSheen ??= {value:1};
       }
+      Object.assign(shader.uniforms, celRig);
       shader.uniforms.celKey = celKey;
       shader.uniforms.headKey = headKey;
       if (defines.includes("SYL_FACE_PAINT")) shader.uniforms.celFaceMap = { value: celFaceMap };

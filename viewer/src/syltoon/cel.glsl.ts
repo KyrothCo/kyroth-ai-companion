@@ -89,7 +89,7 @@ export const celControls = [
 
 export const CEL_FUNCTIONS = `
 ${celControls.map(c => "uniform float "+c.key+";").join("\n")}
-uniform vec3 celKey, headKey;
+uniform vec3 celKey, headKey, rigKey, rigFill, rigFillBase, rigBack;
 uniform float sylHairSheen;
 #ifdef SYL_PORCELAIN
 uniform float sylSweat, sylBlush;
@@ -343,6 +343,11 @@ export const CEL_FRAGMENT = `
     color=mix(vec3(gray),color,mix(1.,celShadowChroma,shadeWeight));
     color*=mix(lightRGB*celKeyGain,shadeRGB,shadeWeight);
     color+=celFillLevel*shadeWeight*.35;
+    vec3 worldNormal=surface*mat3(viewMatrix);
+    float bounce=max(0.,dot(worldNormal,rigFill))-max(0.,dot(worldNormal,rigFillBase));
+    float back=max(0.,dot(worldNormal,rigBack));
+    color*=1.+rigKey*(.12+.41*(1.-shadeWeight))+bounce*vec3(.14,.19,.29);
+    color+=back*vec3(.25,.18,.12)*(1.-abs(dot(surface,normalize(vViewPosition))));
     float borderD=incidence-celBorderOffset;
     float aa=max(.0001,fwidth(borderD)*.5);
     float borderMask=1.-smoothstep(celBorderWidth*(1.-celBorderBlur)-aa,celBorderWidth+aa,abs(borderD));

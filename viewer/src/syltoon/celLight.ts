@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, Quaternion, RGFormat, Vector3 } from "three";
+import { Color, DataTexture, LinearFilter, Quaternion, RGFormat, Vector3 } from "three";
 import type { DirectionalLight, Object3D } from "three";
 
 // Thresholds in half-turns, drawn on Sylvia's face atlas. The cheek bows
@@ -37,7 +37,23 @@ export const celKey = { value: new Vector3() };
 export const headKey = { value: new Vector3() };
 const rotation = new Quaternion();
 
-export function updateCelLight(head: Object3D | null, key: DirectionalLight) {
+// Light deltas are relative to the studio rig baked into the cel palette.
+const studioKey = new Color(0xc9d9ff).lerp(new Color(0xffd9b8), .75);
+const studioFill = new Vector3().setFromSphericalCoords(1,77*Math.PI/180,-117*Math.PI/180);
+export const celRig = {
+  rigKey: { value: new Color(0,0,0) },
+  rigFill: { value: new Vector3() },
+  rigFillBase: { value: studioFill },
+  rigBack: { value: new Vector3() }
+};
+export function updateCelLight(head: Object3D | null, key: DirectionalLight, fill?: DirectionalLight, rim?: DirectionalLight) {
+  celRig.rigKey.value.copy(key.color).multiplyScalar(key.intensity/(Math.PI*.8)).sub(studioKey);
+  if (fill) celRig.rigFill.value.subVectors(fill.position,fill.target.position).normalize()
+    .multiplyScalar(fill.visible ? fill.intensity/(Math.PI*.28) : 0);
+  else celRig.rigFill.value.copy(studioFill);
+  if (rim) celRig.rigBack.value.subVectors(rim.position,rim.target.position).normalize()
+    .multiplyScalar(rim.visible ? rim.intensity/(Math.PI*.6) : 0);
+  else celRig.rigBack.value.set(0,0,0);
   celKey.value.subVectors(key.position, key.target.position).normalize();
   headKey.value.copy(celKey.value);
   if (head) headKey.value.applyQuaternion(head.getWorldQuaternion(rotation).invert());

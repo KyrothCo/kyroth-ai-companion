@@ -2905,7 +2905,7 @@ function animate() {
   studio?.update(delta);
   const head = studio?.vrm?.humanoid?.getRawBoneNode("head");
   updateFlatFace(head, flatFaceEl?.checked);
-  updateCelLight(head, key);
+  updateCelLight(head, key, fill, backLight);
   if(studio)syncHems(studio.vrm.scene);
   if (studio?.action && !scrubbing && animTimeEl) {
     const { fraction } = studio.progress();
