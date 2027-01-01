@@ -348,10 +348,10 @@ export function styleControls(host:HTMLElement,root:T.Object3D,file:string,mode:
   field("base","Underwear",["Match outfit","Original",...Object.keys(shades)]);
   if(model!=="Sylvia_hoodie")field("bra","Bra",["Original","Braless",...layerOptions.bra]);
   if(bust){field("choker","Choker",chokers);field("necklace","Necklace",necklaces)}
-  if(!bust)field("brief","Bottoms",["Original",...layerOptions.brief]);
+  field("brief","Bottoms",["Original",...layerOptions.brief]);
   field("tattoo","Tattoo",["Original",...layerOptions.tattoo]);
   field("placement","Tattoo placement",bust?["Collarbone","Back"]:placements);
-  if(!bust)field("stock","Stockings",["Original",...layerOptions.stock]);
+  field("stock","Stockings",["Original",...layerOptions.stock]);
   field("makeup","Makeup",["Original",...Object.keys(faceColors.makeup)]);
   field("iris","Eye color",["Original",...Object.keys(faceColors.iris)]);
   field("brow","Eyebrows",["Original",...Object.keys(faceColors.brow)]);

@@ -3219,6 +3219,52 @@
               "sylShadeNormalStrength": 0.64
             }
           }
+        ],
+        "N00_006_01_Shoes_01_CLOTH": [
+          {
+            "label": "Champagne · leather",
+            "map": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH.png",
+            "normalMap": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/catalog_N00_006_01_Shoes_01_CLOTH.png",
+            "sylToon": {
+              "sylSpecStrength": 0.14,
+              "sylSpecSmoothness": 0.48,
+              "sylSpecThreshold": 0.45,
+              "sylSpecSoftness": 0.18,
+              "sylSpecBaseColorInfluence": 0.85,
+              "sylShadeNormalStrength": 0.68,
+              "sylRimStrength": 0.28,
+              "sylRimBaseColorInfluence": 0.92
+            }
+          },
+          {
+            "label": "Seoul · Leather",
+            "collection": "Seoul",
+            "map": "wardrobe/Sylvia_comfy/seoul_N00_006_01_Shoes_01_CLOTH.png",
+            "normalMap": "wardrobe/Sylvia_comfy/seoul_N00_006_01_Shoes_01_CLOTH_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/seoul_N00_006_01_Shoes_01_CLOTH.png",
+            "sylToon": {
+              "sylSpecStrength": 0.14,
+              "sylSpecBaseColorInfluence": 0.9,
+              "sylRimStrength": 0.24,
+              "sylRimBaseColorInfluence": 0.94,
+              "sylShadeNormalStrength": 0.64
+            }
+          },
+          {
+            "label": "Gothic · Leather",
+            "collection": "Gothic",
+            "map": "wardrobe/Sylvia_comfy/gothic_N00_006_01_Shoes_01_CLOTH.png",
+            "normalMap": "wardrobe/Sylvia_comfy/gothic_N00_006_01_Shoes_01_CLOTH_nrm.png",
+            "shadeMultiply": "wardrobe/Sylvia_comfy/gothic_N00_006_01_Shoes_01_CLOTH.png",
+            "sylToon": {
+              "sylSpecStrength": 0.13,
+              "sylSpecBaseColorInfluence": 0.9,
+              "sylRimStrength": 0.24,
+              "sylRimBaseColorInfluence": 0.94,
+              "sylShadeNormalStrength": 0.64
+            }
+          }
         ]
       },
       "labels": {
@@ -3247,7 +3293,10 @@
         "N00_109_01_Tops_Collar_Ribbon_CLOTH": "Collar ribbon",
         "N00_281_01_Bottoms_Pleated_Skirt_CLOTH": "Pleated wrap skirt",
         "N00_282_01_Bottoms_Lace_Petticoat_CLOTH": "Lace petticoat",
-        "N00_110_01_Tops_Cable_Hoodie_CLOTH": "Cable-knit hoodie"
+        "N00_110_01_Tops_Cable_Hoodie_CLOTH": "Cable-knit hoodie",
+        "N00_006_01_Shoes_01_CLOTH": "Leather shoes",
+        "Accessory_GlassesLowFrame_01_MATCAP": "Glasses frames",
+        "Accessory_GlassesLowLens_01_MATCAP": "Glasses lenses"
       },
       "categories": {
         "N00_010_01_Onepiece_00_CLOTH_02": "Tops",
@@ -3275,7 +3324,10 @@
         "N00_109_01_Tops_Collar_Ribbon_CLOTH": "Tops",
         "N00_281_01_Bottoms_Pleated_Skirt_CLOTH": "Bottoms",
         "N00_282_01_Bottoms_Lace_Petticoat_CLOTH": "Bottoms",
-        "N00_110_01_Tops_Cable_Hoodie_CLOTH": "Tops"
+        "N00_110_01_Tops_Cable_Hoodie_CLOTH": "Tops",
+        "N00_006_01_Shoes_01_CLOTH": "Shoes",
+        "Accessory_GlassesLowFrame_01_MATCAP": "Accessories",
+        "Accessory_GlassesLowLens_01_MATCAP": "Accessories"
       },
       "defaultHiddenMaterials": [
         "N00_101_01_Tops_Cable_Knit_CLOTH",
